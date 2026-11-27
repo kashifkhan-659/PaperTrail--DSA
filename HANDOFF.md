@@ -2,21 +2,22 @@
 
 For whoever picks the project up next: a team member, a new Claude Code session, or a new planning chat.
 Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). Humans update §4.
+**New to the project on this machine? Do §5.1 first.**
 
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 1 (foundations, tracker, build setup) done. Steps 1 and 2 share gate G1-2, so no human gate
-  yet.
-- **Next step:** **Step 2 — Console and explorer** (fresh Claude Code session, Step 2 prompt from Plan.md §4), then
-  gate G1-2.
-- **Last commit:** `Step 1: foundations, tracker and build setup`.
-- **Tests:** `./unit_tests` 150 passed, 0 failed, `0 live`; no scripts yet (`scripts: 0 passed, 0 failed`). The strict
+- **Phase / step:** Step 1 (foundations, tracker, build setup) done and pushed. Steps 1 and 2 share gate G1-2, so no
+  human gate has run yet.
+- **Next step:** **Step 2 — Console and explorer**, then gate G1-2 (both in Plan.md §4).
+- **Last step commit:** `7606aaa Step 1: foundations, tracker and build setup`.
+- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private); `main` is pushed.
+- **Tests:** `unit tests: 150 passed, 0 failed`, `0 live`; no scripts yet (`scripts: 0 passed, 0 failed`). The strict
   build has zero warnings; the banned-code check prints nothing.
 - **Branches:** `main` only. Step 5a (B+ tree) may start on `step-5a` once G1-2 passes.
 
 ## 2. Last session summary
-- One-time setup: `git init -b main`, commit-msg hook installed in `.git/hooks`.
+- One-time setup: `git init -b main`, commit-msg hook installed, `main` pushed to `origin`.
 - Built `Makefile`, `.gitignore`, `.gitattributes`, `tests/run_tests.sh`, and in `src/`: Tracker, CommandError,
   DynamicArray, RingQueue, Stack, HashMap (+ HashSet), MinHeap, Sort, Hashing, TextUtils and a placeholder `main.cpp`.
 - `tests/UnitTests.cpp` holds every Step 1 check from Plan.md, plus deep copies, pushing an array's own item while it
@@ -24,16 +25,20 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - Decisions: D62 (`LEAK: 1 live allocation`), D63 (numbers accept leading zeros); the Makefile builds into `build/` and
   links with `-static` on Windows; `.gitattributes` forces LF. Details in Memory.md §10 and §12.
 
-## 3. Next actions
-1. Start a fresh Claude Code session in `PaperTrail/` and paste the Step 2 prompt from Plan.md §4.
-2. After Step 2 commits, run gate G1-2 (Plan.md §4) by hand. On this Windows machine `make` is `mingw32-make`.
-3. Optional, once G1-2 passes: a second member builds Step 5a on branch `step-5a`.
+## 3. Next actions (handover to the next team member)
+1. Repo owner: the repo is private, so add the partner as a collaborator (GitHub → repo Settings → Collaborators).
+2. Partner: set up your clone as in §5.1. The tests must print `150 passed, 0 failed` and `0 live`.
+3. Read the Step 1 code (`src/`, `tests/UnitTests.cpp`) and Memory.md before building on it. Course rule: every member
+   must understand all the code.
+4. Put your name on the team board (§4). Start a fresh Claude Code session in your clone, paste the resume prompt from
+   §5.2, then the Step 2 prompt from Plan.md §4.
+5. When Step 2 has committed, run gate G1-2 by hand (Plan.md §4), then `git push` and update §4.
 
 ## 4. Team board (humans fill this in)
 | Member | Doing now | Branch | Since |
 |--------|-----------|--------|-------|
-| | | | |
-| | | | |
+| KashifKhan-659 | Step 1 done (`7606aaa`), handed over | `main` | 2026-11-27 |
+| (partner: your name) | Step 2 — console and explorer, then gate G1-2 | `main` | |
 | | | | |
 
 Rules: `git pull` before you start, `git push` after your gate passes, then update §1–§4 here (Claude Code does
@@ -41,14 +46,31 @@ Rules: `git pull` before you start, `git push` after your gate passes, then upda
 
 ## 5. How to resume
 
-### 5.1 In Claude Code (new session or a different member)
+### 5.1 First time on a new machine
+You need g++ with C++17, GNU make, and `sh`, `diff`, `sed` and `tr`.
+- **Linux / macOS:** g++ and make from your package manager.
+- **Windows:** MSYS2 with the UCRT64 compiler (`pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make`),
+  `C:\msys64\ucrt64\bin` on your PATH, and Git for Windows. Run everything from Git Bash, and type `mingw32-make`
+  wherever the docs say `make`.
+
+```sh
+git clone https://github.com/kashifkhan-659/PaperTrail--DSA.git PaperTrail
+cd PaperTrail
+cp tools/commit-msg .git/hooks/commit-msg && chmod +x .git/hooks/commit-msg
+make strict
+sh tests/run_tests.sh
+```
+`git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
+`unit tests: 150 passed, 0 failed`, `allocations: … 0 live` and `scripts: 0 passed, 0 failed`.
+
+### 5.2 In Claude Code (new session or a different member)
 ```text
 Read CLAUDE.md, Memory.md and HANDOFF.md. Run tests/run_tests.sh. Tell me in five lines where the project stands,
 whether the tests pass, and what the next step in Plan.md is. Do not change any files yet.
 ```
 Then paste the next step's prompt from Plan.md §4.
 
-### 5.2 In a new planning chat (claude.ai or similar)
+### 5.3 In a new planning chat (claude.ai or similar)
 Attach Memory.md, HANDOFF.md, Plan.md, Architecture.md and PRD.md (not the course PDF), then paste:
 ```text
 We are a team of three building PaperTrail, our CS2001 Data Structures final project, in C++ with Claude Code.
@@ -69,4 +91,4 @@ Your job here: <what you need, e.g. "write the prompt for the next step" or "hel
 ```
 
 ## 6. Known issues / blockers
-- None yet.
+- None. Windows build notes (static linking, `mingw32-make`, CRLF line endings) are in Memory.md §10.
