@@ -1,0 +1,8 @@
+#!/bin/sh
+# Removes AI attribution lines from every commit message.
+# Install on each clone: cp tools/commit-msg .git/hooks/commit-msg && chmod +x .git/hooks/commit-msg
+sed -E -i.bak \
+    -e '/^[Cc]o-[Aa]uthored-[Bb]y:.*([Cc]laude|[Aa]nthropic)/d' \
+    -e '/^Claude-Session:/d' \
+    -e '/Generated with \[?Claude Code\]?/d' \
+    "$1" && rm -f "$1.bak"

@@ -1,0 +1,471 @@
+#include <iostream>
+#include <string>
+#include "../src/Tracker.h"
+#include "../src/DynamicArray.h"
+#include "../src/RingQueue.h"
+#include "../src/Stack.h"
+#include "../src/Hashing.h"
+#include "../src/HashMap.h"
+#include "../src/MinHeap.h"
+#include "../src/Sort.h"
+#include "../src/TextUtils.h"
+
+struct Tagged {
+    int key = 0;
+    int order = 0;
+};
+
+static int passed = 0;
+static int failed = 0;
+
+static void check(bool condition, const std::string& what) {
+    if (condition)
+        passed++;
+    else
+    {
+        failed++;
+        std::cout << "FAILED: " << what << "\n";
+    }
+}
+
+static void checkEqual(long long actual, long long expected, const std::string& what) {
+    std::string values = " (got " + std::to_string(actual) + ", expected " + std::to_string(expected) + ")";
+    check(actual == expected, what + values);
+}
+
+static void checkText(const std::string& actual, const std::string& expected, const std::string& what) {
+    check(actual == expected, what + " (got \"" + actual + "\", expected \"" + expected + "\")");
+}
+
+static std::string joinWords(const DynamicArray<std::string>& words) {
+    std::string joined;
+    for (int i = 0; i < words.size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += words.get(i);
+    }
+    return joined;
+}
+
+static std::string ringSlots(const RingQueue<std::string>& queue) {
+    std::string joined;
+    for (int i = 0; i < queue.capacity(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += queue.slotAt(i).empty() ? "_" : queue.slotAt(i);
+    }
+    return joined;
+}
+
+static std::string chainOf(const HashMap<unsigned long long, int>& map, int bucket) {
+    DynamicArray<unsigned long long> keys;
+    map.chainKeys(bucket, keys);
+    std::string joined;
+    for (int i = 0; i < keys.size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += "L" + std::to_string(keys.get(i));
+    }
+    return joined;
+}
+
+static std::string tokenRow(const std::string& line) {
+    DynamicArray<std::string> tokens;
+    tokenize(line, tokens);
+    return std::to_string(tokens.size()) + ": " + joinWords(tokens);
+}
+
+static bool lessScore(const double& a, const double& b) {
+    return a < b;
+}
+
+static bool heapIs(const MinHeap<double>& heap, double a, double b, double c) {
+    return heap.size() == 3 && heap.at(0) == a && heap.at(1) == b && heap.at(2) == c;
+}
+
+static int compareExtension(const std::string& a, const std::string& b) {
+    return compareIgnoreCase(extensionOf(a), extensionOf(b));
+}
+
+static int compareName(const std::string& a, const std::string& b) {
+    return compareIgnoreCase(a, b);
+}
+
+static int compareTagged(const Tagged& a, const Tagged& b) {
+    return a.key - b.key;
+}
+
+static void testDynamicArray() {
+    DynamicArray<std::string> letters;
+    letters.push("a");
+    letters.push("b");
+    letters.push("c");
+    letters.push("d");
+    checkEqual(letters.capacity(), 4, "array: capacity 4 holding a b c d");
+    letters.push("e");
+    checkEqual(letters.capacity(), 8, "array: push e doubles to 8");
+    checkEqual(letters.size(), 5, "array: size 5 after push e");
+    checkText(joinWords(letters), "a b c d e", "array: e written at index 4");
+
+    letters.insertAt(0, "z");
+    letters.insertAt(6, "y");
+    letters.insertAt(3, "x");
+    checkText(joinWords(letters), "z a b x c d e y", "array: insertAt front, end and middle");
+    letters.removeAt(0);
+    letters.removeAt(2);
+    letters.removeAt(letters.size() - 1);
+    checkText(joinWords(letters), "a b c d e", "array: removeAt keeps order");
+
+    DynamicArray<std::string> copy = letters;
+    copy.set(0, "changed");
+    DynamicArray<std::string> assigned;
+    assigned.push("old");
+    assigned = letters;
+    letters.pop();
+    checkText(joinWords(copy), "changed b c d e", "array: copy is deep");
+    checkText(joinWords(assigned), "a b c d e", "array: assignment is deep");
+    checkText(letters.back(), "d", "array: pop removes the last item");
+
+    //Pushing an item that lives in the array itself while the array grows
+    DynamicArray<std::string> words;
+    for (int i = 0; i < 4; i++)
+        words.push("a word long enough to live on the heap " + std::to_string(i));
+    words.push(words.get(0));
+    checkText(words.back(), words.get(0), "array: push of its own item while growing");
+    words.clear();
+    checkEqual(words.size(), 0, "array: clear empties");
+    checkEqual(words.capacity(), 8, "array: clear keeps the buffer");
+}
+
+static void testRingQueue() {
+    RingQueue<std::string> queue;
+    //Two pushes and two pops leave the head at slot 2
+    queue.push("x");
+    queue.push("y");
+    queue.pop();
+    queue.pop();
+    queue.push("op1");
+    queue.push("op2");
+    queue.push("op3");
+    queue.push("op4");
+    checkEqual(queue.capacity(), 4, "ring: capacity 4 before");
+    checkEqual(queue.headIndex(), 2, "ring: head 2 before");
+    checkEqual(queue.size(), 4, "ring: size 4 before");
+    checkText(ringSlots(queue), "op3 op4 op1 op2", "ring: slots before");
+    checkText(queue.get(0), "op1", "ring: get(0) is slot 2");
+    checkText(queue.get(3), "op4", "ring: get(3) wraps to slot 1");
+
+    queue.push("op5");
+    checkEqual(queue.capacity(), 8, "ring: capacity 8 after");
+    checkEqual(queue.headIndex(), 0, "ring: head 0 after");
+    checkEqual(queue.size(), 5, "ring: size 5 after");
+    checkText(ringSlots(queue), "op1 op2 op3 op4 op5 _ _ _", "ring: slots after, front to back");
+
+    RingQueue<std::string> copy = queue;
+    std::string popped;
+    while (queue.size() > 0)
+        popped += queue.pop() + " ";
+    checkText(popped, "op1 op2 op3 op4 op5 ", "ring: pops in push order");
+    checkText(copy.front(), "op1", "ring: copy keeps the front");
+    checkText(copy.get(4), "op5", "ring: copy keeps every item");
+    copy.clear();
+    checkEqual(copy.size(), 0, "ring: clear empties");
+
+    RingQueue<int> numbers;
+    int nextIn = 0;
+    int nextOut = 0;
+    bool inOrder = true;
+    for (int round = 0; round < 200; round++)
+    {
+        numbers.push(nextIn++);
+        numbers.push(nextIn++);
+        if (numbers.pop() != nextOut++)
+            inOrder = false;
+        for (int i = 0; i < numbers.size(); i++)
+        {
+            if (numbers.get(i) != nextOut + i)
+                inOrder = false;
+        }
+    }
+    check(inOrder, "ring: 200 rounds of push, push, pop stay in order");
+}
+
+static void testStack() {
+    Stack<std::string> chain;
+    chain.push("c4");
+    chain.push("c2");
+    chain.push("c1");
+    checkText(chain.top(), "c1", "stack: c1 on top");
+    checkEqual(chain.size(), 3, "stack: size 3");
+    std::string popped = chain.pop();
+    popped += " " + chain.pop();
+    popped += " " + chain.pop();
+    checkText(popped, "c1 c2 c4", "stack: pops c1, c2, c4 for view c4");
+    check(chain.isEmpty(), "stack: empty after three pops");
+}
+
+static void testHashing() {
+    checkEqual(intHash(1), 2654435761, "hash: intHash(1)");
+    checkEqual(intHash(2), 1013904226, "hash: intHash(2)");
+    checkEqual(intHash(9), 2415085369, "hash: intHash(9)");
+    checkEqual(intHash(10), 774553834, "hash: intHash(10)");
+    checkEqual(fnv1a(""), 2166136261, "hash: fnv1a of the empty string");
+    checkEqual(fnv1a("a"), 3826002220, "hash: fnv1a of a");
+    checkEqual(djb2(""), 5381, "hash: djb2 of the empty string");
+    checkEqual(djb2("a"), 177670, "hash: djb2 of a");
+    check(djb2("a sentence long enough to overflow thirty-two bits") <= 0xFFFFFFFF, "hash: djb2 stays in 32 bits");
+    checkEqual(bloomPosition(1000, 37, 0, 64), 40, "hash: bloom position 0");
+    checkEqual(bloomPosition(1000, 37, 1, 64), 13, "hash: bloom position 1");
+    checkEqual(bloomPosition(1000, 37, 2, 64), 50, "hash: bloom position 2");
+    Lcg random(42);
+    checkEqual(random.next(), 1250496027, "lcg: first value from seed 42");
+    checkEqual(random.next(), 1116302264, "lcg: second value");
+    checkEqual(random.next(), 1000676753, "lcg: third value");
+}
+
+static void testHashMap() {
+    //PRD 5.1: 8 buckets holding L1-L5 and L9
+    HashMap<unsigned long long, int> lines;
+    lines.put(1, 101);
+    lines.put(2, 102);
+    lines.put(3, 103);
+    lines.put(4, 104);
+    lines.put(5, 105);
+    lines.put(9, 109);
+    checkText(chainOf(lines, 1), "L1 L9", "map: bucket 1 is L1 -> L9");
+    checkEqual(lines.bucketCount(), 8, "map: 6 entries in 8 buckets is 0.75, no rehash");
+    lines.put(10, 110);
+    checkEqual(lines.bucketCount(), 16, "map: the 7th entry grows the table to 16");
+    checkText(chainOf(lines, 1), "L1", "map: L1 in bucket 1 after the rehash");
+    checkText(chainOf(lines, 9), "L9", "map: L9 in bucket 9 after the rehash");
+    checkText(chainOf(lines, 2), "L2", "map: L2 in bucket 2 after the rehash");
+    checkText(chainOf(lines, 10), "L10", "map: L10 in bucket 10 after the rehash");
+    checkEqual(lines.size(), 7, "map: 7 entries");
+    checkEqual(*lines.find(10), 110, "map: find after the rehash");
+    check(lines.find(6) == nullptr, "map: a missing key gives nullptr");
+
+    //Without a rehash, L10 joins bucket 2 at the end of the chain
+    HashMap<unsigned long long, int> small;
+    small.put(2, 102);
+    small.put(10, 110);
+    checkText(chainOf(small, 2), "L2 L10", "map: L10 at the end of bucket 2's chain");
+    small.put(18, 118);
+    small.put(10, 210);
+    checkEqual(small.size(), 3, "map: overwriting does not add");
+    checkEqual(*small.find(10), 210, "map: overwriting replaces the value");
+    check(small.remove(10), "map: remove from the middle of a chain");
+    checkText(chainOf(small, 2), "L2 L18", "map: chain after removing the middle");
+    check(small.remove(2), "map: remove from the front of a chain");
+    check(small.remove(18), "map: remove from the end of a chain");
+    check(!small.remove(18), "map: removing twice fails");
+    checkEqual(small.size(), 0, "map: empty after the removals");
+
+    HashMap<std::string, int> paths;
+    paths.put("/", 0);
+    paths.put("/university", 1);
+    paths.put("/university/notes.txt", 2);
+    check(paths.contains("/university"), "map: string key found");
+    check(!paths.contains("/University"), "map: string keys are case-sensitive");
+
+    HashMap<unsigned long long, unsigned long long> many;
+    for (unsigned long long id = 1; id <= 1000; id++)
+        many.put(id, id * 7);
+    checkEqual(many.bucketCount(), 2048, "map: 1000 entries end in 2048 buckets");
+    for (unsigned long long id = 2; id <= 1000; id += 2)
+        many.remove(id);
+    bool allRight = many.size() == 500;
+    for (unsigned long long id = 1; id <= 1000; id++)
+    {
+        const unsigned long long* value = many.find(id);
+        if (id % 2 == 1 && (value == nullptr || *value != id * 7))
+            allRight = false;
+        if (id % 2 == 0 && value != nullptr)
+            allRight = false;
+    }
+    check(allRight, "map: 1000 puts and 500 removes");
+    DynamicArray<unsigned long long> keys;
+    many.collectKeys(keys);
+    checkEqual(keys.size(), 500, "map: collectKeys returns every key");
+    many.clear();
+    checkEqual(many.size(), 0, "map: clear empties");
+    many.put(5, 1);
+    check(many.contains(5), "map: usable after clear");
+
+    HashSet<std::string> words;
+    check(words.add("spam"), "set: first add");
+    check(!words.add("spam"), "set: adding the same word again fails");
+    words.add("scam");
+    check(words.contains("scam") && words.contains("spam"), "set: contains both words");
+    checkEqual(words.size(), 2, "set: size 2");
+    check(words.remove("spam") && !words.contains("spam"), "set: remove");
+    DynamicArray<std::string> left;
+    words.collect(left);
+    checkText(joinWords(left), "scam", "set: collect");
+}
+
+static void testMinHeap() {
+    //PRD 5.1: k = 3, scores 0.10, 0.71, 0.05, 0.40, 0.92
+    MinHeap<double> heap(3, lessScore);
+    heap.offer(0.10);
+    heap.offer(0.71);
+    heap.offer(0.05);
+    check(heapIs(heap, 0.05, 0.71, 0.10), "heap: three pushes give [0.05 0.71 0.10]");
+    heap.offer(0.40);
+    check(heapIs(heap, 0.10, 0.71, 0.40), "heap: 0.40 replaces the root, [0.10 0.71 0.40]");
+    heap.offer(0.92);
+    check(heapIs(heap, 0.40, 0.71, 0.92), "heap: 0.92 replaces the root, [0.40 0.71 0.92]");
+    heap.offer(0.20);
+    heap.offer(0.40);
+    check(heapIs(heap, 0.40, 0.71, 0.92), "heap: smaller than or equal to the root is dropped");
+    double third = heap.pop();
+    double second = heap.pop();
+    double first = heap.pop();
+    check(first == 0.92 && second == 0.71 && third == 0.40, "heap: result 0.92, 0.71, 0.40");
+    checkEqual(heap.size(), 0, "heap: empty after three pops");
+}
+
+static void testSort() {
+    DynamicArray<std::string> files;
+    files.push("notes.txt");
+    files.push("draft.txt");
+    files.push("data.csv");
+    files.push("todo.md");
+    DynamicArray<std::string> up = files;
+    stableSort(up, compareExtension, false);
+    checkText(joinWords(up), "data.csv todo.md notes.txt draft.txt", "sort: by extension, notes.txt stays ahead");
+    DynamicArray<std::string> down = files;
+    stableSort(down, compareExtension, true);
+    checkText(joinWords(down), "notes.txt draft.txt todo.md data.csv", "sort: descending keeps ties in order");
+
+    DynamicArray<std::string> names;
+    names.push("b.txt");
+    names.push("A.txt");
+    names.push("a.txt");
+    names.push("C.txt");
+    DynamicArray<std::string> namesDown = names;
+    stableSort(names, compareName, false);
+    checkText(joinWords(names), "A.txt a.txt b.txt C.txt", "sort: names ignore case, ties keep creation order");
+    stableSort(namesDown, compareName, true);
+    checkText(joinWords(namesDown), "C.txt b.txt A.txt a.txt", "sort: names descending, ties keep creation order");
+
+    DynamicArray<std::string> one;
+    one.push("only");
+    stableSort(one, compareName, false);
+    checkText(joinWords(one), "only", "sort: a single item");
+
+    Lcg random(7);
+    DynamicArray<Tagged> tagged;
+    for (int i = 0; i < 500; i++)
+    {
+        Tagged item;
+        item.key = (int)random.below(10);
+        item.order = i;
+        tagged.push(item);
+    }
+    stableSort(tagged, compareTagged, false);
+    bool stable = true;
+    for (int i = 1; i < tagged.size(); i++)
+    {
+        const Tagged& before = tagged.get(i - 1);
+        const Tagged& after = tagged.get(i);
+        if (before.key > after.key || (before.key == after.key && before.order > after.order))
+            stable = false;
+    }
+    check(stable, "sort: 500 items with 10 keys come out sorted and stable");
+}
+
+static void testTextUtils() {
+    //PRD 2.2 token table
+    checkText(tokenRow("Eggs, Flour!"), "2: eggs flour", "tokens: Eggs, Flour!");
+    checkText(tokenRow("Room 101"), "2: room 101", "tokens: Room 101");
+    checkText(tokenRow("Pay $5 by 5pm"), "4: pay 5 by 5pm", "tokens: Pay $5 by 5pm");
+    checkText(tokenRow("don't stop"), "3: don t stop", "tokens: don't stop");
+    checkText(tokenRow("well-known"), "2: well known", "tokens: well-known");
+    checkText(tokenRow("snake_case"), "2: snake case", "tokens: snake_case");
+    checkText(tokenRow("notes.txt"), "2: notes txt", "tokens: notes.txt");
+    checkText(tokenRow("See [[notes.txt]]"), "3: see notes txt", "tokens: See [[notes.txt]]");
+    checkText(tokenRow("Caf\xc3\xa9 au lait"), "3: caf au lait", "tokens: Cafe au lait with the accent");
+    checkText(tokenRow("to be or not to be"), "6: to be or not to be", "tokens: to be or not to be");
+    checkText(tokenRow("--- !!! ---"), "0: ", "tokens: --- !!! ---");
+    checkText(tokenRow(""), "0: ", "tokens: empty line");
+    DynamicArray<std::string> distinct;
+    distinct.push("kept");
+    distinctTokens("to be or not to be", distinct);
+    checkText(joinWords(distinct), "kept to be or not", "tokens: 4 distinct, appended after what was there");
+    DynamicArray<std::string> document;
+    tokenize("Eggs and flour.", document);
+    tokenize("Add milk.", document);
+    checkText(joinWords(document), "eggs and flour add milk", "tokens: two lines joined in order");
+
+    //PRD 3.2 names, extensions and authors
+    check(isValidName("notes.txt"), "name: notes.txt");
+    check(isValidName("my_notes-2.md"), "name: my_notes-2.md");
+    check(isValidName("README"), "name: README");
+    check(isValidName(std::string(32, 'a')), "name: 32 characters");
+    check(!isValidName("notes@home.txt"), "name: notes@home.txt is invalid");
+    check(!isValidName("my notes.txt"), "name: a space is invalid");
+    check(!isValidName("a/b"), "name: a slash is invalid");
+    check(!isValidName(""), "name: empty is invalid");
+    check(!isValidName(std::string(33, 'a')), "name: 33 characters is invalid");
+    check(!isValidName(".") && !isValidName(".."), "name: . and .. are invalid");
+    checkText(extensionOf("notes.txt"), "txt", "extension: notes.txt");
+    checkText(extensionOf("archive.tar.gz"), "gz", "extension: archive.tar.gz");
+    checkText(extensionOf("README"), "", "extension: README has none");
+    check(isValidAuthor("alice") && isValidAuthor("Bob7"), "author: alice and Bob7");
+    check(isValidAuthor(std::string(16, 'b')), "author: 16 characters");
+    check(!isValidAuthor("bob-1"), "author: bob-1 is invalid");
+    check(!isValidAuthor(""), "author: empty is invalid");
+    check(!isValidAuthor(std::string(17, 'b')), "author: 17 characters is invalid");
+    check(isWordToken("spam") && !isWordToken("Spam!") && !isWordToken(""), "word: letters and digits only");
+    checkEqual(compareIgnoreCase("Notes.txt", "notes.txt"), 0, "compare: case is ignored");
+    check(compareIgnoreCase("apple", "Banana") < 0, "compare: apple before Banana");
+    check(compareIgnoreCase("abcd", "abc") > 0, "compare: a longer name after its prefix");
+    checkText(toLowerString("SPAM-free 2"), "spam-free 2", "lowercase: letters only");
+
+    long long value = -1;
+    check(parseCount("42", value) && value == 42, "number: 42");
+    check(parseCount("007", value) && value == 7, "number: leading zeros");
+    check(parseCount("999999999", value) && value == 999999999, "number: nine digits");
+    check(!parseCount("1000000000", value), "number: ten digits is too big");
+    check(!parseCount("", value) && !parseCount("-1", value) && !parseCount("2a", value), "number: digits only");
+
+    checkText(padRight("ab", 4), "ab  ", "pad: right");
+    checkText(padRight("abcd", 4), "abcd ", "pad: right still adds one space when full");
+    checkText(padLeft("36", 6), "    36", "pad: left");
+    checkText(padLeft("1234567", 6), "1234567", "pad: left when already wide");
+    checkText(plural(1, "line"), "1 line", "plural: 1 line");
+    checkText(plural(2, "line"), "2 lines", "plural: 2 lines");
+    checkText(plural(0, "document"), "0 documents", "plural: 0 documents");
+    checkEqual(roundPercent(5, 7), 71, "percent: 5/7");
+    checkEqual(roundPercent(4, 7), 57, "percent: 4/7");
+    checkEqual(roundPercent(4, 21), 19, "percent: 4/21");
+    checkEqual(roundPercent(1, 200), 1, "percent: a half rounds up");
+    checkText(formatHundredths(91), "0.91", "hundredths: 91");
+    checkText(formatHundredths(1234), "12.34", "hundredths: 1234");
+    checkText(formatHundredths(5), "0.05", "hundredths: 5");
+
+    double rate = powInt(1 - expApprox(-0.7), 7);
+    checkText(formatHundredths((long long)(rate * 10000 + 0.5)), "0.82", "formula: (1 - e^-0.7)^7 is 0.82 percent");
+    check(expApprox(0) == 1, "exp: e^0 is 1");
+    double e = expApprox(1);
+    check(e > 2.718281828 && e < 2.718281829, "exp: e^1");
+    double tiny = expApprox(-20);
+    check(tiny > 2.0611536e-9 && tiny < 2.0611537e-9, "exp: e^-20");
+}
+
+int main() {
+    testDynamicArray();
+    testRingQueue();
+    testStack();
+    testHashing();
+    testHashMap();
+    testMinHeap();
+    testSort();
+    testTextUtils();
+    std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
+    bool clean = printAllocationReport(std::cout);
+    return failed == 0 && clean ? 0 : 1;
+}

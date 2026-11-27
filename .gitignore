@@ -1,0 +1,7 @@
+papertrail
+unit_tests
+*.o
+*.exe
+fuzz_*.txt
+tests/out/
+build/
