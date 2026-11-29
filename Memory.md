@@ -192,7 +192,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   5c graphs); `show` prints `links out 0 | backlinks 0` as fixed text until 5c.
 - Every new document's root commit takes a CommitID, so a second document shifts every later `cN`. A PRD transcript
   that assumes a fresh run (its own `c2`) needs its own script (`3b_staging_close`, `3b_show_empty`).
-- Unit tests can drive whole commands: `std::ostream nullOut(nullptr); Engine engine(nullOut); Console console(engine,
+- Unit tests can drive whole commands: `std::ostream nullOut(nullptr); Engine engine(defaultBplusOrder, nullOut); Console console(engine,
   nullOut, false); console.executeLine("...")`. A fresh Engine per case restarts the LineID counter (`stagedOp` helper).
 - `RingQueue` copies get room for their items only (4, doubled until it fits) and `clear()` goes back to 4 slots.
   Before this, every commit copied the staging queue's whole capacity (a one-op commit after a 4,100-line batch held
@@ -231,6 +231,11 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `BPlusTree::dump()` is test-only: one line per level, nodes `[k1 k2]` separated by spaces, an empty tree is `[]`.
   `collectAll` (Architecture 4.18) is left for the 6b checker. `defaultBplusOrder` and `fuzzBplusOrder` live in
   BPlusTree.h; Engine gets its `bplusOrder` parameter in 5b.
+- `Engine` takes the B+ order first: `Engine engine(defaultBplusOrder, out)` (the fuzzer will pass `fuzzBplusOrder`).
+  `Engine::indexOp` follows the recorded op texts; merge ops hold the working copy's text at that moment, so the
+  same rules work for save and merge. `search` tests filters only for live documents and reads `text`, not the
+  saved text, for line numbers, authors and text (a staged edit prints its new text, a staged delete is skipped).
+- `2_usage`'s `search word` (no documents) now prints `no matches`.
 - The Write tool drops trailing spaces; expected files with a bare prompt (`choose keep or take (or abort): `,
   `root $ `) need them put back (`sed -i 's/:$/: /'`).
 - Shell heredocs through the Bash tool turn `\n` inside strings into real newlines; edit C++ string literals with the
@@ -248,7 +253,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
-| 5b index + search | pending | | |
+| 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 48 script/keyboard/command-line tests pass, 0 live; D74 |
 | 5c graphs | pending | | |
 | 6a blocklist + similarity | pending | | |
 | 6b checker | pending | | |
@@ -291,6 +296,8 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | – | `Console::input` points at the keyboard or the innermost script; `readAnswer` reads from it | an inner `run` script that ends at a prompt aborts that merge, and the outer script goes on |
 | 2026-11-30 | – | B+ tree stale separators fixed by one pass down the removed key's search path after rebalancing | same result as "nearest ancestor where the path is not leftmost", and borrow/merge stay simple |
 | 2026-11-30 | – | B+ order constants in BPlusTree.h; `collectAll` deferred to 6b | the tree owns its limits; nothing uses `collectAll` before the checker |
+| 2026-11-30 | – | `Engine(int bplusOrder, std::ostream&)`; the index is filled from the source's text on fork | Architecture §4.21; fork refuses staged sources, so that text is the saved text |
+| 2026-11-30 | D74 | search summary counts live documents, noun follows the total, documents counted once | PRD gives only the 2-of-3 example |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

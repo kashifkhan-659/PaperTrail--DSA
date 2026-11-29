@@ -1,8 +1,9 @@
 #include "Engine.h"
 #include "CommandError.h"
+#include "TextUtils.h"
 
-Engine::Engine(std::ostream& output)
-    : out(output), documentCount(0), nextFileId(1), nextLineId(1), tick(0), current(nullptr) {}
+Engine::Engine(int bplusOrder, std::ostream& output)
+    : out(output), index(bplusOrder), documentCount(0), nextFileId(1), nextLineId(1), tick(0), current(nullptr) {}
 
 Engine::~Engine() {
     for (unsigned long long id = 1; id < nextFileId; id++)
@@ -90,6 +91,14 @@ Document* Engine::forkDocument(Document* source, const std::string& name) {
     documentCount++;
     doc->text.copyFrom(source->text);
     setHead(doc, source->head);
+    //The source has nothing staged, so its working text is its saved text
+    for (LineNode* line = doc->text.first(); line != nullptr; line = LineTree::next(line))
+    {
+        DynamicArray<std::string> tokens;
+        distinctTokens(line->text, tokens);
+        for (int i = 0; i < tokens.size(); i++)
+            index.addPosting(tokens.get(i), doc->fileId, line->lineId);
+    }
     return doc;
 }
 
@@ -118,6 +127,15 @@ RestoreResult Engine::restoreFromBin(int index) {
 void Engine::emptyBin(int& itemsDeleted, int& documentsFreed) {
     itemsDeleted = explorer.binSize();
     documentsFreed = 0;
+    HashSet<unsigned long long> ids;
+    for (int i = 0; i < explorer.binSize(); i++)
+    {
+        DynamicArray<FsNode*> files;
+        explorer.collectFiles(explorer.binItem(i).node, files);
+        for (int j = 0; j < files.size(); j++)
+            ids.add(files.get(j)->fileId);
+    }
+    index.purgeFiles(ids);
     for (int i = 0; i < explorer.binSize(); i++)
     {
         DynamicArray<FsNode*> files;
@@ -168,5 +186,36 @@ void Engine::replaySavedText(Commit* head, DocText& result) const {
     }
 }
 
-//Stub until steps 5b (index) and 5c (link and embed graphs)
-void Engine::updateDerived(Document*, const RingQueue<Op>&) {}
+void Engine::updateDerived(Document* doc, const RingQueue<Op>& ops) {
+    for (int i = 0; i < ops.size(); i++)
+        indexOp(doc, ops.get(i));
+}
+
+static bool hasToken(const DynamicArray<std::string>& tokens, const std::string& token) {
+    for (int i = 0; i < tokens.size(); i++)
+    {
+        if (tokens.get(i) == token)
+            return true;
+    }
+    return false;
+}
+
+//An edit only touches the tokens that are in one of the two texts
+void Engine::indexOp(const Document* doc, const Op& op) {
+    DynamicArray<std::string> oldTokens;
+    DynamicArray<std::string> newTokens;
+    if (op.type != OpType::insertLine)
+        distinctTokens(op.oldText, oldTokens);
+    if (op.type != OpType::deleteLine)
+        distinctTokens(op.newText, newTokens);
+    for (int i = 0; i < oldTokens.size(); i++)
+    {
+        if (!hasToken(newTokens, oldTokens.get(i)))
+            index.removePosting(oldTokens.get(i), doc->fileId, op.lineId);
+    }
+    for (int i = 0; i < newTokens.size(); i++)
+    {
+        if (!hasToken(oldTokens, newTokens.get(i)))
+            index.addPosting(newTokens.get(i), doc->fileId, op.lineId);
+    }
+}

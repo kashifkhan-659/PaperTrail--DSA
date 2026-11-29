@@ -1,0 +1,37 @@
+# Binned documents are filtered at query time, restore brings them back, emptybin purges their postings
+new a.txt
+open a.txt
+as alice add "Shared honey line."
+save
+new b.txt
+open b.txt
+as bob add "Honey in b."
+save
+mkdir box
+cd box
+new c.txt
+open c.txt
+as carol add "Honey from the box."
+save
+cd /
+search honey
+rm a.txt
+search honey
+search hon*
+search shared
+restore 1
+search honey
+rm a.txt
+rm box
+search honey
+emptybin
+search honey
+search hon*
+# Same name and words as a purged document, new FileID
+new a.txt
+open a.txt
+as dave add "Shared honey again."
+save
+search honey
+search shared
+search sha*

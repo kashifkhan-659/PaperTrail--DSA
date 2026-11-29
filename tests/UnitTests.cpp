@@ -1230,7 +1230,7 @@ static Document* abcDocument(Console& console, Engine& engine) {
 
 static std::string stagedOp(const std::string& command) {
     std::ostream nullOut(nullptr);
-    Engine engine(nullOut);
+    Engine engine(defaultBplusOrder, nullOut);
     Console console(engine, nullOut, false);
     Document* doc = abcDocument(console, engine);
     console.executeLine(command);
@@ -1256,7 +1256,7 @@ static void testEditCommands() {
     checkText(stagedOp("as bob-1 add \"F.\""), "staged 0", "edit: a bad author stages nothing");
 
     std::ostream nullOut(nullptr);
-    Engine engine(nullOut);
+    Engine engine(defaultBplusOrder, nullOut);
     Console console(engine, nullOut, false);
     checkEqual(engine.dag.commitCount(), 0, "save: no commits before the first document");
     Document* doc = abcDocument(console, engine);
@@ -1430,7 +1430,7 @@ static void testCommonAncestor() {
 
 static void testHistory() {
     std::ostream nullOut(nullptr);
-    Engine engine(nullOut);
+    Engine engine(defaultBplusOrder, nullOut);
     Console console(engine, nullOut, false);
     Document* notes = abcDocument(console, engine);
 
@@ -1477,7 +1477,7 @@ static void testHistory() {
           "fork: failed forks take no FileID");
 
     //PRD 5.5 reference counts from a fresh engine
-    Engine world(nullOut);
+    Engine world(defaultBplusOrder, nullOut);
     Console prompt(world, nullOut, false);
     prompt.executeLine("new recipes.txt");
     prompt.executeLine("open recipes.txt");
@@ -1513,7 +1513,7 @@ static void testHistory() {
     check(world.documentCount == 0 && world.current == nullptr, "refcount: no documents left");
 
     //Binning the middle of fork-of-fork keeps the others' history
-    Engine chainWorld(nullOut);
+    Engine chainWorld(defaultBplusOrder, nullOut);
     Console chainPrompt(chainWorld, nullOut, false);
     abcDocument(chainPrompt, chainWorld);
     chainPrompt.executeLine("fork notes.txt mid.txt");
@@ -1562,7 +1562,7 @@ static void testMerge() {
 
     //The ops a merge records take the old text, author and line above from the working copy
     std::ostream nullOut(nullptr);
-    Engine engine(nullOut);
+    Engine engine(defaultBplusOrder, nullOut);
     Console console(engine, nullOut, false);
     Document* notes = abcDocument(console, engine);
     console.executeLine("fork notes.txt vegan.txt");
@@ -1592,7 +1592,7 @@ static void testMerge() {
     check(notes->lastModified == engine.now() && head->tick == engine.now(), "merge: tick of the merge command");
 
     //An append into a text the target emptied records anchor 0 (D32)
-    Engine emptyWorld(nullOut);
+    Engine emptyWorld(defaultBplusOrder, nullOut);
     Console emptyPrompt(emptyWorld, nullOut, false);
     Document* emptied = abcDocument(emptyPrompt, emptyWorld);
     emptyPrompt.executeLine("fork notes.txt other.txt");
@@ -1610,7 +1610,7 @@ static void testMerge() {
               "merge: appended into an empty text, anchor 0");
 
     //A conflict stops for now and changes nothing
-    Engine conflictWorld(nullOut);
+    Engine conflictWorld(defaultBplusOrder, nullOut);
     Console conflictPrompt(conflictWorld, nullOut, false);
     Document* target = abcDocument(conflictPrompt, conflictWorld);
     conflictPrompt.executeLine("fork notes.txt other.txt");
@@ -1629,7 +1629,7 @@ static void testMerge() {
           conflictWorld.dag.commitCount() == 4, "merge: a conflict leaves the target as it was");
 
     //Delete vs edit and edit vs delete stop the same way
-    Engine sidesWorld(nullOut);
+    Engine sidesWorld(defaultBplusOrder, nullOut);
     Console sidesPrompt(sidesWorld, nullOut, false);
     Document* sides = abcDocument(sidesPrompt, sidesWorld);
     sidesPrompt.executeLine("fork notes.txt other.txt");
@@ -1692,7 +1692,7 @@ static void testMergeConflicts() {
     std::ostream nullOut(nullptr);
 
     //Example B shape: take records the edit with the working copy's old text, keep counts the line
-    Engine bWorld(nullOut);
+    Engine bWorld(defaultBplusOrder, nullOut);
     Console bPrompt(bWorld, nullOut, false);
     Document* bTarget = forkedAbc(bPrompt, bWorld);
     Document* bIncoming = *bWorld.documents.find(2);
@@ -1715,7 +1715,7 @@ static void testMergeConflicts() {
     checkText(fullText(bTarget->text), "L1:A2.[carol] L2:B.[alice] L3:C3.[alice]", "conflicts: take and keep");
 
     //Other answers ask again; abort leaves everything as it was
-    Engine aWorld(nullOut);
+    Engine aWorld(defaultBplusOrder, nullOut);
     Console aPrompt(aWorld, nullOut, false);
     Document* aTarget = forkedAbc(aPrompt, aWorld);
     Document* aIncoming = *aWorld.documents.find(2);
@@ -1743,7 +1743,7 @@ static void testMergeConflicts() {
 
     //Edit vs delete, take: back under the line the target deleted it under
     const char* takeOnly[] = {"take"};
-    Engine cWorld(nullOut);
+    Engine cWorld(defaultBplusOrder, nullOut);
     Console cPrompt(cWorld, nullOut, false);
     Document* cTarget = forkedAbc(cPrompt, cWorld);
     Document* cIncoming = *cWorld.documents.find(2);
@@ -1761,7 +1761,7 @@ static void testMergeConflicts() {
     checkText(fullText(cTarget->text), "L1:A.[alice] L2:B2.[carol] L3:C.[alice]", "conflicts: the line is back");
 
     //The line above was deleted too, so the line goes to the end (D32)
-    Engine endWorld(nullOut);
+    Engine endWorld(defaultBplusOrder, nullOut);
     Console endPrompt(endWorld, nullOut, false);
     Document* endTarget = forkedAbc(endPrompt, endWorld);
     Document* endIncoming = *endWorld.documents.find(2);
@@ -1780,7 +1780,7 @@ static void testMergeConflicts() {
     checkText(fullText(endTarget->text), "L3:C.[alice] L2:B2.[carol]", "conflicts: appended at the end");
 
     //The first line was deleted, so prevLineID is 0 and the line goes back to the top
-    Engine topWorld(nullOut);
+    Engine topWorld(defaultBplusOrder, nullOut);
     Console topPrompt(topWorld, nullOut, false);
     Document* topTarget = forkedAbc(topPrompt, topWorld);
     Document* topIncoming = *topWorld.documents.find(2);
@@ -1798,7 +1798,7 @@ static void testMergeConflicts() {
     checkText(fullText(topTarget->text), "L1:A2.[carol] L2:B.[alice] L3:C.[alice]", "conflicts: back at the top");
 
     //Delete vs edit, take: the DeleteLine records the working copy's text and the line above (0 for the first line)
-    Engine delWorld(nullOut);
+    Engine delWorld(defaultBplusOrder, nullOut);
     Console delPrompt(delWorld, nullOut, false);
     Document* delTarget = forkedAbc(delPrompt, delWorld);
     Document* delIncoming = *delWorld.documents.find(2);
@@ -1816,7 +1816,7 @@ static void testMergeConflicts() {
     checkText(fullText(delTarget->text), "L2:B.[alice] L3:C.[alice]", "conflicts: the edited line is deleted");
 
     //A line deleted twice on the target goes back under the newer delete's prevLineID
-    Engine twiceWorld(nullOut);
+    Engine twiceWorld(defaultBplusOrder, nullOut);
     Console twicePrompt(twiceWorld, nullOut, false);
     Document* twiceTarget = forkedAbc(twicePrompt, twiceWorld);
     Document* twiceIncoming = *twiceWorld.documents.find(2);
@@ -2162,6 +2162,72 @@ static void testBPlusTreeRandom() {
     }
 }
 
+static std::string indexed(const Engine& engine, const char* token) {
+    return postingsText(engine.index.find(token));
+}
+
+static void testSearchIndex() {
+    //PRD 5.7.1: vegan.txt's edit of L2 moves only honey, maple and syrup
+    std::ostream nullOut(nullptr);
+    Engine engine(fuzzBplusOrder, nullOut);
+    Console console(engine, nullOut, false);
+    console.executeLine("new recipes.txt");
+    console.executeLine("open recipes.txt");
+    console.executeLine("as alice add \"Pancakes need eggs and flour.\"");
+    console.executeLine("as bob add \"Serve with honey.\"");
+    console.executeLine("as alice add \"Cook five minutes per side.\"");
+    checkText(indexed(engine, "honey"), "none", "index: staged lines are not indexed");
+    console.executeLine("save");
+    console.executeLine("fork recipes.txt vegan.txt");
+    checkText(indexed(engine, "honey"), "F1L2 F2L2", "index: fork copies the postings (before c3)");
+    checkText(indexed(engine, "pancakes"), "F1L1 F2L1", "index: fork copies every line");
+    console.executeLine("open vegan.txt");
+    console.executeLine("as carol edit 2 \"Serve with maple syrup.\"");
+    checkText(indexed(engine, "maple"), "none", "index: a staged edit is not indexed");
+    console.executeLine("save");
+    checkText(indexed(engine, "honey"), "F1L2", "index: only-old token loses the posting");
+    checkText(indexed(engine, "maple"), "F2L2", "index: only-new token maple gains it");
+    checkText(indexed(engine, "syrup"), "F2L2", "index: only-new token syrup gains it");
+    checkText(indexed(engine, "serve") + " | " + indexed(engine, "with"), "F1L2 F2L2 | F1L2 F2L2",
+              "index: tokens in both texts keep their postings");
+    checkText(treeCheck(engine.index), "", "index: the m = 3 tree passes its check after save");
+
+    //One posting per distinct token, and an edit keeps the tokens it shares
+    console.executeLine("as dave add \"to be or not to be\"");
+    console.executeLine("save");
+    checkText(indexed(engine, "to") + " | " + indexed(engine, "be"), "F2L4 | F2L4",
+              "index: repeated tokens give one posting");
+    console.executeLine("as dave edit 4 \"to go\"");
+    console.executeLine("save");
+    checkText(indexed(engine, "to") + " | " + indexed(engine, "be") + " | " + indexed(engine, "go"),
+              "F2L4 | none | F2L4", "index: edit removes be, keeps to, adds go");
+    console.executeLine("as dave delete 4");
+    console.executeLine("save");
+    checkText(indexed(engine, "to") + " | " + indexed(engine, "go"), "none | none",
+              "index: delete removes every token of the old text");
+    console.executeLine("as dave add \"Discard me.\"");
+    console.executeLine("discard");
+    checkText(indexed(engine, "discard"), "none", "index: discarded lines never reach the index");
+
+    //A merge indexes its applied ops on the target
+    console.executeLine("merge vegan.txt into recipes.txt");
+    checkText(indexed(engine, "honey"), "none", "index: merged edit removes the target's honey");
+    checkText(indexed(engine, "maple"), "F1L2 F2L2", "index: merged edit adds maple to the target");
+    checkText(treeCheck(engine.index), "", "index: tree fine after the merge");
+
+    //Emptying the bin purges binned documents; a later fork gets its own postings
+    console.executeLine("rm vegan.txt");
+    checkText(indexed(engine, "maple"), "F1L2 F2L2", "index: rm keeps the postings (filtered at query time)");
+    console.executeLine("restore 1");
+    console.executeLine("rm vegan.txt");
+    console.executeLine("emptybin");
+    checkText(indexed(engine, "maple") + " | " + indexed(engine, "pancakes"), "F1L2 | F1L1",
+              "index: emptybin purges the freed document");
+    console.executeLine("fork recipes.txt copy.txt");
+    checkText(indexed(engine, "maple"), "F1L2 F3L2", "index: fork after the purge");
+    checkText(treeCheck(engine.index), "", "index: tree fine after purge and fork");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -2188,6 +2254,7 @@ int main() {
     testBPlusTreeShapes();
     testBPlusTreePostings();
     testBPlusTreeRandom();
+    testSearchIndex();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

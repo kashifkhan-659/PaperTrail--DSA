@@ -213,7 +213,7 @@ error: no document is open
 root $ view c1
 error: no document is open
 root $ search word
-error: not available yet
+no matches
 root $ fork a b
 error: a does not exist
 root $ merge a into b

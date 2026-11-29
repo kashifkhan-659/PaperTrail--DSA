@@ -7,45 +7,39 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 5a (B+ tree, standalone) done; gate G5a passed and `step-5a` is merged into `main`.
-- **Next step:** **Step 5b — Index maintenance, commit filters, search** (Plan.md §4), then 5c.
-- **Last step commits:** `Step 5a: B+ tree with borrow and merge`, plus any `Fix:` commits from the gate/review.
+- **Phase / step:** Step 5b (index maintenance, commit filters, search) done; gate G5b passed and `step-5b` is merged
+  into `main`.
+- **Next step:** **Step 5c — Link graph, embed graph, cycle checks** (Plan.md §4), then 6a.
+- **Last step commits:** `Step 5b: search index and commit filters`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 517 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (unchanged: 5a adds no
-  scripts, the tree is not wired into the engine yet). The strict build has zero warnings; the banned-code check prints
-  nothing.
-- **Branches:** `main` (gated work). `step-2` to `step-5a` are merged and can be deleted.
+- **Tests:** `unit tests: 537 passed, 0 failed`, `0 live`; `scripts: 48 passed, 0 failed`. The strict build has zero
+  warnings; the banned-code check prints nothing.
+- **Branches:** `main` (gated work). `step-2` to `step-5b` are merged and can be deleted.
 
 ## 2. Last session summary
-- `src/BPlusTree.h/.cpp`: `Posting`, `BPlusNode`, `BPlusTree(order)` with `addPosting`, `removePosting`, `find`,
-  `prefixScan`, `purgeFiles`, `check(name, detail)` and the test-only `dump()`. Constants `defaultBplusOrder = 4` and
-  `fuzzBplusOrder = 3` (D58) are in BPlusTree.h.
-- Insert: leaf split keeps ⌊count/2⌋ on the left and copies the right leaf's first key up; internal split moves key
-  count/2 up; a root split grows the height. Remove: borrow left, borrow right, merge left, merge right, for leaves and
-  internal nodes (rotation through the parent / pulling the separator down), parents repaired on the way up, a root with
-  one child is replaced. Then `fixSeparator` replaces the one separator that may still equal the removed key.
-- `purgeFiles` scans the leaf chain once, compacts every list, then removes the emptied keys. `prefixScan` descends to
-  the first key ≥ prefix, walks the leaf links while keys match, sorts with `stableSort` and drops duplicates; it
-  replaces `out`.
-- `check` reports `bplus-order` (key ranges), `bplus-fill`, `bplus-depth`, `bplus-separator`, `bplus-links` and
-  `bplus-posting` (list sorted, non-empty, no duplicates); detail like `node [flour honey], 3 children`.
-- Tests (82 new): `testBPlusTreeShapes` (PRD 5.7.1 m = 3 dumps after each insert, the borrow and merge examples, borrow
-  right with a stale root separator, rotation through the root, merge left, m = 4 first-key removal, emptying),
-  `testBPlusTreePostings` (sorted/duplicate-free lists, missing removals, PRD 5.7.2 keys with `s*`, `ma*` and more,
-  the PRD 5.7.1 edit example, `purgeFiles`), `testBPlusTreeRandom` (5,000 adds/removes/purges against a
-  table for m = 3 to 7, `check()` and every token's list after every operation, prefix scans every 25 steps,
-  then emptying in ascending or descending order). Review fix: pinned tests for an internal borrow from the right and
-  a two-file purge that shrinks the tree.
+- `Engine(int bplusOrder, std::ostream&)` owns `BPlusTree index`; main and the unit tests pass `defaultBplusOrder`.
+- `Engine::updateDerived` calls `indexOp` per saved op (save and merge): InsertLine adds the line to each distinct
+  token, DeleteLine removes it from each token of the old text, EditLine touches only tokens in one of the two texts.
+- `forkDocument` adds the new FileID's postings from the copied text; `emptyBin` collects every freed FileID and calls
+  `index.purgeFiles` once.
+- New `src/QueryCommands.h/.cpp` with `search` (removed from `Console::checkLaterCommand`): term check (word, or a
+  prefix of ≥ 1 letter/digit plus `*`), lowercased; word search tests the head filter of every live document first and
+  skips the tree when none passes; prefix search uses `prefixScan`. Binned documents and lines missing from the working
+  text are skipped; output in posting order with `displayName`, current line number, author and text. D74 settles the
+  summary's counts and plurals.
+- Tests: `testSearchIndex` (PRD 5.7.1 edit example on an m = 3 engine, fork postings, distinct tokens, edit keeping
+  shared tokens, delete, discard, merge, rm/restore/emptybin purge, fork after purge, tree check); scripts
+  `5b_search` (PRD 5.7.2 transcript plus more terms and absolute paths), `5b_errors`, `5b_bin`, `5b_staged`.
+  `2_usage`'s `search word` now prints `no matches`.
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read Memory.md §10 (the new B+ tree lines) before wiring the index.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 5b prompt from Plan.md §4.
-3. 5b: add `bplusOrder` to `Engine`'s constructor, `Engine::indexOp` from `updateDerived`, postings in
-   `Engine::forkDocument`, the purge in emptybin, and `search` in QueryCommands (remove `search` from
-   `Console::checkLaterCommand`).
-4. Still open from earlier steps: warn once per line still present after a merge (6a, D23), `findEmbedCycle` in merge
-   (5c), graph edges in `Engine::forkDocument` (5c), the fuzzer's own `AnswerSource` (6c), `BPlusTree::collectAll`
-   (6b).
+1. `git pull` on `main`. Read Memory.md §10 (the new search lines) before starting 5c.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 5c prompt from Plan.md §4.
+3. 5c: `DocGraph` links and embeds, `graphOp` from `updateDerived`, graph edges in `Engine::forkDocument`,
+   `findEmbedCycle` in save and merge, `backlinks related broken orphans` and `as … embed` (remove them from
+   `Console::checkLaterCommand` / `EditCommands::as`), and the `show` status line.
+4. Still open from earlier steps: warn once per line still present after a merge (6a, D23), the fuzzer's own
+   `AnswerSource` and `fuzzBplusOrder` engine (6c), `BPlusTree::collectAll` (6b).
 5. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -76,7 +70,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 517 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 5a).
+`unit tests: 537 passed, 0 failed`, `allocations: … 0 live` and `scripts: 48 passed, 0 failed` (as of step 5b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

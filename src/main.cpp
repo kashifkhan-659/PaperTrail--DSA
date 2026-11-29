@@ -10,7 +10,7 @@ static int runPaperTrail(int argc, char* argv[]) {
         std::cout << "usage: papertrail [script]\n";
         return 1;
     }
-    Engine engine(std::cout);
+    Engine engine(defaultBplusOrder, std::cout);
     Console console(engine, std::cout, true);
     if (argc == 2)
         console.runTopScript(argv[1]);

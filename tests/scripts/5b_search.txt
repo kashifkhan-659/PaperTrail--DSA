@@ -1,0 +1,34 @@
+# PRD 5.7.2: the 5.5 history plus notes.txt F3, then search
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 4 "Top with berries."
+save
+open recipes.txt
+as alice add "Best served warm."
+save
+new notes.txt
+# cd closes the document, so the prompts are the PRD's
+cd /
+search honey
+search pan*
+# Upper case is lowercased; vegan.txt has two lines with "with"
+search HONEY
+search with
+search maple
+search berries
+search PAN*
+# Keys serve, served, side, syrup merged without duplicates
+search s*
+search p*
+# From another folder every document prints by absolute path
+mkdir sub
+cd sub
+search honey
+search pan*
