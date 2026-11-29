@@ -728,7 +728,8 @@ Tracker.cpp      -> Tracker.h <new> <cstdlib> <iostream>
 TextUtils.h      -> DynamicArray.h <string>
 HashMap.h        -> Hashing.h DynamicArray.h
 MinHeap.h, Stack.h -> DynamicArray.h
-LineTree.h       -> HashMap.h Operation.h
+Operation.h      -> <string>
+LineTree.h       -> HashMap.h Operation.h <string>
 Bloom.h          -> Hashing.h
 CommitDag.h      -> RingQueue.h Operation.h Bloom.h HashMap.h Stack.h
 BPlusTree.h      -> DynamicArray.h HashMap.h

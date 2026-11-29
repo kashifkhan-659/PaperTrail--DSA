@@ -790,6 +790,31 @@ static void testLineTreeEdgeCases() {
     checkText(lineOrder(deep), "L1 L2 L4 L5 L6 L7 L8", "edge: order after removing L3");
     checkText(treeProblem(deep.lineTree()), "", "edge: valid after removing L3");
 
+    //Two children and a rotation: L6 replaces L5, then the root is left-heavy
+    DocText rotating;
+    rotating.insertLine(5, 0, "e", "alice");
+    rotating.insertLine(3, 0, "c", "alice");
+    LineNode* r6 = rotating.insertLine(6, 5, "f", "alice");
+    rotating.insertLine(2, 0, "b", "alice");
+    LineNode* r4 = rotating.insertLine(4, 3, "d", "alice");
+    rotating.insertLine(7, 6, "g", "alice");
+    rotating.insertLine(1, 0, "a", "alice");
+    checkText(shapeOf(rotating.lineTree().rootNode()),
+              "L5(7,4){L3(4,3){L2(2,2){L1(1,1),_},L4(1,1)},L6(2,2){_,L7(1,1)}}", "edge: L5 root before erase");
+    rotating.eraseLine(5);
+    checkText(shapeOf(rotating.lineTree().rootNode()),
+              "L3(6,3){L2(2,2){L1(1,1),_},L6(3,2){L4(1,1),L7(1,1)}}",
+              "edge: two-children erase followed by a right rotation");
+    check(r4->parent == r6 && r6->parent == rotating.find(3), "edge: parents after erase and rotation");
+    checkText(lineOrder(rotating), "L1 L2 L3 L4 L6 L7", "edge: order after erase and rotation");
+
+    //Edits of a missing line change nothing
+    DocText missing;
+    fillAbc(missing);
+    missing.editLine(99, "X", "zoe");
+    missing.applyOp(makeEdit(99, "old", "new", "alice", "zoe"));
+    checkText(fullText(missing), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "edge: edit of a missing line does nothing");
+
     //Copy and swap with itself, and an empty copy
     DocText self;
     fillAbc(self);

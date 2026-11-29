@@ -195,7 +195,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 0 planning | done | – | PRD, Architecture, Plan, Memory, HANDOFF, CLAUDE.md, attribution settings, commit-msg hook |
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
-| 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations | 282 unit tests (113 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
+| 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | pending | | |
 | 3c history | pending | | |
 | 4a merge replay | pending | | |
