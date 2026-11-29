@@ -133,6 +133,16 @@ void DocGraph::removeReference(unsigned long long source, unsigned long long tar
         from->unresolved.removeAt(index);
 }
 
+void DocGraph::joinPending(unsigned long long source, unsigned long long target, const std::string& path) {
+    Vertex* from = vertexFor(source);
+    int index = pendingIndex(from->unresolved, path);
+    if (index < 0 || edgeIndex(from->out, target) < 0)
+        return;
+    int count = from->unresolved.get(index).count;
+    from->unresolved.removeAt(index);
+    changeEdge(from, vertexFor(target), count);
+}
+
 void DocGraph::resolvePending(const std::string& path, unsigned long long target, bool checkCycles) {
     Vertex* to = vertexFor(target);
     for (unsigned long long id = 1; id <= highestId; id++)

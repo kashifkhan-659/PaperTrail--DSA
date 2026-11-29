@@ -227,6 +227,13 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - D38 leaves a pending embed pointing at a live document. It only resolves when its path is resolved again (new, fork,
   restore of a document at that path) or when the line changes; if the cycle goes away first it stays pending. The 6b
   checker must allow a live-target pending embed whose source shows it was skipped, not demand "would still cycle".
+- A D38 pending entry and an edge for the same path could sit side by side (review of 5c): `graphOp` now calls
+  `DocGraph::joinPending` after adding a live-target reference, which moves the pending count into the edge.
+  `findEmbedCycle` does not call it, so its rollback stays exact. Test: `5c_review`.
+- `show` output can grow fast (about 13 embeds per 200-character line, 8 levels deep). The 6c fuzzer should keep
+  embeds per line low, or `fuzz 42 5000` may get slow.
+- Graph edge order is creation order and depends on history (rm/restore, a count dropping to 0 and coming back), so
+  the 6b rebuild check must compare edges as multisets (Architecture §7.1 already says so).
 - `show` expands embeds from the working text by reading every embed line again (not the graph), so a staged
   hand-typed embed shows up (and a staged self-embed prints `[embed cycle skipped]`).
 - `Console::checkLaterCommand` now only holds `blocked similar block unblock fptest check fuzz`.
@@ -268,7 +275,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
-| 5c graphs | done | Step 5c: link and embed graphs | 573 unit tests (36 new: DocGraph lists, counts, pending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 55 script/keyboard/command-line tests pass, 0 live; D75–D79 |
+| 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 56 script/keyboard/command-line tests pass, 0 live; D75–D79; one Fix commit (review: D38 pending joins the edge, C5) |
 | 6a blocklist + similarity | pending | | |
 | 6b checker | pending | | |
 | 6c fuzzer | pending | | |

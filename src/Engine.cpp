@@ -287,8 +287,13 @@ static void applyTargetChanges(const Engine& engine, DocGraph& graph, const Docu
     }
     for (int i = 0; i < paths.size(); i++)
     {
-        if (deltas.get(i) > 0)
-            graph.addReference(doc->fileId, engine.liveDocumentAt(paths.get(i)), paths.get(i), deltas.get(i));
+        if (deltas.get(i) <= 0)
+            continue;
+        unsigned long long target = engine.liveDocumentAt(paths.get(i));
+        graph.addReference(doc->fileId, target, paths.get(i), deltas.get(i));
+        //The edge passed the cycle check, so an entry D38 left pending for the same path can join it
+        if (target != 0)
+            graph.joinPending(doc->fileId, target, paths.get(i));
     }
 }
 

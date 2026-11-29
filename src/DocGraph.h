@@ -37,6 +37,8 @@ public:
     //Target 0 means unresolved: the reference is kept by path
     void addReference(unsigned long long source, unsigned long long target, const std::string& path, int count);
     void removeReference(unsigned long long source, unsigned long long target, const std::string& path, int count);
+    //A pending entry for path left beside the edge source -> target (a skipped cycle) joins the edge
+    void joinPending(unsigned long long source, unsigned long long target, const std::string& path);
     //Pending entries for path become edges to target, in FileID order of their sources
     void resolvePending(const std::string& path, unsigned long long target, bool checkCycles);
     //True when embedding v in u would close a cycle; cyclePath (empty on entry) is then v ... u

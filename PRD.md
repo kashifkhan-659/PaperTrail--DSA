@@ -1222,3 +1222,4 @@ stamping the ancestors of one head visits each reachable commit once, O(C) per h
 | C2 | B+ order is "a compile-time constant" but "set to 3 during fuzz runs" | two compile-time constants; the fuzz engine is built with 3 (D58) |
 | C3 | "files are read only to run scripts" but `fuzz` must write `fuzz_<seed>.txt` | writing that one file is allowed |
 | C4 | "each parent's reference count goes up by one" while the target's head also moves | handled by `setHead` (add new head, release old head), so counts always equal children + heads |
+| C5 | §5.9: after the rejected save, sauces.txt still has its staged `{{embed:menu.txt}}`, but menu.txt's `show` lists only `Mint chutney.` under sauces.txt, although `show` reads working text (D41) | we keep D41; `5c_embed` discards sauces.txt first, so menu.txt's `show` matches the transcript |

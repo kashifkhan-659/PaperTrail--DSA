@@ -63,7 +63,7 @@ public:
     void setHead(Document* doc, Commit* commit);
     //The saved text at a commit: its first-parent chain replayed oldest-first into an empty text
     void replaySavedText(Commit* head, DocText& result) const;
-    //The index and the graphs follow the saved ops
+    //The index (and from 5c the graphs) follow the saved ops
     void updateDerived(Document* doc, const RingQueue<Op>& ops);
     void indexOp(const Document* doc, const Op& op);
     void graphOp(const Document* doc, const Op& op);

@@ -2362,6 +2362,14 @@ static void testDocGraph() {
     embeds.resolvePending("/1", 1, true);
     checkText(graphPending(embeds, 4) + " | " + graphEdges(embeds, 4, true), "/1x1 | ",
               "graph: a pending embed that would close a cycle stays pending");
+    embeds.joinPending(4, 1, "/1");
+    checkText(graphPending(embeds, 4), "/1x1", "graph: joinPending needs an edge to join");
+    embeds.addVertex(6);
+    embeds.addReference(6, 0, "/1", 2);
+    embeds.addReference(6, 1, "/1", 1);
+    embeds.joinPending(6, 1, "/1");
+    checkText(graphPending(embeds, 6) + " | " + graphEdges(embeds, 6, true), " | F1x3",
+              "graph: joinPending moves the pending count into the edge");
 
     checkText(bfsText(embeds, 1, 1), "2:1 3:1", "graph: bfs one level");
     checkText(bfsText(embeds, 1, 5), "2:1 3:1 4:2", "graph: bfs visits each vertex once, in out order");
