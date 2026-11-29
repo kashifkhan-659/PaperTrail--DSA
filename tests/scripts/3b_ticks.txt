@@ -1,0 +1,18 @@
+# PRD 3.4: every command line ticks, failed ones too
+new notes.txt
+open notes.txt
+as alice add "Hi."
+save
+save
+props notes.txt
+
+   # comments and blank lines do not tick
+frob
+as alice edit 1 "Hello."
+as bob-1 add "x"
+save
+props notes.txt
+discard
+as bob add "Bye."
+save
+props notes.txt

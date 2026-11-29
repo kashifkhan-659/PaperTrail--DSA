@@ -1,0 +1,36 @@
+# PRD 5.2.3: 9 + 9 + 15 + 3 = 36 bytes, last modified at the save (t=9)
+mkdir university
+cd university
+new notes.txt
+open notes.txt
+as alice add "Buy milk."
+as bob add "Call mom."
+as carol add "Read chapter 4."
+star notes.txt
+save
+cd /university
+props notes.txt
+# ls with real sizes and ticks; todo.txt is only staged, so it has lines but keeps its creation tick (D60)
+new report.md
+new data.csv
+new todo.txt
+mkdir assignments
+open data.csv
+as a add "1,2,3"
+as a add "4,5,6"
+save
+open report.md
+as a add "Introduction to the report."
+as a add "Methods."
+as a add "Results and discussion."
+save
+open todo.txt
+as a add "Shop for the weekend party."
+cd /university
+ls
+ls size desc
+ls size
+ls modified desc
+ls modified
+props todo.txt
+props report.md

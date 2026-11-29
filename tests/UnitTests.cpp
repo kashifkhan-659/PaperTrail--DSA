@@ -12,6 +12,10 @@
 #include "../src/CommandLine.h"
 #include "../src/Operation.h"
 #include "../src/LineTree.h"
+#include "../src/Bloom.h"
+#include "../src/CommitDag.h"
+#include "../src/Engine.h"
+#include "../src/Console.h"
 
 struct Tagged {
     int key = 0;
@@ -274,6 +278,28 @@ static void testRingQueue() {
     checkText(copy.get(4), "op5", "ring: copy keeps every item");
     copy.clear();
     checkEqual(copy.size(), 0, "ring: clear empties");
+    checkEqual(copy.capacity(), 4, "ring: clear goes back to capacity 4");
+
+    //A copy only makes room for the items, not for the other queue's empty slots
+    RingQueue<int> wide;
+    for (int i = 0; i < 20; i++)
+        wide.push(i);
+    for (int i = 0; i < 19; i++)
+        wide.pop();
+    RingQueue<int> narrow;
+    narrow = wide;
+    check(wide.capacity() == 32 && narrow.capacity() == 4 && narrow.size() == 1 && narrow.get(0) == 19,
+          "ring: copy of 1 item from a 32-slot queue has 4 slots");
+    RingQueue<int> five;
+    for (int i = 0; i < 5; i++)
+        five.push(i);
+    RingQueue<int> fiveCopy(five);
+    check(fiveCopy.capacity() == 8 && fiveCopy.get(4) == 4, "ring: copy of 5 items has 8 slots");
+    fiveCopy.push(5);
+    fiveCopy.push(6);
+    fiveCopy.push(7);
+    fiveCopy.push(8);
+    check(fiveCopy.capacity() == 16 && fiveCopy.size() == 9 && fiveCopy.get(8) == 8, "ring: a copy still grows");
 
     RingQueue<int> numbers;
     int nextIn = 0;
@@ -1055,6 +1081,232 @@ static void testDocTextCopy() {
     check(*small.find(20) == 20 && *large.find(1) == 10 && large.find(20) == nullptr, "map swap: entries follow");
 }
 
+static void testBloomFilter() {
+    BloomFilter empty(16, 2);
+    check(!empty.mightContain("maple") && empty.setBitCount() == 0, "bloom: an empty filter rejects everything");
+
+    //Positions worked out with the PRD 3.3 formula, not with the class
+    unsigned long long h1 = fnv1a("maple");
+    unsigned long long h2 = djb2("maple") | 1;
+    int first = (int)(h1 % 16);
+    int second = (int)((h1 + h2) % 16);
+    int mapleBits = first == second ? 1 : 2;
+    BloomFilter parent(16, 2);
+    parent.add("maple");
+    check(parent.bitAt(first) && parent.bitAt(second), "bloom: maple sets its two positions");
+    checkEqual(parent.setBitCount(), mapleBits, "bloom: no other bit is set");
+    check(parent.mightContain("maple"), "bloom: an added item is always found");
+
+    BloomFilter other(16, 2);
+    other.add("honey");
+    BloomFilter merged(parent);
+    merged.orWith(other);
+    check(merged.mightContain("maple") && merged.mightContain("honey"), "bloom: OR keeps both parents' items");
+    bool exactUnion = true;
+    for (int i = 0; i < 16; i++)
+    {
+        if (merged.bitAt(i) != (parent.bitAt(i) || other.bitAt(i)))
+            exactUnion = false;
+    }
+    check(exactUnion, "bloom: OR sets exactly the bits of either filter");
+
+    //Copies are deep: changing one leaves the other alone
+    BloomFilter copy(parent);
+    copy.add("syrup");
+    copy.add("pancakes");
+    checkEqual(parent.setBitCount(), mapleBits, "bloom: adding to a copy does not change the original");
+    BloomFilter assigned(8, 1);
+    assigned = copy;
+    check(assigned.bitCount() == 16 && assigned.hashCount() == 2 && assigned.mightContain("syrup"),
+          "bloom: assignment copies size, hashes and bits");
+    BloomFilter& same = assigned;
+    assigned = same;
+    check(assigned.mightContain("syrup"), "bloom: self assignment keeps the bits");
+
+    //A size that is not a multiple of 8 still has its last bit
+    BloomFilter odd(17, 1);
+    check(!odd.bitAt(16), "bloom: bit 16 of a 17-bit filter starts clear");
+    checkEqual(commitBloomBits, 32768, "bloom: commit filters are 4 KB");
+    checkEqual(commitBloomHashes, 3, "bloom: commit filters use k = 3");
+
+    //Many items: still no false negatives
+    BloomFilter large(commitBloomBits, commitBloomHashes);
+    for (int i = 0; i < 500; i++)
+        large.add("w" + std::to_string(i));
+    bool allFound = true;
+    for (int i = 0; i < 500; i++)
+    {
+        if (!large.mightContain("w" + std::to_string(i)))
+            allFound = false;
+    }
+    check(allFound, "bloom: 500 added words are all found");
+}
+
+static void testCommitDag() {
+    CommitDag dag;
+    Commit* root = dag.createRoot(1);
+    check(root->id == 1 && root->depth == 0 && root->tick == 1 && root->parent1 == nullptr &&
+          root->parent2 == nullptr && root->ops.size() == 0 && root->refCount == 0, "dag: root commit c1, depth 0");
+    dag.addRef(root);
+
+    RingQueue<Op> ops;
+    ops.push(makeInsert(1, 0, "Pancakes need eggs.", "alice"));
+    ops.push(makeEdit(1, "Pancakes need eggs.", "Serve with honey.", "alice", "bob"));
+    ops.push(makeDelete(1, 0, "Zebra crossing.", "bob", "carol"));
+    Commit* second = dag.createCommit(root, ops, 4);
+    check(second->id == 2 && second->depth == 1 && second->tick == 4 && second->parent1 == root &&
+          second->parent2 == nullptr, "dag: c2 has parent c1, depth 1, tick 4");
+    checkEqual(root->refCount, 2, "dag: c1 counts its head and its child");
+    checkEqual(second->refCount, 0, "dag: a new commit starts at 0");
+    checkEqual(second->ops.size(), 3, "dag: c2 keeps all three ops");
+    checkText(opFields(second->ops.get(1)), opFields(ops.get(1)), "dag: ops are copied in order");
+    ops.clear();
+    ops.push(makeInsert(9, 0, "Later.", "dave"));
+    check(second->ops.size() == 3 && second->ops.get(0).lineId == 1, "dag: the commit's ops are its own copy");
+    check(second->filter.mightContain("pancakes") && second->filter.mightContain("eggs") &&
+          second->filter.mightContain("serve") && second->filter.mightContain("honey"),
+          "dag: inserted and edited text goes into the filter");
+    check(!second->filter.mightContain("zebra") && !second->filter.mightContain("crossing"),
+          "dag: deleted text is not added");
+    check(!root->filter.mightContain("pancakes"), "dag: the parent's filter is unchanged");
+
+    //Head moves to c2 the way setHead does it: add the new one, then release the old one
+    dag.addRef(second);
+    dag.release(root);
+    checkEqual(root->refCount, 1, "dag: c1 is kept alive by its child");
+
+    Commit* third = dag.createCommit(second, ops, 7);
+    check(third->filter.mightContain("pancakes") && third->filter.mightContain("later"),
+          "dag: c3 starts from c2's filter and adds its own tokens");
+    checkEqual(third->depth, 2, "dag: c3 depth 2");
+    Commit* sibling = dag.createCommit(second, ops, 8);
+    dag.addRef(third);
+    dag.addRef(sibling);
+    dag.release(second);
+    checkEqual(second->refCount, 2, "dag: c2 counts two children");
+    checkEqual(dag.commitCount(), 4, "dag: four commits live");
+    check(dag.find(3) == third && dag.find(9) == nullptr, "dag: find by id");
+
+    dag.release(sibling);
+    checkEqual(dag.commitCount(), 3, "dag: releasing one branch frees only its commit");
+    checkEqual(second->refCount, 1, "dag: c2 lost one child");
+    dag.release(third);
+    checkEqual(dag.commitCount(), 0, "dag: the last head released frees the whole chain");
+    checkEqual((long long)dag.nextCommitId, 5, "dag: ids are never reused");
+    dag.release(nullptr);
+
+    //A long chain is freed without recursion
+    CommitDag chain;
+    Commit* head = chain.createRoot(0);
+    chain.addRef(head);
+    RingQueue<Op> none;
+    for (int i = 0; i < 2000; i++)
+    {
+        Commit* next = chain.createCommit(head, none, i);
+        chain.addRef(next);
+        chain.release(head);
+        head = next;
+    }
+    checkEqual(chain.commitCount(), 2001, "dag: a 2001-commit chain");
+    chain.release(head);
+    checkEqual(chain.commitCount(), 0, "dag: the whole chain is freed by one release");
+
+    //Commits still referenced when the dag dies are freed by its destructor
+    CommitDag leftover;
+    leftover.addRef(leftover.createRoot(0));
+}
+
+//A fresh engine with A. B. C. by alice saved as c2, so the next LineID is L4
+static Document* abcDocument(Console& console, Engine& engine) {
+    console.executeLine("new notes.txt");
+    console.executeLine("open notes.txt");
+    console.executeLine("as alice add \"A.\"");
+    console.executeLine("as alice add \"B.\"");
+    console.executeLine("as alice add \"C.\"");
+    console.executeLine("save");
+    return engine.current;
+}
+
+static std::string stagedOp(const std::string& command) {
+    std::ostream nullOut(nullptr);
+    Engine engine(nullOut);
+    Console console(engine, nullOut, false);
+    Document* doc = abcDocument(console, engine);
+    console.executeLine(command);
+    if (doc->staged.size() != 1)
+        return "staged " + std::to_string(doc->staged.size());
+    return opFields(doc->staged.get(0));
+}
+
+static void testEditCommands() {
+    //PRD 5.3.3 table, each row from a fresh engine
+    checkText(stagedOp("as bob add \"D.\""), "InsertLine(L4, L3, \"\", \"D.\", , bob)", "edit: add after L3");
+    checkText(stagedOp("as bob insert 1 \"Z.\""), "InsertLine(L4, L0, \"\", \"Z.\", , bob)",
+              "edit: insert 1 at the top");
+    checkText(stagedOp("as bob insert 3 \"Y.\""), "InsertLine(L4, L2, \"\", \"Y.\", , bob)",
+              "edit: insert 3 after L2");
+    checkText(stagedOp("as bob insert 4 \"E.\""), "InsertLine(L4, L3, \"\", \"E.\", , bob)",
+              "edit: insert lines + 1 is add");
+    checkText(stagedOp("as bob edit 2 \"B2.\""), "EditLine(L2, L0, \"B.\", \"B2.\", alice, bob)", "edit: edit 2");
+    checkText(stagedOp("as bob delete 2"), "DeleteLine(L2, L1, \"B.\", \"\", alice, bob)", "edit: delete 2");
+    checkText(stagedOp("as bob delete 1"), "DeleteLine(L1, L0, \"A.\", \"\", alice, bob)",
+              "edit: delete 1 has no line above");
+    checkText(stagedOp("as bob insert 5 \"F.\""), "staged 0", "edit: insert past lines + 1 stages nothing");
+    checkText(stagedOp("as bob-1 add \"F.\""), "staged 0", "edit: a bad author stages nothing");
+
+    std::ostream nullOut(nullptr);
+    Engine engine(nullOut);
+    Console console(engine, nullOut, false);
+    checkEqual(engine.dag.commitCount(), 0, "save: no commits before the first document");
+    Document* doc = abcDocument(console, engine);
+    checkEqual(engine.dag.commitCount(), 2, "save: root c1 and c2");
+    Commit* head = doc->head;
+    check(head->id == 2 && head->depth == 1 && head->tick == 6 && head->parent1->id == 1 && head->ops.size() == 3,
+          "save: c2 has parent c1, depth 1, the save tick and three ops");
+    check(doc->lastModified == 6 && doc->staged.size() == 0, "save: last modified is the save tick, staging empty");
+    checkEqual(head->refCount, 1, "save: c2 is referenced by its head");
+    checkEqual(head->parent1->refCount, 1, "save: c1 is referenced by c2 only");
+    check(head->filter.mightContain("a") && head->filter.mightContain("c"), "save: the commit filter has the tokens");
+
+    //Failed commands use no LineID or CommitID (D56)
+    console.executeLine("as bob insert 9 \"x\"");
+    console.executeLine("as bob edit 1 x");
+    console.executeLine("save");
+    console.executeLine("as bob add \"D.\"");
+    checkEqual((long long)doc->staged.get(0).lineId, 4, "ids: failed edits used no LineID");
+    console.executeLine("save");
+    checkEqual((long long)doc->head->id, 3, "ids: nothing to save used no CommitID");
+    checkEqual(engine.dag.commitCount(), 3, "save: c1 c2 c3 live");
+
+    //Discard brings the saved text back and leaves the head alone
+    console.executeLine("as bob edit 1 \"A2.\"");
+    console.executeLine("as bob delete 2");
+    console.executeLine("as bob insert 1 \"Top.\"");
+    console.executeLine("discard");
+    checkText(fullText(doc->text), "L1:A.[alice] L2:B.[alice] L3:C.[alice] L4:D.[bob]", "discard: text equals c3");
+    check(doc->head->id == 3 && doc->staged.size() == 0, "discard: head and staging after discard");
+
+    //Emptying the bin releases the heads of deleted documents and the whole chain goes
+    console.executeLine("new other.txt");
+    checkEqual(engine.dag.commitCount(), 4, "emptybin: other.txt adds its root c4");
+    console.executeLine("rm notes.txt");
+    check(engine.documentCount == 2 && engine.dag.commitCount() == 4, "emptybin: rm alone frees nothing");
+    console.executeLine("emptybin");
+    check(engine.documentCount == 1 && engine.dag.commitCount() == 1, "emptybin: c1 c2 c3 freed, c4 stays");
+
+    //After a big save, a one-op commit does not inherit the staging queue's room
+    console.executeLine("open other.txt");
+    for (int i = 0; i < 100; i++)
+        console.executeLine("as a add \"x\"");
+    console.executeLine("save");
+    Document* other = engine.current;
+    checkEqual(other->head->ops.size(), 100, "commit ops: 100 staged ops saved");
+    checkEqual(other->staged.capacity(), 4, "commit ops: staging is back to 4 slots after save");
+    console.executeLine("as a edit 1 \"y\"");
+    console.executeLine("save");
+    check(other->head->ops.size() == 1 && other->head->ops.capacity() == 4, "commit ops: a one-op commit has 4 slots");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -1071,6 +1323,9 @@ int main() {
     testLineTreeRandom();
     testOperations();
     testDocTextCopy();
+    testBloomFilter();
+    testCommitDag();
+    testEditCommands();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

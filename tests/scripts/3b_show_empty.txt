@@ -1,0 +1,10 @@
+# PRD 5.3.4: an empty document shows only the status line, authors prints nothing
+new blank.txt
+open blank.txt
+show
+authors
+as alice add "Only line."
+show
+as alice delete 1
+show
+authors

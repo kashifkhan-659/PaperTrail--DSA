@@ -1,0 +1,45 @@
+root $ new notes.txt
+created notes.txt (F1)
+root $ open notes.txt
+root > notes.txt $ as alice add "Hi."
+staged InsertLine(L1)
+root > notes.txt $ save
+saved c2 (1 op)
+root > notes.txt $ save
+nothing to save
+root > notes.txt $ props notes.txt
+name: notes.txt
+extension: .txt
+lines: 1
+size: 4 bytes
+last modified: t=4
+starred: no
+root > notes.txt $ frob
+error: unknown command "frob"
+root > notes.txt $ as alice edit 1 "Hello."
+staged EditLine(L1)
+root > notes.txt $ as bob-1 add "x"
+error: invalid author "bob-1"
+root > notes.txt $ save
+saved c3 (1 op)
+root > notes.txt $ props notes.txt
+name: notes.txt
+extension: .txt
+lines: 1
+size: 7 bytes
+last modified: t=10
+starred: no
+root > notes.txt $ discard
+nothing to discard
+root > notes.txt $ as bob add "Bye."
+staged InsertLine(L2)
+root > notes.txt $ save
+saved c4 (1 op)
+root > notes.txt $ props notes.txt
+name: notes.txt
+extension: .txt
+lines: 2
+size: 12 bytes
+last modified: t=14
+starred: no
+allocations: N made, N freed, 0 live

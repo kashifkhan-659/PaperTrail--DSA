@@ -1,0 +1,55 @@
+# No document open comes before the author and the text (D17)
+as alice add "Hi."
+as bob-1 add Hi.
+show
+authors
+save
+discard
+new e.txt
+open e.txt
+# Author: 1-16 letters or digits
+as bob-1 add "Hi."
+as abcdefghijklmnopq add "Hi."
+as abcdefghijklmnop add "Hi."
+# Text must be quoted; the author is checked first, the line number after the text
+as alice add Hi.
+as alice add "Hi.
+as bob-1 add Hi.
+as alice insert 5 Hi.
+as alice edit 9 "unclosed
+# Line numbers: insert 1 to lines + 1, edit and delete 1 to lines, 0 is a range error (D19)
+as alice insert 3 "x"
+as alice insert 0 "x"
+as alice edit 2 "x"
+as alice edit 0 "x"
+as alice edit 007 "x"
+as alice delete 2
+as alice delete 0
+# 200 characters is the limit; \" counts as one character
+as alice add "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+as alice add "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+as alice add "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""
+as alice add "C:\temp"
+as alice add "She said \"hi\"."
+props e.txt
+show
+# Embeds come in step 5c
+as alice embed other.txt
+# An empty document
+new blank.txt
+open blank.txt
+as alice edit 1 "x"
+as alice delete 1
+as alice insert 2 "x"
+# None of the failed commands used a LineID, FileID or CommitID (D56)
+as alice insert 1 "First."
+show
+# Usage errors with a document open; numbers above 999,999,999 are usage errors (D63)
+as alice edit 1000000000 "x"
+as alice add "x" y
+as alice add "x" "y"
+as alice insert 1 2 "x"
+as alice delete 1 2
+# The author is checked before the embed stub (D17)
+as bob-1 embed x.txt
+show

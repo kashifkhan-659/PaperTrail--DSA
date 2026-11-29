@@ -1,0 +1,20 @@
+# PRD 5.3.4: show and authors
+new notes.txt
+open notes.txt
+as alice add "Buy milk."
+as bob add "Call mom."
+as carol add "Read chapter 4."
+as alice add "Pay rent."
+show
+authors
+# Authors come in order of first appearance in the document, not in op order
+as carol insert 1 "Title."
+authors
+# An edit makes its author the line's author
+as bob edit 5 "Pay rent today."
+authors
+show
+# Deleting a line removes its author's count
+as dave add "Ps."
+as erin delete 6
+authors
