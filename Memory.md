@@ -247,7 +247,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
 | 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
-| 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 496 unit tests (61 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3, 4, 5), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
+| 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | pending | | |
 | 5c graphs | pending | | |
 | 6a blocklist + similarity | pending | | |

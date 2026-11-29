@@ -1938,6 +1938,16 @@ static void testBPlusTreeShapes() {
     checkText(wide.dump(), "[d]\n[a b] [d e]\n", "bplus: the separator becomes the leaf's new first key");
     checkText(treeCheck(wide), "", "bplus: m = 4 check after removing a first key");
 
+    //Merge with the right leaf, then the internal node borrows from its right sibling
+    BPlusTree borrowInternal(3);
+    const char* const rightKeys[] = {"b", "c", "d", "e", "f", "g"};
+    addKeys(borrowInternal, rightKeys, 6);
+    checkText(borrowInternal.dump(), "[d]\n[c] [e f]\n[b] [c] [d] [e] [f g]\n", "bplus: the b to g tree");
+    borrowInternal.removePosting("b", 1, 1);
+    checkText(borrowInternal.dump(), "[e]\n[d] [f]\n[c] [d] [e] [f g]\n",
+              "bplus: the left side borrows from its right sibling through the root");
+    checkText(treeCheck(borrowInternal), "", "bplus: the check passes after rotating left");
+
     //Emptying the tree leaves an empty root leaf
     for (int i = 0; i < 5; i++)
         borrowRight.removePosting(fiveKeys[i], 1, i + 1);
@@ -2018,6 +2028,20 @@ static void testBPlusTreePostings() {
     HashSet<unsigned long long> none;
     index.purgeFiles(none);
     checkText(postingsText(index.find("milk")), "F1L3", "bplus: purging no files changes nothing");
+
+    //Purging two files at once empties almost every key and the tree shrinks to one leaf
+    BPlusTree many(3);
+    for (int i = 0; i < 20; i++)
+        many.addPosting("t" + std::to_string(10 + i), 2, i + 1);
+    many.addPosting("t15", 1, 7);
+    many.addPosting("t20", 3, 4);
+    HashSet<unsigned long long> twoFiles;
+    twoFiles.add(2);
+    twoFiles.add(3);
+    many.purgeFiles(twoFiles);
+    checkText(many.dump(), "[t15]\n", "bplus: purging F2 and F3 leaves one key in one leaf");
+    checkText(postingsText(many.find("t15")), "F1L7", "bplus: the F1 posting survives the purge");
+    checkText(treeCheck(many), "", "bplus: the check passes after the big purge");
 }
 
 //Random adds, removes and purges against a table of which postings each token has
@@ -2030,7 +2054,7 @@ static void testBPlusTreeRandom() {
     std::string tokens[tokenCount];
     for (int i = 0; i < tokenCount; i++)
         tokens[i] = std::string(1, letters[i / 25]) + letters[i / 5 % 5] + letters[i % 5];
-    for (int order = 3; order <= 5; order++)
+    for (int order = 3; order <= 7; order++)
     {
         BPlusTree tree(order);
         bool present[tokenCount][slots] = {};
@@ -2122,12 +2146,17 @@ static void testBPlusTreeRandom() {
         check(largest >= 100, label + "tree grew past 100 keys (" + std::to_string(largest) + ")");
         check(removes >= 1500, label + "at least 1500 removes (" + std::to_string(removes) + ")");
 
-        //Remove what is left; the tree goes back to one empty leaf
-        for (int t = 0; t < tokenCount; t++)
+        //Remove what is left, smallest key first for odd m and largest first for even m, checking every removal
+        std::string cleanup;
+        for (int i = 0; i < tokenCount; i++)
         {
+            int t = order % 2 == 1 ? i : tokenCount - 1 - i;
             for (int s = 0; s < slots; s++)
                 tree.removePosting(tokens[t], s / linesPerFile + 1, s % linesPerFile + 1);
+            if (cleanup.empty())
+                cleanup = treeCheck(tree);
         }
+        checkText(cleanup, "", label + "the check passes while emptying the tree");
         checkText(tree.dump(), "[]\n", label + "removing everything leaves one empty leaf");
         checkText(treeCheck(tree), "", label + "the empty tree passes the check");
     }

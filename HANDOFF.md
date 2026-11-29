@@ -11,7 +11,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - **Next step:** **Step 5b — Index maintenance, commit filters, search** (Plan.md §4), then 5c.
 - **Last step commits:** `Step 5a: B+ tree with borrow and merge`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 496 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (unchanged: 5a adds no
+- **Tests:** `unit tests: 517 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (unchanged: 5a adds no
   scripts, the tree is not wired into the engine yet). The strict build has zero warnings; the banned-code check prints
   nothing.
 - **Branches:** `main` (gated work). `step-2` to `step-5a` are merged and can be deleted.
@@ -29,11 +29,13 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   replaces `out`.
 - `check` reports `bplus-order` (key ranges), `bplus-fill`, `bplus-depth`, `bplus-separator`, `bplus-links` and
   `bplus-posting` (list sorted, non-empty, no duplicates); detail like `node [flour honey], 3 children`.
-- Tests (61 new): `testBPlusTreeShapes` (PRD 5.7.1 m = 3 dumps after each insert, the borrow and merge examples, borrow
+- Tests (82 new): `testBPlusTreeShapes` (PRD 5.7.1 m = 3 dumps after each insert, the borrow and merge examples, borrow
   right with a stale root separator, rotation through the root, merge left, m = 4 first-key removal, emptying),
   `testBPlusTreePostings` (sorted/duplicate-free lists, missing removals, PRD 5.7.2 keys with `s*`, `ma*` and more,
-  the PRD 5.7.1 edit example, `purgeFiles`), `testBPlusTreeRandom` (5,000 adds/removes/purges for m = 3, 4, 5 against a
-  table, `check()` and every token's list after every operation, prefix scans every 25 steps).
+  the PRD 5.7.1 edit example, `purgeFiles`), `testBPlusTreeRandom` (5,000 adds/removes/purges against a
+  table for m = 3 to 7, `check()` and every token's list after every operation, prefix scans every 25 steps,
+  then emptying in ascending or descending order). Review fix: pinned tests for an internal borrow from the right and
+  a two-file purge that shrinks the tree.
 
 ## 3. Next actions (handover to the next team member)
 1. `git pull` on `main`. Read Memory.md §10 (the new B+ tree lines) before wiring the index.
@@ -74,7 +76,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 496 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 5a).
+`unit tests: 517 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 5a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text
