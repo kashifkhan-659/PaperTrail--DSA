@@ -1525,7 +1525,7 @@ static void testHistory() {
 }
 
 static void testMerge() {
-    //createMerge: both parents, depth from the deeper one, OR of both filters plus the applied ops
+    //A merge commit has both parents, depth from the deeper one, and both filters ORed plus the applied ops
     CommitDag dag;
     RingQueue<Op> none;
     RingQueue<Op> ops;
@@ -1559,11 +1559,11 @@ static void testMerge() {
     dag.release(root);
     checkEqual(dag.commitCount(), 0, "createMerge: everything freed");
 
-    //Example A records the edit's old text and author from the working copy
+    //The ops a merge records take the old text, author and line above from the working copy
     std::ostream nullOut(nullptr);
     Engine engine(nullOut);
     Console console(engine, nullOut, false);
-    Document* recipes = abcDocument(console, engine);
+    Document* notes = abcDocument(console, engine);
     console.executeLine("fork notes.txt vegan.txt");
     console.executeLine("open vegan.txt");
     console.executeLine("as carol edit 2 \"B2.\"");
@@ -1574,7 +1574,7 @@ static void testMerge() {
     console.executeLine("as alice add \"D.\"");
     console.executeLine("save");
     console.executeLine("merge vegan.txt into notes.txt");
-    Commit* head = recipes->head;
+    Commit* head = notes->head;
     check(head->id == 5 && head->parent1->id == 4 && head->parent2->id == 3, "merge: c5 merges c3 into c4");
     check(head->ops.size() == 2 && head->parent1->refCount == 1 && head->parent2->refCount == 2,
           "merge: two ops, c3 kept by vegan.txt and c5");
@@ -1583,12 +1583,12 @@ static void testMerge() {
     //In vegan.txt L1 was the first line; in the working copy Top. is above it
     checkText(opFields(head->ops.get(1)), "DeleteLine(L1, L4, \"A.\", \"\", alice, carol)",
               "merge: the delete records the line above in the working copy");
-    checkText(fullText(recipes->text), "L4:Top.[bob] L2:B2.[carol] L3:C.[alice] L5:D.[alice]",
+    checkText(fullText(notes->text), "L4:Top.[bob] L2:B2.[carol] L3:C.[alice] L5:D.[alice]",
               "merge: the target's text");
     DocText replayed;
     engine.replaySavedText(head, replayed);
-    checkText(fullText(replayed), fullText(recipes->text), "merge: the merge commit replays to the same text");
-    check(recipes->lastModified == engine.now() && head->tick == engine.now(), "merge: tick of the merge command");
+    checkText(fullText(replayed), fullText(notes->text), "merge: the merge commit replays to the same text");
+    check(notes->lastModified == engine.now() && head->tick == engine.now(), "merge: tick of the merge command");
 
     //An append into a text the target emptied records anchor 0 (D32)
     Engine emptyWorld(nullOut);
@@ -1626,6 +1626,36 @@ static void testMerge() {
     conflictPrompt.executeLine("merge other.txt into notes.txt");
     check(target->head == oldHead && fullText(target->text) == before && target->lastModified == oldModified &&
           conflictWorld.dag.commitCount() == 4, "merge: a conflict leaves the target as it was");
+
+    //Delete vs edit and edit vs delete stop the same way
+    Engine sidesWorld(nullOut);
+    Console sidesPrompt(sidesWorld, nullOut, false);
+    Document* sides = abcDocument(sidesPrompt, sidesWorld);
+    sidesPrompt.executeLine("fork notes.txt other.txt");
+    sidesPrompt.executeLine("open other.txt");
+    sidesPrompt.executeLine("as bob delete 1");
+    sidesPrompt.executeLine("as bob edit 2 \"C2.\"");
+    sidesPrompt.executeLine("save");
+    sidesPrompt.executeLine("open notes.txt");
+    sidesPrompt.executeLine("as alice edit 1 \"A2.\"");
+    sidesPrompt.executeLine("as alice delete 3");
+    sidesPrompt.executeLine("save");
+    before = fullText(sides->text);
+    oldHead = sides->head;
+    sidesPrompt.executeLine("merge other.txt into notes.txt");
+    check(sides->head == oldHead && fullText(sides->text) == before, "merge: delete vs edit changes nothing");
+    Document* other = *sidesWorld.documents.find(2);
+    before = fullText(other->text);
+    oldHead = other->head;
+    sidesPrompt.executeLine("merge notes.txt into other.txt");
+    check(other->head == oldHead && fullText(other->text) == before, "merge: edit vs delete changes nothing");
+    checkEqual(sidesWorld.dag.commitCount(), 4, "merge: no commit made by a stopped merge");
+
+    //Merge commits are freed through both parents once their documents are gone
+    console.executeLine("rm notes.txt");
+    console.executeLine("rm vegan.txt");
+    console.executeLine("emptybin");
+    checkEqual(engine.dag.commitCount(), 0, "merge: emptybin frees the merge commit and both branches");
 }
 
 int main() {

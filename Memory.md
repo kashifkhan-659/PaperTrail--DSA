@@ -131,6 +131,7 @@ grep -rnE '#include *<(vector|list|forward_list|deque|array|map|set|unordered_ma
 grep -rnE 'std::(vector|list|deque|array|map|set|unordered_|queue|stack|priority_queue|pair|make_pair|tuple|sort|stable_sort|swap|min|max|move|find|reverse|unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|function|bitset)\b' src tests/UnitTests.cpp
 grep -rnE '#include *<(new|cstdlib)>' src tests/UnitTests.cpp | grep -v 'src/Tracker.cpp'
 grep -rnE '#(define|ifndef) +[A-Z0-9_]*[A-Z]{2,}' src
+grep -rnE '//[a-z]' src tests/UnitTests.cpp
 ```
 Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fine).
 
@@ -214,6 +215,8 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   head exactly when it is not on that side's ahead list, so no second traversal. `isAncestor` is still unused.
 - Stubs left on purpose in 4a: `Merger::conflict` throws `not available yet` (4b), `Console::readAnswer` returns false
   (4b), and `kept` is always 0 until then. The 5,000-line check is already in `Merger::run`; 4b tests it.
+- `Merger::run` calls `warnBlocked` once per applied op; a line inserted and then edited by one merge would be warned
+  twice. 6a must warn once per line still present (D23, final line numbers).
 - Python on Windows writes CRLF and reads cp1252 in text mode: open files with `newline='', encoding='utf-8'`.
 
 ## 11. Progress log
@@ -225,7 +228,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
 | 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
-| 4a merge replay | done | Step 4a: merge without conflicts | 413 unit tests (17 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
+| 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
 | 4b merge conflicts | pending | | |
 | 5a B+ tree | pending | | can run in parallel after G1-2 |
 | 5b index + search | pending | | |

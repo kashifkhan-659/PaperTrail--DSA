@@ -7,16 +7,16 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 4a (merge set-up, conflict-free replay, merge commit) done; gate G4a pending review, work on
-  `step-4a`.
+- **Phase / step:** Step 4a (merge set-up, conflict-free replay, merge commit) done; gate G4a passed and `step-4a`
+  is merged into `main`.
 - **Next step:** **Step 4b — Merge conflicts, answers, atomicity** (Plan.md §4). Step 5a (B+ tree) may still start in
   parallel on `step-5a`.
-- **Last step commits:** `Step 4a: merge without conflicts`.
+- **Last step commits:** `Step 4a: merge without conflicts`, then one `Fix:` commit (review notes).
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 413 passed, 0 failed`, `0 live`; `scripts: 34 passed, 0 failed` (11 step-2 scripts, 10 3b
+- **Tests:** `unit tests: 417 passed, 0 failed`, `0 live`; `scripts: 34 passed, 0 failed` (11 step-2 scripts, 10 3b
   scripts, 6 3c scripts, 4 new 4a scripts, the keyboard test and two command-line checks, each ending `0 live`). The
   strict build has zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work), `step-4a`. `step-2` to `step-3c` are merged and can be deleted.
+- **Branches:** `main` (gated work). `step-2` to `step-4a` are merged and can be deleted.
 
 ## 2. Last session summary
 - New `Merger.h/.cpp`: the `AnswerSource` interface, `TouchInfo`, and `Merger::run(incoming, target)`: refusals in D28
@@ -31,10 +31,15 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   `AnswerSource` and passes itself. `merge` is gone from `checkLaterCommand`.
 - Stubs for 4b: `Merger::conflict` throws `not available yet`; `Console::readAnswer` returns false.
 - D72: merge messages use plain names, incoming first in `share no common ancestor`; no fast-forward.
-- Tests: 17 new unit tests (`createMerge` parents, depth, filter, ref counts; recorded ops of a merge; anchor 0 when
-  appending to an empty text; a conflict leaves the target untouched) and 4 scripts: `4a_example_a` (PRD Example A and
+- Tests: 21 new unit tests (`createMerge` parents, depth, filter, ref counts; recorded ops of a merge; anchor 0 when
+  appending to an empty text; edit vs edit, delete vs edit and edit vs delete leave the target untouched; emptybin
+  frees merge commits) and 4 scripts: `4a_example_a` (PRD Example A and
   its log, t=15), `4a_example_d` (Example D, c6 depth 4, the line order, then an empty merge c7 with no `authors`),
   `4a_refusals`, `4a_note`. `2_usage` and `3c_errors` each changed one expected line (merge now exists).
+- Gate G4a by hand: Examples A and D piped on standard input match PRD §5.6 (report lines, `log` with `merges c3`,
+  both texts). Independent review: no PRD mismatches; one lowercase test comment fixed (Memory §8 now greps for
+  `//[a-z]`), three conflict/freeing unit tests added. Left for later: `deletePrev` in `TouchInfo` (4b), the
+  5,000-line script `4b_limit` (4b), warning once per line (6a).
 
 ## 3. Next actions (handover to the next team member)
 1. `git pull` on `main`. Read `src/Merger.h/.cpp` and Memory.md §10 before building on them.
@@ -72,7 +77,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 413 passed, 0 failed`, `allocations: … 0 live` and `scripts: 34 passed, 0 failed` (as of step 4a).
+`unit tests: 417 passed, 0 failed`, `allocations: … 0 live` and `scripts: 34 passed, 0 failed` (as of step 4a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text
