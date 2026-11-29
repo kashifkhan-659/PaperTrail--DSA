@@ -204,6 +204,9 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - Bin item numbers are never reused, not even after `emptybin` (the next `rm` after emptying item 1 is item 2).
 - `fork` never calls `createDocument` (that makes a root commit); it shares the source's head through `setHead`.
   Postings (5b) and graph edges (5c) still have to be added to `Engine::forkDocument`.
+- `common` is O(C) for the LCA plus O(C log C) to sort the ahead lists newest first (D27); the report must say so.
+- `log`'s `merges cX` part and the missing `authors` part of an empty merge (D25, D31) are only reachable from 4a on;
+  4a's tests must cover them.
 - `2_usage`'s `fork a b` (under "the command arrives in a later step") now prints `a does not exist`.
 
 ## 11. Progress log
@@ -214,7 +217,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
 | 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
-| 3c history | done | Step 3c: commit history, fork and common ancestor | 396 unit tests (43 new), 29 script/keyboard/command-line tests pass, 0 live; D71 |
+| 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
 | 4a merge replay | pending | | |
 | 4b merge conflicts | pending | | |
 | 5a B+ tree | pending | | can run in parallel after G1-2 |

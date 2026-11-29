@@ -97,3 +97,8 @@ emptybin
 fork a.txt d.txt
 new e.txt
 common d.txt c.txt
+# A binned document cannot be forked or compared, and still counts
+rm c.txt
+common a.txt c.txt
+fork c.txt z.txt
+fork a.txt z.txt

@@ -7,14 +7,14 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 3c (history: log, view, fork, common, reference counts) done on branch `step-3c`; gate G3c
-  run.
+- **Phase / step:** Step 3c (history: log, view, fork, common, reference counts) done; gate G3c passed and `step-3c`
+  is merged into `main`.
 - **Next step:** **Step 4a — Merge: set-up, replay without conflicts, merge commit** (Plan.md §4). Step 5a (B+ tree)
   may still start in parallel on `step-5a`.
-- **Last step commit:** `Step 3c: commit history, fork and common ancestor`.
+- **Last step commits:** `Step 3c: commit history, fork and common ancestor`, then one `Fix:` commit (review notes).
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 396 passed, 0 failed`, `0 live`; `scripts: 29 passed, 0 failed` (11 step-2 scripts, 10 3b
-  scripts, 5 new 3c scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has
+- **Tests:** `unit tests: 396 passed, 0 failed`, `0 live`; `scripts: 30 passed, 0 failed` (11 step-2 scripts, 10 3b
+  scripts, 6 new 3c scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has
   zero warnings; the banned-code check prints nothing.
 - **Branches:** `main` (gated work). `step-2`, `step-3a`, `step-3b` and `step-3c` are merged and can be deleted.
 
@@ -34,6 +34,12 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   internals; the PRD 5.5 reference counts through two emptybins) and 5 scripts: `3c_history` (PRD 5.5 exactly),
   `3c_forkids` (PRD 5.3.2), `3c_errors`, `3c_refcount`, `3c_common_many`. `2_usage`'s `fork a b` now prints
   `a does not exist`.
+- Gate G3c by hand: the PRD 5.5 transcript matches line for line, `common` on unrelated documents gives the PRD error,
+  binning and emptying both forks ends `0 live` (the unit test sees `commitCount() == 0`).
+- Independent review: no PRD mismatches, no bugs. From its notes: one lowercase test comment fixed, a new script
+  `3c_log_wide` (c501 and t=1002 overflow their log columns by one space, Architecture §8.4), and `3c_errors` now covers
+  `common`/`fork` on a binned document. Left for later: `log`'s `merges cX` and empty-merge lines (4a), and the report
+  must mention that `common` sorts the ahead lists (O(C log C)) on top of the O(C) LCA.
 
 ## 3. Next actions (handover to the next team member)
 1. `git pull` on `main`. Read `src/CommitDag`, `src/HistoryCommands` and Memory.md §10 before building on them.
@@ -41,6 +47,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 3. 4a adds `createMerge` to `CommitDag` (filter = p1 OR p2 + tokens of applied ops), the `Merger` and
    `HistoryCommands::merge`; remove `merge` from `Console::checkLaterCommand`. Use `isAncestor` for "already up to
    date" and `lowestCommonAncestor` for the base. Merge reads commit op queues with `get(i)`, never pops them.
+   Add tests for a merge commit's `log` line (`merges cX`) and an empty merge (no `authors` part, D25/D31).
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -71,7 +78,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 396 passed, 0 failed`, `allocations: … 0 live` and `scripts: 29 passed, 0 failed` (as of step 3c).
+`unit tests: 396 passed, 0 failed`, `allocations: … 0 live` and `scripts: 30 passed, 0 failed` (as of step 3c).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

@@ -188,4 +188,12 @@ root > a.txt $ common d.txt c.txt
 common ancestor: c3 (depth 1)
 d.txt is 0 commits ahead
 c.txt is 0 commits ahead
+root > a.txt $ rm c.txt
+moved c.txt to the recycle bin as item 2
+root > a.txt $ common a.txt c.txt
+error: c.txt does not exist
+root > a.txt $ fork c.txt z.txt
+error: c.txt does not exist
+root > a.txt $ fork a.txt z.txt
+error: limit of 50 documents reached
 allocations: N made, N freed, 0 live

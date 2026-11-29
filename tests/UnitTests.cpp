@@ -1433,7 +1433,7 @@ static void testHistory() {
     Console console(engine, nullOut, false);
     Document* notes = abcDocument(console, engine);
 
-    //replaySavedText gives the text at any commit of the chain
+    //The replay gives the text at any commit of the chain
     DocText replayed;
     engine.replaySavedText(notes->head, replayed);
     checkText(fullText(replayed), fullText(notes->text), "replay: c2 equals the saved text");
