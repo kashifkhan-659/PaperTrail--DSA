@@ -1,0 +1,104 @@
+# Usage first, then the open document
+log
+view c1
+view 3
+log x
+new a.txt
+mkdir box
+open a.txt
+view c
+view cx
+view C1
+view c-1
+view c1 c2
+view "c1"
+view c1x
+view c0
+view c2
+view c001
+view c1000000000
+new b.txt
+view c2
+# Unrelated documents and bad paths
+common a.txt b.txt
+common a.txt missing.txt
+common box a.txt
+common a
+common a.txt b.txt "x"
+# Fork checks in D55 order
+fork a.txt
+fork missing.txt bad/x
+fork box bad/x
+fork a.txt bad/x
+fork a.txt ..
+as alice add "x"
+fork a.txt c.txt
+fork a.txt b.txt
+save
+fork a.txt b.txt
+fork a.txt box
+fork /a.txt c.txt
+merge a.txt into c.txt
+# Fill up to 50 documents
+new n1.txt
+new n2.txt
+new n3.txt
+new n4.txt
+new n5.txt
+new n6.txt
+new n7.txt
+new n8.txt
+new n9.txt
+new n10.txt
+new n11.txt
+new n12.txt
+new n13.txt
+new n14.txt
+new n15.txt
+new n16.txt
+new n17.txt
+new n18.txt
+new n19.txt
+new n20.txt
+new n21.txt
+new n22.txt
+new n23.txt
+new n24.txt
+new n25.txt
+new n26.txt
+new n27.txt
+new n28.txt
+new n29.txt
+new n30.txt
+new n31.txt
+new n32.txt
+new n33.txt
+new n34.txt
+new n35.txt
+new n36.txt
+new n37.txt
+new n38.txt
+new n39.txt
+new n40.txt
+new n41.txt
+new n42.txt
+new n43.txt
+new n44.txt
+new n45.txt
+new n46.txt
+new n47.txt
+fork a.txt d.txt
+fork a.txt b.txt
+fork a.txt bad/x
+rm b.txt
+fork a.txt d.txt
+fork b.txt d.txt
+emptybin
+fork a.txt d.txt
+new e.txt
+common d.txt c.txt
+# A binned document cannot be forked or compared, and still counts
+rm c.txt
+common a.txt c.txt
+fork c.txt z.txt
+fork a.txt z.txt

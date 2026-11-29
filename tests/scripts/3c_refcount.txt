@@ -1,0 +1,28 @@
+# PRD 5.5 reference counts: bin each fork and empty the bin, every commit goes
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 4 "Top with berries."
+save
+open recipes.txt
+as alice add "Best served warm."
+save
+rm recipes.txt
+emptybin
+# c4 is gone, c2 still has vegan.txt's history below it
+open vegan.txt
+log
+view c2
+view c4
+rm vegan.txt
+emptybin
+# IDs are never reused
+new fresh.txt
+open fresh.txt
+log

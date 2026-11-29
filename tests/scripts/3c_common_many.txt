@@ -1,0 +1,43 @@
+# D27: more than one commit ahead, newest first
+new main.txt
+open main.txt
+as ann add "One."
+save
+fork main.txt side.txt
+as ann add "Two."
+save
+as bob edit 1 "Uno."
+save
+open side.txt
+as ben add "Dos."
+save
+common main.txt side.txt
+open main.txt
+as eve delete 2
+save
+fork main.txt third.txt
+open third.txt
+as cy add "Tres."
+save
+as cy add "Cuatro."
+as dee add "Cinco."
+as cy add "Seis."
+save
+common side.txt third.txt
+# main.txt's head is an ancestor of third.txt's
+common third.txt main.txt
+common main.txt main.txt
+log
+view c4
+view c6
+common /side.txt third.txt
+# Two-digit commit IDs fill the first column
+as cy add "Siete."
+save
+as cy add "Ocho."
+save
+log
+# view shows the saved text, not the staged edit
+as cy edit 1 "Changed."
+view c10
+discard

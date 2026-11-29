@@ -1,0 +1,41 @@
+root $ new recipes.txt
+created recipes.txt (F1)
+root $ open recipes.txt
+root > recipes.txt $ as alice add "Pancakes need eggs and flour."
+staged InsertLine(L1)
+root > recipes.txt $ as bob add "Serve with honey."
+staged InsertLine(L2)
+root > recipes.txt $ as alice add "Cook five minutes per side."
+staged InsertLine(L3)
+root > recipes.txt $ save
+saved c2 (3 ops)
+root > recipes.txt $ fork recipes.txt vegan.txt
+created vegan.txt (F2) as a fork of recipes.txt at c2
+root > recipes.txt $ open vegan.txt
+root > vegan.txt $ as carol edit 2 "Serve with maple syrup."
+staged EditLine(L2)
+root > vegan.txt $ as carol insert 4 "Top with berries."
+staged InsertLine(L4)
+root > vegan.txt $ save
+saved c3 (2 ops)
+root > vegan.txt $ open recipes.txt
+root > recipes.txt $ as alice add "Best served warm."
+staged InsertLine(L5)
+root > recipes.txt $ save
+saved c4 (1 op)
+root > recipes.txt $ log
+c4  t=14  depth 2  ops 1  authors alice
+c2  t=6   depth 1  ops 3  authors alice, bob
+c1  t=1   depth 0  root
+root > recipes.txt $ view c2
+view c2 (read-only, 3 lines)
+1 [alice] Pancakes need eggs and flour.
+2 [bob] Serve with honey.
+3 [alice] Cook five minutes per side.
+root > recipes.txt $ view c3
+error: c3 is not in the first-parent history of recipes.txt
+root > recipes.txt $ common recipes.txt vegan.txt
+common ancestor: c2 (depth 1)
+recipes.txt is 1 commit ahead (c4)
+vegan.txt is 1 commit ahead (c3)
+allocations: N made, N freed, 0 live

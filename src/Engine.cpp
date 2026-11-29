@@ -82,6 +82,17 @@ Document* Engine::createDocument(FsNode* folder, const std::string& name) {
     return doc;
 }
 
+Document* Engine::forkDocument(Document* source, const std::string& name) {
+    FsNode* node = explorer.addFile(source->node->parent, name, nextFileId);
+    Document* doc = new Document(nextFileId, node, now());
+    documents.put(nextFileId, doc);
+    nextFileId++;
+    documentCount++;
+    doc->text.copyFrom(source->text);
+    setHead(doc, source->head);
+    return doc;
+}
+
 int Engine::moveToBin(FsNode* node) {
     DynamicArray<FsNode*> files;
     explorer.collectFiles(node, files);
@@ -142,6 +153,19 @@ void Engine::setHead(Document* doc, Commit* commit) {
     Commit* old = doc->head;
     doc->head = commit;
     dag.release(old);
+}
+
+void Engine::replaySavedText(Commit* head, DocText& result) const {
+    result.clear();
+    Stack<Commit*> chain;
+    for (Commit* commit = head; commit != nullptr; commit = commit->parent1)
+        chain.push(commit);
+    while (!chain.isEmpty())
+    {
+        Commit* commit = chain.pop();
+        for (int i = 0; i < commit->ops.size(); i++)
+            result.applyOp(commit->ops.get(i));
+    }
 }
 
 //Stub until steps 5b (index) and 5c (link and embed graphs)

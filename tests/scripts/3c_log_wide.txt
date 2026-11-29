@@ -1,0 +1,1004 @@
+# Log columns once the ID or the tick is wider than its column
+new a.txt
+open a.txt
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+as a add "x"
+save
+log

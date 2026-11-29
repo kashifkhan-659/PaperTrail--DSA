@@ -1,0 +1,199 @@
+root $ log
+error: no document is open
+root $ view c1
+error: no document is open
+root $ view 3
+error: usage: view <commit>
+root $ log x
+error: usage: log
+root $ new a.txt
+created a.txt (F1)
+root $ mkdir box
+root $ open a.txt
+root > a.txt $ view c
+error: usage: view <commit>
+root > a.txt $ view cx
+error: usage: view <commit>
+root > a.txt $ view C1
+error: usage: view <commit>
+root > a.txt $ view c-1
+error: usage: view <commit>
+root > a.txt $ view c1 c2
+error: usage: view <commit>
+root > a.txt $ view "c1"
+error: usage: view <commit>
+root > a.txt $ view c1x
+error: usage: view <commit>
+root > a.txt $ view c0
+error: c0 is not in the first-parent history of a.txt
+root > a.txt $ view c2
+error: c2 is not in the first-parent history of a.txt
+root > a.txt $ view c001
+view c1 (read-only, 0 lines)
+root > a.txt $ view c1000000000
+error: usage: view <commit>
+root > a.txt $ new b.txt
+created b.txt (F2)
+root > a.txt $ view c2
+error: c2 is not in the first-parent history of a.txt
+root > a.txt $ common a.txt b.txt
+error: a.txt and b.txt share no common ancestor
+root > a.txt $ common a.txt missing.txt
+error: missing.txt does not exist
+root > a.txt $ common box a.txt
+error: box is a folder, not a document
+root > a.txt $ common a
+error: usage: common <doc1> <doc2>
+root > a.txt $ common a.txt b.txt "x"
+error: usage: common <doc1> <doc2>
+root > a.txt $ fork a.txt
+error: usage: fork <doc> <new-name>
+root > a.txt $ fork missing.txt bad/x
+error: missing.txt does not exist
+root > a.txt $ fork box bad/x
+error: box is a folder, not a document
+root > a.txt $ fork a.txt bad/x
+error: invalid name "bad/x"
+root > a.txt $ fork a.txt ..
+error: invalid name ".."
+root > a.txt $ as alice add "x"
+staged InsertLine(L1)
+root > a.txt $ fork a.txt c.txt
+error: a.txt has staged changes; save or discard first
+root > a.txt $ fork a.txt b.txt
+error: a.txt has staged changes; save or discard first
+root > a.txt $ save
+saved c3 (1 op)
+root > a.txt $ fork a.txt b.txt
+error: b.txt already exists in /
+root > a.txt $ fork a.txt box
+error: box already exists in /
+root > a.txt $ fork /a.txt c.txt
+created c.txt (F3) as a fork of a.txt at c3
+root > a.txt $ merge a.txt into c.txt
+error: not available yet
+root > a.txt $ new n1.txt
+created n1.txt (F4)
+root > a.txt $ new n2.txt
+created n2.txt (F5)
+root > a.txt $ new n3.txt
+created n3.txt (F6)
+root > a.txt $ new n4.txt
+created n4.txt (F7)
+root > a.txt $ new n5.txt
+created n5.txt (F8)
+root > a.txt $ new n6.txt
+created n6.txt (F9)
+root > a.txt $ new n7.txt
+created n7.txt (F10)
+root > a.txt $ new n8.txt
+created n8.txt (F11)
+root > a.txt $ new n9.txt
+created n9.txt (F12)
+root > a.txt $ new n10.txt
+created n10.txt (F13)
+root > a.txt $ new n11.txt
+created n11.txt (F14)
+root > a.txt $ new n12.txt
+created n12.txt (F15)
+root > a.txt $ new n13.txt
+created n13.txt (F16)
+root > a.txt $ new n14.txt
+created n14.txt (F17)
+root > a.txt $ new n15.txt
+created n15.txt (F18)
+root > a.txt $ new n16.txt
+created n16.txt (F19)
+root > a.txt $ new n17.txt
+created n17.txt (F20)
+root > a.txt $ new n18.txt
+created n18.txt (F21)
+root > a.txt $ new n19.txt
+created n19.txt (F22)
+root > a.txt $ new n20.txt
+created n20.txt (F23)
+root > a.txt $ new n21.txt
+created n21.txt (F24)
+root > a.txt $ new n22.txt
+created n22.txt (F25)
+root > a.txt $ new n23.txt
+created n23.txt (F26)
+root > a.txt $ new n24.txt
+created n24.txt (F27)
+root > a.txt $ new n25.txt
+created n25.txt (F28)
+root > a.txt $ new n26.txt
+created n26.txt (F29)
+root > a.txt $ new n27.txt
+created n27.txt (F30)
+root > a.txt $ new n28.txt
+created n28.txt (F31)
+root > a.txt $ new n29.txt
+created n29.txt (F32)
+root > a.txt $ new n30.txt
+created n30.txt (F33)
+root > a.txt $ new n31.txt
+created n31.txt (F34)
+root > a.txt $ new n32.txt
+created n32.txt (F35)
+root > a.txt $ new n33.txt
+created n33.txt (F36)
+root > a.txt $ new n34.txt
+created n34.txt (F37)
+root > a.txt $ new n35.txt
+created n35.txt (F38)
+root > a.txt $ new n36.txt
+created n36.txt (F39)
+root > a.txt $ new n37.txt
+created n37.txt (F40)
+root > a.txt $ new n38.txt
+created n38.txt (F41)
+root > a.txt $ new n39.txt
+created n39.txt (F42)
+root > a.txt $ new n40.txt
+created n40.txt (F43)
+root > a.txt $ new n41.txt
+created n41.txt (F44)
+root > a.txt $ new n42.txt
+created n42.txt (F45)
+root > a.txt $ new n43.txt
+created n43.txt (F46)
+root > a.txt $ new n44.txt
+created n44.txt (F47)
+root > a.txt $ new n45.txt
+created n45.txt (F48)
+root > a.txt $ new n46.txt
+created n46.txt (F49)
+root > a.txt $ new n47.txt
+created n47.txt (F50)
+root > a.txt $ fork a.txt d.txt
+error: limit of 50 documents reached
+root > a.txt $ fork a.txt b.txt
+error: b.txt already exists in /
+root > a.txt $ fork a.txt bad/x
+error: invalid name "bad/x"
+root > a.txt $ rm b.txt
+moved b.txt to the recycle bin as item 1
+root > a.txt $ fork a.txt d.txt
+error: limit of 50 documents reached
+root > a.txt $ fork b.txt d.txt
+error: b.txt does not exist
+root > a.txt $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root > a.txt $ fork a.txt d.txt
+created d.txt (F51) as a fork of a.txt at c3
+root > a.txt $ new e.txt
+error: limit of 50 documents reached
+root > a.txt $ common d.txt c.txt
+common ancestor: c3 (depth 1)
+d.txt is 0 commits ahead
+c.txt is 0 commits ahead
+root > a.txt $ rm c.txt
+moved c.txt to the recycle bin as item 2
+root > a.txt $ common a.txt c.txt
+error: c.txt does not exist
+root > a.txt $ fork c.txt z.txt
+error: c.txt does not exist
+root > a.txt $ fork a.txt z.txt
+error: limit of 50 documents reached
+allocations: N made, N freed, 0 live

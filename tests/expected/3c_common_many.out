@@ -1,0 +1,109 @@
+root $ new main.txt
+created main.txt (F1)
+root $ open main.txt
+root > main.txt $ as ann add "One."
+staged InsertLine(L1)
+root > main.txt $ save
+saved c2 (1 op)
+root > main.txt $ fork main.txt side.txt
+created side.txt (F2) as a fork of main.txt at c2
+root > main.txt $ as ann add "Two."
+staged InsertLine(L2)
+root > main.txt $ save
+saved c3 (1 op)
+root > main.txt $ as bob edit 1 "Uno."
+staged EditLine(L1)
+root > main.txt $ save
+saved c4 (1 op)
+root > main.txt $ open side.txt
+root > side.txt $ as ben add "Dos."
+staged InsertLine(L3)
+root > side.txt $ save
+saved c5 (1 op)
+root > side.txt $ common main.txt side.txt
+common ancestor: c2 (depth 1)
+main.txt is 2 commits ahead (c4, c3)
+side.txt is 1 commit ahead (c5)
+root > side.txt $ open main.txt
+root > main.txt $ as eve delete 2
+staged DeleteLine(L2)
+root > main.txt $ save
+saved c6 (1 op)
+root > main.txt $ fork main.txt third.txt
+created third.txt (F3) as a fork of main.txt at c6
+root > main.txt $ open third.txt
+root > third.txt $ as cy add "Tres."
+staged InsertLine(L4)
+root > third.txt $ save
+saved c7 (1 op)
+root > third.txt $ as cy add "Cuatro."
+staged InsertLine(L5)
+root > third.txt $ as dee add "Cinco."
+staged InsertLine(L6)
+root > third.txt $ as cy add "Seis."
+staged InsertLine(L7)
+root > third.txt $ save
+saved c8 (3 ops)
+root > third.txt $ common side.txt third.txt
+common ancestor: c2 (depth 1)
+side.txt is 1 commit ahead (c5)
+third.txt is 5 commits ahead (c8, c7, c6, c4, c3)
+root > third.txt $ common third.txt main.txt
+common ancestor: c6 (depth 4)
+third.txt is 2 commits ahead (c8, c7)
+main.txt is 0 commits ahead
+root > third.txt $ common main.txt main.txt
+common ancestor: c6 (depth 4)
+main.txt is 0 commits ahead
+main.txt is 0 commits ahead
+root > third.txt $ log
+c8  t=24  depth 6  ops 3  authors cy, dee
+c7  t=20  depth 5  ops 1  authors cy
+c6  t=16  depth 4  ops 1  authors eve
+c4  t=9   depth 3  ops 1  authors bob
+c3  t=7   depth 2  ops 1  authors ann
+c2  t=4   depth 1  ops 1  authors ann
+c1  t=1   depth 0  root
+root > third.txt $ view c4
+view c4 (read-only, 2 lines)
+1 [bob] Uno.
+2 [ann] Two.
+root > third.txt $ view c6
+view c6 (read-only, 1 line)
+1 [bob] Uno.
+root > third.txt $ common /side.txt third.txt
+common ancestor: c2 (depth 1)
+side.txt is 1 commit ahead (c5)
+third.txt is 5 commits ahead (c8, c7, c6, c4, c3)
+root > third.txt $ as cy add "Siete."
+staged InsertLine(L8)
+root > third.txt $ save
+saved c9 (1 op)
+root > third.txt $ as cy add "Ocho."
+staged InsertLine(L9)
+root > third.txt $ save
+saved c10 (1 op)
+root > third.txt $ log
+c10 t=35  depth 8  ops 1  authors cy
+c9  t=33  depth 7  ops 1  authors cy
+c8  t=24  depth 6  ops 3  authors cy, dee
+c7  t=20  depth 5  ops 1  authors cy
+c6  t=16  depth 4  ops 1  authors eve
+c4  t=9   depth 3  ops 1  authors bob
+c3  t=7   depth 2  ops 1  authors ann
+c2  t=4   depth 1  ops 1  authors ann
+c1  t=1   depth 0  root
+root > third.txt $ as cy edit 1 "Changed."
+staged EditLine(L1)
+root > third.txt $ view c10
+view c10 (read-only, 7 lines)
+1 [bob] Uno.
+2 [cy] Tres.
+3 [cy] Cuatro.
+4 [dee] Cinco.
+5 [cy] Seis.
+6 [cy] Siete.
+7 [cy] Ocho.
+root > third.txt $ discard
+discarded 1 staged op
+allocations: N made, N freed, 0 live
