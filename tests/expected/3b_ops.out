@@ -1,0 +1,87 @@
+root $ new ops.txt
+created ops.txt (F1)
+root $ open ops.txt
+root > ops.txt $ as alice add "A."
+staged InsertLine(L1)
+root > ops.txt $ as alice add "B."
+staged InsertLine(L2)
+root > ops.txt $ as alice add "C."
+staged InsertLine(L3)
+root > ops.txt $ save
+saved c2 (3 ops)
+root > ops.txt $ as bob add "D."
+staged InsertLine(L4)
+root > ops.txt $ show
+1 [alice] A.
+2 [alice] B.
+3 [alice] C.
+4 [bob] D.
+ops.txt | head c2 | 4 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 1 staged op
+root > ops.txt $ as bob insert 1 "Z."
+staged InsertLine(L5)
+root > ops.txt $ show
+1 [bob] Z.
+2 [alice] A.
+3 [alice] B.
+4 [alice] C.
+ops.txt | head c2 | 4 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 1 staged op
+root > ops.txt $ as bob insert 3 "Y."
+staged InsertLine(L6)
+root > ops.txt $ show
+1 [alice] A.
+2 [alice] B.
+3 [bob] Y.
+4 [alice] C.
+ops.txt | head c2 | 4 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 1 staged op
+root > ops.txt $ as bob edit 2 "B2."
+staged EditLine(L2)
+root > ops.txt $ show
+1 [alice] A.
+2 [bob] B2.
+3 [alice] C.
+ops.txt | head c2 | 3 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 1 staged op
+root > ops.txt $ as bob delete 2
+staged DeleteLine(L2)
+root > ops.txt $ show
+1 [alice] A.
+2 [alice] C.
+ops.txt | head c2 | 2 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 1 staged op
+root > ops.txt $ as bob insert 4 "Last."
+staged InsertLine(L7)
+root > ops.txt $ show
+1 [alice] A.
+2 [alice] B.
+3 [alice] C.
+4 [bob] Last.
+ops.txt | head c2 | 4 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 1 staged op
+root > ops.txt $ as bob delete 1
+staged DeleteLine(L1)
+root > ops.txt $ show
+1 [alice] B.
+2 [alice] C.
+ops.txt | head c2 | 2 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ as bob delete 2
+staged DeleteLine(L3)
+root > ops.txt $ show
+1 [alice] B.
+ops.txt | head c2 | 1 line | staged 2 | links out 0 | backlinks 0 | blocked 0
+root > ops.txt $ discard
+discarded 2 staged ops
+root > ops.txt $ show
+1 [alice] A.
+2 [alice] B.
+3 [alice] C.
+ops.txt | head c2 | 3 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+allocations: N made, N freed, 0 live

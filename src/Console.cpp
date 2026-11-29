@@ -4,7 +4,8 @@
 #include <fstream>
 
 Console::Console(Engine& world, std::ostream& output, bool echoScripts)
-    : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), files(world) {}
+    : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), files(world),
+      edits(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
@@ -108,6 +109,16 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         files.restore(cmd);
     else if (word == "emptybin")
         files.emptybin(cmd);
+    else if (word == "as")
+        edits.as(cmd);
+    else if (word == "show")
+        edits.show(cmd);
+    else if (word == "authors")
+        edits.authors(cmd);
+    else if (word == "save")
+        edits.save(cmd);
+    else if (word == "discard")
+        edits.discard(cmd);
     else if (word == "run")
     {
         requireWords(cmd, 2, 2, "run <file>");
@@ -122,61 +133,11 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         throw CommandError("unknown command \"" + word + "\"");
 }
 
-void Console::checkAsCommand(const CommandLine& cmd) {
-    const char* general = "as <author> add|insert|edit|delete|embed ...";
-    if (cmd.words.size() < 3)
-        throwUsage(general);
-    std::string action = cmd.words.get(2);
-    if (action == "delete")
-    {
-        const char* usage = "as <author> delete <n>";
-        requireWords(cmd, 4, 4, usage);
-        numberArgument(cmd, 3, usage);
-        return;
-    }
-    if (action == "embed")
-    {
-        requireWords(cmd, 4, 4, "as <author> embed <name>");
-        return;
-    }
-    const char* usage = nullptr;
-    int wordsBeforeText = 4;
-    if (action == "add")
-    {
-        usage = "as <author> add \"text\"";
-        wordsBeforeText = 3;
-    }
-    else if (action == "insert")
-        usage = "as <author> insert <n> \"text\"";
-    else if (action == "edit")
-        usage = "as <author> edit <n> \"text\"";
-    else
-        throwUsage(general);
-
-    int count = cmd.words.size();
-    //Words but no quote is a text error (step 3b); nothing after the words is a usage error
-    if (hasAnyQuote(cmd))
-    {
-        if (cmd.trailing || count != wordsBeforeText)
-            throwUsage(usage);
-    }
-    else if (count <= wordsBeforeText)
-        throwUsage(usage);
-    if (wordsBeforeText == 4)
-        numberArgument(cmd, 3, usage);
-}
-
 //Commands built in later steps: the word is known, the arguments are checked, then "not available yet"
 bool Console::checkLaterCommand(const CommandLine& cmd) {
     std::string word = cmd.words.get(0);
     bool needsDocument = false;
-    if (word == "as")
-    {
-        checkAsCommand(cmd);
-        needsDocument = true;
-    }
-    else if (word == "show" || word == "authors" || word == "save" || word == "discard" || word == "log" ||
-             word == "backlinks")
+    if (word == "log" || word == "backlinks")
     {
         requireWords(cmd, 1, 1, word.c_str());
         needsDocument = true;

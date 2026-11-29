@@ -176,7 +176,8 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `tests/scripts/2_ticks.txt` keeps CRLF on purpose (`-text` in `.gitattributes`); do not "fix" its line endings.
 - Breadcrumb lengths are easy to miscount: `root > university > assignments > draft.txt` is 43, so it is cut.
 - Commands from later steps are stubs in `Console::checkLaterCommand`: usage check, then `no document is open` for
-  `as show authors save discard log view backlinks related`, then `not available yet`. Each step removes its words from there.
+  `log view backlinks related`, then `not available yet`. Each step removes its words from there. `as … embed` is in
+  `EditCommands::as` (usage, no document, then `not available yet`) until 5c.
 - `run_tests.sh` also feeds `tests/keyboard/*.txt` on standard input (no echo; a skipped line still reprints the prompt;
   the last line is `root $ ` with a trailing space before the report) and checks `papertrail missing.txt` and
   `papertrail a b`. Their expected files are in `tests/expected/` too.
@@ -186,6 +187,13 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   text breaks it (two nodes, one map entry), so merge must skip an InsertLine whose ID exists before calling it.
 - `DeleteLine` keeps the line above in `anchorId` (prevLineID); its inverse is an InsertLine after that anchor. Discard
   must undo newest first, so every inverse sees the state right after its op.
+- Stubs left on purpose in 3b: `Engine::warnBlocked` and `blockedLineCount` (6a), `Engine::updateDerived` (5b index,
+  5c graphs); `show` prints `links out 0 | backlinks 0` as fixed text until 5c.
+- Every new document's root commit takes a CommitID, so a second document shifts every later `cN`. A PRD transcript
+  that assumes a fresh run (its own `c2`) needs its own script (`3b_staging_close`, `3b_show_empty`).
+- Unit tests can drive whole commands: `std::ostream nullOut(nullptr); Engine engine(nullOut); Console console(engine,
+  nullOut, false); console.executeLine("...")`. A fresh Engine per case restarts the LineID counter (`stagedOp` helper).
+- `rm` now refuses a document (or a folder holding one) with staged changes; the check runs after the root and cwd checks.
 - The AVL check used by the unit tests (`verifySubtree` in UnitTests.cpp) is test-only; the 6b checker writes its own
   with the PRD detail format.
 
@@ -196,7 +204,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
 | 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
-| 3b editing + commits | pending | | |
+| 3b editing + commits | done | Step 3b: editing, staging, save and discard | 346 unit tests (59 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
 | 3c history | pending | | |
 | 4a merge replay | pending | | |
 | 4b merge conflicts | pending | | |
@@ -229,6 +237,8 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | D69 | `_restored` names may exceed 32 characters | only typed names are checked; cutting could clash |
 | 2026-11-29 | – | `Engine(std::ostream&)` and `Console(Engine&, out, echo)` for now | `bplusOrder` (5b) and `toolOut` (6b/6c) added when first used, so no unused parameters |
 | 2026-11-29 | – | `HashMap::swapWith` (O(1) pointer swap) added to the step-1 template | `DocText::swapWith` must swap the LineID map too; rebuilding it would be O(N) |
+| 2026-11-29 | – | 3b tests split: the 5,001st line in `3b_line_limit`, PRD 5.4's second transcript in `3b_staging_close`, the empty document in `3b_show_empty` | each needs a fresh run to match the PRD's IDs, and the 5,000-line script would bury `3b_errors` |
+| 2026-11-29 | – | `rm`'s staged-changes refusal (PRD 5.2.5, D10) built in 3b | staging exists from 3b on; step 2 had nothing to check |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

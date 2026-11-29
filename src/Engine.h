@@ -5,6 +5,7 @@
 #include <string>
 #include "Explorer.h"
 #include "Document.h"
+#include "CommitDag.h"
 #include "HashMap.h"
 
 const int maxDocuments = 50;
@@ -19,6 +20,7 @@ public:
 
     std::ostream& out;
     Explorer explorer;
+    CommitDag dag;
     HashMap<unsigned long long, Document*> documents;   //Live and binned
     int documentCount;                //Live + binned (limit 50)
     unsigned long long nextFileId;
@@ -42,6 +44,16 @@ public:
     int moveToBin(FsNode* node);
     RestoreResult restoreFromBin(int index);
     void emptyBin(int& itemsDeleted, int& documentsFreed);
+
+    unsigned long long takeLineId();
+    //Stubs until step 6a (blocklist): no warnings yet and no blocked lines
+    void warnBlocked(const Document* doc, const LineNode* line);
+    int blockedLineCount(const Document* doc) const;
+
+    //The only way a head changes: the new head gains a reference before the old one loses its own
+    void setHead(Document* doc, Commit* commit);
+    //Stub until steps 5b and 5c: the index and the graphs follow the saved ops
+    void updateDerived(Document* doc, const RingQueue<Op>& ops);
 };
 
 #endif

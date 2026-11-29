@@ -1,0 +1,51 @@
+# PRD 5.4 first transcript: save, then discard an edit and a delete
+new notes.txt
+open notes.txt
+as alice add "Buy milk."
+as bob add "Call mom."
+as carol add "Read chapter 4."
+as alice add "Pay rent."
+save
+as alice edit 1 "Buy oat milk."
+as alice delete 2
+discard
+show
+save
+# Six mixed ops, some on lines staged in the same batch, then discard brings c2 back exactly
+as dave insert 1 "Top."
+as dave edit 1 "Top 2."
+as erin delete 3
+as erin add "End."
+as erin delete 1
+as frank edit 1 "Milk!"
+show
+discard
+show
+authors
+# Opening another document or cd keeps the staged ops; exit does not save
+mkdir sub
+as alice add "Later."
+cd sub
+cd ..
+open notes.txt
+show
+new other.txt
+open other.txt
+show
+open notes.txt
+save
+show
+# rm is refused while a document has staged changes, also through its folder
+as alice add "Unsaved."
+cd sub
+new inner.txt
+open inner.txt
+as bob add "Inside."
+cd /
+rm notes.txt
+rm sub
+open sub/inner.txt
+discard
+cd /
+rm sub
+rm other.txt

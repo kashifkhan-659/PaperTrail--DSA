@@ -1,0 +1,107 @@
+root $ new notes.txt
+created notes.txt (F1)
+root $ open notes.txt
+root > notes.txt $ as alice add "Buy milk."
+staged InsertLine(L1)
+root > notes.txt $ as bob add "Call mom."
+staged InsertLine(L2)
+root > notes.txt $ as carol add "Read chapter 4."
+staged InsertLine(L3)
+root > notes.txt $ as alice add "Pay rent."
+staged InsertLine(L4)
+root > notes.txt $ save
+saved c2 (4 ops)
+root > notes.txt $ as alice edit 1 "Buy oat milk."
+staged EditLine(L1)
+root > notes.txt $ as alice delete 2
+staged DeleteLine(L2)
+root > notes.txt $ discard
+discarded 2 staged ops
+root > notes.txt $ show
+1 [alice] Buy milk.
+2 [bob] Call mom.
+3 [carol] Read chapter 4.
+4 [alice] Pay rent.
+notes.txt | head c2 | 4 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > notes.txt $ save
+nothing to save
+root > notes.txt $ as dave insert 1 "Top."
+staged InsertLine(L5)
+root > notes.txt $ as dave edit 1 "Top 2."
+staged EditLine(L5)
+root > notes.txt $ as erin delete 3
+staged DeleteLine(L2)
+root > notes.txt $ as erin add "End."
+staged InsertLine(L6)
+root > notes.txt $ as erin delete 1
+staged DeleteLine(L5)
+root > notes.txt $ as frank edit 1 "Milk!"
+staged EditLine(L1)
+root > notes.txt $ show
+1 [frank] Milk!
+2 [carol] Read chapter 4.
+3 [alice] Pay rent.
+4 [erin] End.
+notes.txt | head c2 | 4 lines | staged 6 | links out 0 | backlinks 0 | blocked 0
+root > notes.txt $ discard
+discarded 6 staged ops
+root > notes.txt $ show
+1 [alice] Buy milk.
+2 [bob] Call mom.
+3 [carol] Read chapter 4.
+4 [alice] Pay rent.
+notes.txt | head c2 | 4 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > notes.txt $ authors
+alice 2 lines
+bob 1 line
+carol 1 line
+root > notes.txt $ mkdir sub
+root > notes.txt $ as alice add "Later."
+staged InsertLine(L7)
+root > notes.txt $ cd sub
+root > sub $ cd ..
+root $ open notes.txt
+root > notes.txt $ show
+1 [alice] Buy milk.
+2 [bob] Call mom.
+3 [carol] Read chapter 4.
+4 [alice] Pay rent.
+5 [alice] Later.
+notes.txt | head c2 | 5 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > notes.txt $ new other.txt
+created other.txt (F2)
+root > notes.txt $ open other.txt
+root > other.txt $ show
+other.txt | head c3 | 0 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > other.txt $ open notes.txt
+root > notes.txt $ save
+saved c4 (1 op)
+root > notes.txt $ show
+1 [alice] Buy milk.
+2 [bob] Call mom.
+3 [carol] Read chapter 4.
+4 [alice] Pay rent.
+5 [alice] Later.
+notes.txt | head c4 | 5 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > notes.txt $ as alice add "Unsaved."
+staged InsertLine(L8)
+root > notes.txt $ cd sub
+root > sub $ new inner.txt
+created inner.txt (F3)
+root > sub $ open inner.txt
+root > sub > inner.txt $ as bob add "Inside."
+staged InsertLine(L9)
+root > sub > inner.txt $ cd /
+root $ rm notes.txt
+error: notes.txt has staged changes; save or discard first
+root $ rm sub
+error: inner.txt has staged changes; save or discard first
+root $ open sub/inner.txt
+root > sub > inner.txt $ discard
+discarded 1 staged op
+root > sub > inner.txt $ cd /
+root $ rm sub
+moved sub/ to the recycle bin as item 1
+root $ rm other.txt
+moved other.txt to the recycle bin as item 2
+allocations: N made, N freed, 0 live

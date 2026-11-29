@@ -9,7 +9,10 @@ Engine::~Engine() {
     {
         Document** doc = documents.find(id);
         if (doc != nullptr)
+        {
+            dag.release((*doc)->head);
             delete *doc;
+        }
     }
 }
 
@@ -75,6 +78,7 @@ Document* Engine::createDocument(FsNode* folder, const std::string& name) {
     documents.put(nextFileId, doc);
     nextFileId++;
     documentCount++;
+    setHead(doc, dag.createRoot(now()));
     return doc;
 }
 
@@ -110,7 +114,9 @@ void Engine::emptyBin(int& itemsDeleted, int& documentsFreed) {
         for (int j = 0; j < files.size(); j++)
         {
             unsigned long long id = files.get(j)->fileId;
-            delete documentOf(files.get(j));
+            Document* doc = documentOf(files.get(j));
+            dag.release(doc->head);
+            delete doc;
             documents.remove(id);
             documentCount--;
             documentsFreed++;
@@ -118,3 +124,25 @@ void Engine::emptyBin(int& itemsDeleted, int& documentsFreed) {
     }
     explorer.emptyBin();
 }
+
+unsigned long long Engine::takeLineId() {
+    return nextLineId++;
+}
+
+//Stub until step 6a: the blocklist does not exist yet, so there is nothing to warn about
+void Engine::warnBlocked(const Document*, const LineNode*) {}
+
+//Stub until step 6a
+int Engine::blockedLineCount(const Document*) const {
+    return 0;
+}
+
+void Engine::setHead(Document* doc, Commit* commit) {
+    dag.addRef(commit);
+    Commit* old = doc->head;
+    doc->head = commit;
+    dag.release(old);
+}
+
+//Stub until steps 5b (index) and 5c (link and embed graphs)
+void Engine::updateDerived(Document*, const RingQueue<Op>&) {}

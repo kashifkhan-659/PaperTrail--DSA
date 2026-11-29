@@ -1,0 +1,18 @@
+# PRD 5.4 second transcript: closing a document keeps its staged ops
+mkdir university
+cd university
+mkdir assignments
+new notes.txt
+open notes.txt
+as alice add "Buy milk."
+as bob add "Call mom."
+as carol add "Read chapter 4."
+save
+as alice add "Pay rent."
+cd assignments
+cd ..
+open notes.txt
+show
+discard
+discard
+show

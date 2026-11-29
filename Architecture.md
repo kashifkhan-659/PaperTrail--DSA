@@ -289,7 +289,8 @@ Used by documents, `view` snapshots, the merge working copy and checker snapshot
 ### 4.13 Bloom (layer 2)
 
 - `BloomFilter(bits m, hashes k)`: `unsigned char* bytes` (m/8 rounded up); `add`, `mightContain`, `orWith(other)`,
-  deep copy. Positions via `bloomPosition(fnv1a(x), djb2(x) | 1, i, m)` for i = 0..k−1.
+  deep copy. Positions via `bloomPosition(fnv1a(x), djb2(x) | 1, i, m)` for i = 0..k−1. Read-only `bitAt`, `bitCount`,
+  `hashCount`, `setBitCount` (tests and checker).
 - Constants: `commitBloomBits = 32768` (4 KB), `commitBloomHashes = 3`.
 - `CountingBloomFilter(counters m, hashes k)`: `unsigned char* counters`; `add` (saturate at 15), `remove` (skip
   counters at 15 and at 0), `mightContain` (all k > 0), `saturatedCount`, `counterAt(i)`, `size`, `hashes`.
@@ -384,6 +385,7 @@ struct Commit {
 - `lowestCommonAncestor(a, b, aheadA, aheadB)` — stamp both, deepest commit stamped by both, ties → lowest id; fills
   the "ahead" lists (stamped by one side only). Returns nullptr if none.
 - `isAncestor(x, head)` (x reachable from head, or equal).
+- `find(id)`, `commitCount()` (tests and checker). `~CommitDag` frees whatever is left.
 - Engine helper `setHead(doc, commit)`: `addRef(new)`, then `release(old)` — the only way a head changes.
 
 ### 4.18 BPlusTree (layer 2)

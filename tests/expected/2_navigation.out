@@ -63,5 +63,5 @@ root $ open missing.txt
 error: missing.txt does not exist
 root $ open university/../university/notes.txt
 root > university > notes.txt $ as alice add "Hi."
-error: not available yet
+staged InsertLine(L1)
 allocations: N made, N freed, 0 live

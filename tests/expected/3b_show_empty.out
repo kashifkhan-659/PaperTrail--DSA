@@ -1,0 +1,17 @@
+root $ new blank.txt
+created blank.txt (F1)
+root $ open blank.txt
+root > blank.txt $ show
+blank.txt | head c1 | 0 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > blank.txt $ authors
+root > blank.txt $ as alice add "Only line."
+staged InsertLine(L1)
+root > blank.txt $ show
+1 [alice] Only line.
+blank.txt | head c1 | 1 line | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > blank.txt $ as alice delete 1
+staged DeleteLine(L1)
+root > blank.txt $ show
+blank.txt | head c1 | 0 lines | staged 2 | links out 0 | backlinks 0 | blocked 0
+root > blank.txt $ authors
+allocations: N made, N freed, 0 live

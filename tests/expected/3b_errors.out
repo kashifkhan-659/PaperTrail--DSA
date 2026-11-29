@@ -1,0 +1,86 @@
+root $ as alice add "Hi."
+error: no document is open
+root $ as bob-1 add Hi.
+error: no document is open
+root $ show
+error: no document is open
+root $ authors
+error: no document is open
+root $ save
+error: no document is open
+root $ discard
+error: no document is open
+root $ new e.txt
+created e.txt (F1)
+root $ open e.txt
+root > e.txt $ as bob-1 add "Hi."
+error: invalid author "bob-1"
+root > e.txt $ as abcdefghijklmnopq add "Hi."
+error: invalid author "abcdefghijklmnopq"
+root > e.txt $ as abcdefghijklmnop add "Hi."
+staged InsertLine(L1)
+root > e.txt $ as alice add Hi.
+error: text must be inside double quotes
+root > e.txt $ as alice add "Hi.
+error: text must be inside double quotes
+root > e.txt $ as bob-1 add Hi.
+error: invalid author "bob-1"
+root > e.txt $ as alice insert 5 Hi.
+error: text must be inside double quotes
+root > e.txt $ as alice edit 9 "unclosed
+error: text must be inside double quotes
+root > e.txt $ as alice insert 3 "x"
+error: cannot insert at line 3 (the document has 1 line; use 1 to 2)
+root > e.txt $ as alice insert 0 "x"
+error: cannot insert at line 0 (the document has 1 line; use 1 to 2)
+root > e.txt $ as alice edit 2 "x"
+error: line 2 does not exist (the document has 1 line)
+root > e.txt $ as alice edit 0 "x"
+error: line 0 does not exist (the document has 1 line)
+root > e.txt $ as alice edit 007 "x"
+error: line 7 does not exist (the document has 1 line)
+root > e.txt $ as alice delete 2
+error: line 2 does not exist (the document has 1 line)
+root > e.txt $ as alice delete 0
+error: line 0 does not exist (the document has 1 line)
+root > e.txt $ as alice add "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+error: line text is longer than 200 characters
+root > e.txt $ as alice add "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+staged InsertLine(L2)
+root > e.txt $ as alice add "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""
+staged InsertLine(L3)
+root > e.txt $ as alice add "C:\temp"
+staged InsertLine(L4)
+root > e.txt $ as alice add "She said \"hi\"."
+staged InsertLine(L5)
+root > e.txt $ props e.txt
+name: e.txt
+extension: .txt
+lines: 5
+size: 429 bytes
+last modified: t=7
+starred: no
+root > e.txt $ show
+1 [abcdefghijklmnop] Hi.
+2 [alice] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+3 [alice] yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+4 [alice] C:\temp
+5 [alice] She said "hi".
+e.txt | head c1 | 5 lines | staged 5 | links out 0 | backlinks 0 | blocked 0
+root > e.txt $ as alice embed other.txt
+error: not available yet
+root > e.txt $ new blank.txt
+created blank.txt (F2)
+root > e.txt $ open blank.txt
+root > blank.txt $ as alice edit 1 "x"
+error: line 1 does not exist (the document has 0 lines)
+root > blank.txt $ as alice delete 1
+error: line 1 does not exist (the document has 0 lines)
+root > blank.txt $ as alice insert 2 "x"
+error: cannot insert at line 2 (the document has 0 lines; use 1 to 1)
+root > blank.txt $ as alice insert 1 "First."
+staged InsertLine(L6)
+root > blank.txt $ show
+1 [alice] First.
+blank.txt | head c2 | 1 line | staged 1 | links out 0 | backlinks 0 | blocked 0
+allocations: N made, N freed, 0 live

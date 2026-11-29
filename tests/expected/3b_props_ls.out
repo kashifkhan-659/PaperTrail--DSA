@@ -1,0 +1,94 @@
+root $ mkdir university
+root $ cd university
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ open notes.txt
+root > university > notes.txt $ as alice add "Buy milk."
+staged InsertLine(L1)
+root > university > notes.txt $ as bob add "Call mom."
+staged InsertLine(L2)
+root > university > notes.txt $ as carol add "Read chapter 4."
+staged InsertLine(L3)
+root > university > notes.txt $ star notes.txt
+root > university > notes.txt $ save
+saved c2 (3 ops)
+root > university > notes.txt $ cd /university
+root > university $ props notes.txt
+name: notes.txt
+extension: .txt
+lines: 3
+size: 36 bytes
+last modified: t=9
+starred: yes
+root > university $ new report.md
+created report.md (F2)
+root > university $ new data.csv
+created data.csv (F3)
+root > university $ new todo.txt
+created todo.txt (F4)
+root > university $ mkdir assignments
+root > university $ open data.csv
+root > university > data.csv $ as a add "1,2,3"
+staged InsertLine(L4)
+root > university > data.csv $ as a add "4,5,6"
+staged InsertLine(L5)
+root > university > data.csv $ save
+saved c6 (2 ops)
+root > university > data.csv $ open report.md
+root > university > report.md $ as a add "Introduction to the report."
+staged InsertLine(L6)
+root > university > report.md $ as a add "Methods."
+staged InsertLine(L7)
+root > university > report.md $ as a add "Results and discussion."
+staged InsertLine(L8)
+root > university > report.md $ save
+saved c7 (3 ops)
+root > university > report.md $ open todo.txt
+root > university > todo.txt $ as a add "Shop for the weekend party."
+staged InsertLine(L9)
+root > university > todo.txt $ cd /university
+root > university $ ls
+* notes.txt        3 lines    36 B  t=9
+  assignments/
+  data.csv         2 lines    12 B  t=19
+  report.md        3 lines    61 B  t=24
+  todo.txt         1 line     28 B  t=14
+root > university $ ls size desc
+* notes.txt        3 lines    36 B  t=9
+  assignments/
+  report.md        3 lines    61 B  t=24
+  todo.txt         1 line     28 B  t=14
+  data.csv         2 lines    12 B  t=19
+root > university $ ls size
+* notes.txt        3 lines    36 B  t=9
+  assignments/
+  data.csv         2 lines    12 B  t=19
+  todo.txt         1 line     28 B  t=14
+  report.md        3 lines    61 B  t=24
+root > university $ ls modified desc
+* notes.txt        3 lines    36 B  t=9
+  assignments/
+  report.md        3 lines    61 B  t=24
+  data.csv         2 lines    12 B  t=19
+  todo.txt         1 line     28 B  t=14
+root > university $ ls modified
+* notes.txt        3 lines    36 B  t=9
+  assignments/
+  todo.txt         1 line     28 B  t=14
+  data.csv         2 lines    12 B  t=19
+  report.md        3 lines    61 B  t=24
+root > university $ props todo.txt
+name: todo.txt
+extension: .txt
+lines: 1
+size: 28 bytes
+last modified: t=14
+starred: no
+root > university $ props report.md
+name: report.md
+extension: .md
+lines: 3
+size: 61 bytes
+last modified: t=24
+starred: no
+allocations: N made, N freed, 0 live

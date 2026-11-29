@@ -7,47 +7,39 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 3a (order-statistic AVL tree and operations) done; gate G3a passed and `step-3a` is merged
-  into `main`.
-- **Next step:** **Step 3b — Editing, staging, save and discard** (Plan.md §4). Step 5a (B+ tree) may still start in
-  parallel on `step-5a`.
-- **Last step commits:** `Step 3a: order-statistic AVL tree and operations`, then two `Fix:` commits (review findings).
-- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private); `main`, `step-2` and `step-3a` are
-  pushed.
-- **Tests:** `unit tests: 287 passed, 0 failed`, `0 live`; `scripts: 14 passed, 0 failed` (the 11 step-2 scripts, the
-  keyboard test and two command-line checks, each ending `0 live`). The strict build has zero warnings; the banned-code
-  check prints nothing.
-- **Branches:** `main` (gated work). `step-2` and `step-3a` are merged and can be deleted.
+- **Phase / step:** Step 3b (editing, staging, save and discard) done on branch `step-3b`; gate G3b run.
+- **Next step:** **Step 3c — History: log, view, fork, common, reference counts** (Plan.md §4). Step 5a (B+ tree) may
+  still start in parallel on `step-5a`.
+- **Last step commit:** `Step 3b: editing, staging, save and discard` (plus any `Fix:` commits from the gate review).
+- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
+- **Tests:** `unit tests: 346 passed, 0 failed`, `0 live`; `scripts: 24 passed, 0 failed` (11 step-2 scripts, 10 new
+  3b scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has zero warnings;
+  the banned-code check prints nothing.
+- **Branches:** `main` (gated work). `step-2`, `step-3a` and `step-3b` are merged and can be deleted.
 
 ## 2. Last session summary
-- New in `src/`: `Operation` (`OpType`, `Op`, `makeInsert/makeDelete/makeEdit`, `inverseOf`, `opTypeName`,
-  `describeOp`) and `LineTree` (`LineNode`, the order-statistic AVL `LineTree`, and `DocText` = tree + LineID map).
-  No console commands yet.
-- `LineTree::erase` relinks nodes (the in-order successor node itself takes the removed node's place) and frees the
-  removed node; `rebalanceUp` walks to the root so every ancestor's size and height are fixed even without a rotation.
-- `HashMap` gained `swapWith` (O(1)) so `DocText::swapWith` can swap the map with the tree (merge in 4a uses it).
-- 118 new unit tests: the PRD §5.3.1 rotations (A B C, right-left double rotation, delete 5 with a right rotation, the
-  same delete one level down so the parent's size drops), two-children erases that keep every other node pointer,
-  insert at the top, a 3,000-operation randomized run against a plain array with a full check after every operation,
-  every PRD §5.3.3 table row with its inverse, a six-op discard round trip, `copyFrom` (same shape, own nodes) and swap.
-- Two deliberate bugs were tried and caught: stopping the walk after a rotation (5 tests fail), and copying the
-  successor's data instead of relinking (the map points at a freed node and the tests crash).
-- Gotchas added to Memory.md §10 (erase frees the node, missing anchors and duplicate IDs, DeleteLine's anchor is
-  prevLineID).
-- Gate G3a: rotations, `rebalanceUp` and erase read against Architecture §4.12; a piped session still behaves as in
-  step 2. An independent review found no bugs; it found two comments starting in lower case (fixed) and cases only the
-  random run reached. Those became fixed tests (`testLineTreeEdgeCases`: left-right rotations on insert and erase, root
-  with one child, successor with its own right child, self copy/swap, empty copy). `DocText::last()` was added. A
-  second independent review found no bugs; its untested corners (two-children erase plus rotation, edit of a missing
-  line) became tests too.
+- New in `src/`: `Bloom` (`BloomFilter`: m bits, k double-hashed positions, deep copy, `orWith`), `CommitDag`
+  (`Commit`, `createRoot`, `createCommit` = parent's filter + tokens of inserted/edited text, `addRef`, `release` with an
+  iterative cascade on a `Stack`, `find`, `commitCount`), `EditCommands` (`as … add/insert/edit/delete`, `show`,
+  `authors`, `save`, `discard`; `as … embed` still `not available yet`).
+- `Document` now holds `DocText text`, `RingQueue<Op> staged` and `Commit* head`; `lineCount`/`sizeBytes` are real, so
+  `ls` and `props` show working-text values (D60). `Engine` gained `dag`, `takeLineId`, `setHead` (the only way a head
+  changes), a root commit in `createDocument`, head releases in `emptyBin` and `~Engine`, and three marked stubs:
+  `warnBlocked`, `blockedLineCount` (6a) and `updateDerived` (5b/5c).
+- `rm` refuses a document, or a folder holding one, with staged changes (PRD 5.2.5, D10).
+- Tests: 59 new unit tests (Bloom positions/OR/copies, DAG ref counts and cascades incl. a 2,001-commit chain, every PRD
+  5.3.3 row through the real commands from a fresh engine, D56 IDs, emptybin freeing commits) and 10 scripts:
+  `3b_food`, `3b_ticks`, `3b_ops`, `3b_errors`, `3b_line_limit`, `3b_show`, `3b_show_empty`, `3b_staging`,
+  `3b_staging_close`, `3b_props_ls`. `2_navigation`'s last line now stages (`staged InsertLine(L1)`).
+- Two deliberate bugs were tried and caught: discarding oldest-first (`3b_staging` fails) and an insert anchored one line
+  late (`3b_ops` fails, unit tests crash).
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read `src/Operation` and `src/LineTree` and Memory.md §10 before building on them.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3b prompt from Plan.md §4.
-3. 3b replaces the `Document` stub with `DocText text`, `RingQueue<Op> staged` and `Commit* head`; keep `ls`/`props`
-   reading `lineCount()` and `sizeBytes()`, and remove the edit words from `Console::checkLaterCommand` as they become
-   real. Build ops the way the unit-test helpers `insertOpAt`/`editOpAt`/`deleteOpAt` do (line number → LineID with
-   `nodeAt`, prevLineID with `LineTree::previous`).
+1. `git pull` on `main`. Read `src/CommitDag`, `src/EditCommands` and Memory.md §10 before building on them.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3c prompt from Plan.md §4.
+3. 3c adds `stampA/stampB`, stamping, `lowestCommonAncestor` and `isAncestor` to `CommitDag`, `Engine::replaySavedText`,
+   `Engine::forkDocument` (copy text with `copyFrom`, then `setHead(new, src->head)`), and `HistoryCommands`. Remove
+   `log view` and `fork common` from `Console::checkLaterCommand`. `fork` must refuse a source with staged changes.
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -78,7 +70,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 287 passed, 0 failed`, `allocations: … 0 live` and `scripts: 14 passed, 0 failed` (as of step 3a).
+`unit tests: 346 passed, 0 failed`, `allocations: … 0 live` and `scripts: 24 passed, 0 failed` (as of step 3b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

@@ -186,6 +186,14 @@ void FileCommands::rm(const CommandLine& cmd) {
         throw CommandError("cannot remove the root");
     if (node->isFolder && engine.explorer.isAncestorOrSelf(node, engine.explorer.cwd))
         throw CommandError("cannot remove a folder that contains the current folder");
+    DynamicArray<FsNode*> inside;
+    engine.explorer.collectFiles(node, inside);
+    for (int i = 0; i < inside.size(); i++)
+    {
+        Document* doc = engine.documentOf(inside.get(i));
+        if (doc->staged.size() > 0)
+            throw CommandError(doc->name() + " has staged changes; save or discard first");
+    }
     std::string shown = node->isFolder ? node->name + "/" : node->name;
     int number = engine.moveToBin(node);
     engine.out << "moved " << shown << " to the recycle bin as item " << number << "\n";

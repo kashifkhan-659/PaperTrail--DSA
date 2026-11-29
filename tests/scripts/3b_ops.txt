@@ -1,0 +1,38 @@
+# PRD 5.3.3: every row of the table, each from A. B. C. (alice) and undone with discard
+new ops.txt
+open ops.txt
+as alice add "A."
+as alice add "B."
+as alice add "C."
+save
+# as bob add "D." -> InsertLine after L3
+as bob add "D."
+show
+discard
+# as bob insert 1 "Z." -> InsertLine at the top
+as bob insert 1 "Z."
+show
+discard
+# as bob insert 3 "Y." -> InsertLine after L2
+as bob insert 3 "Y."
+show
+discard
+# as bob edit 2 "B2."
+as bob edit 2 "B2."
+show
+discard
+# as bob delete 2 -> DeleteLine with L1 above it
+as bob delete 2
+show
+discard
+# insert lines + 1 is the same as add
+as bob insert 4 "Last."
+show
+discard
+# delete the first line, then the last line
+as bob delete 1
+show
+as bob delete 2
+show
+discard
+show
