@@ -7,47 +7,46 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 3c (history: log, view, fork, common, reference counts) done; gate G3c passed and `step-3c`
+- **Phase / step:** Step 4a (merge set-up, conflict-free replay, merge commit) done; gate G4a passed and `step-4a`
   is merged into `main`.
-- **Next step:** **Step 4a — Merge: set-up, replay without conflicts, merge commit** (Plan.md §4). Step 5a (B+ tree)
-  may still start in parallel on `step-5a`.
-- **Last step commits:** `Step 3c: commit history, fork and common ancestor`, then one `Fix:` commit (review notes).
+- **Next step:** **Step 4b — Merge conflicts, answers, atomicity** (Plan.md §4). Step 5a (B+ tree) may still start in
+  parallel on `step-5a`.
+- **Last step commits:** `Step 4a: merge without conflicts`, then one `Fix:` commit (review notes).
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 396 passed, 0 failed`, `0 live`; `scripts: 30 passed, 0 failed` (11 step-2 scripts, 10 3b
-  scripts, 6 new 3c scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has
-  zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2`, `step-3a`, `step-3b` and `step-3c` are merged and can be deleted.
+- **Tests:** `unit tests: 417 passed, 0 failed`, `0 live`; `scripts: 34 passed, 0 failed` (11 step-2 scripts, 10 3b
+  scripts, 6 3c scripts, 4 new 4a scripts, the keyboard test and two command-line checks, each ending `0 live`). The
+  strict build has zero warnings; the banned-code check prints nothing.
+- **Branches:** `main` (gated work). `step-2` to `step-4a` are merged and can be deleted.
 
 ## 2. Last session summary
-- `CommitDag` gained `stampA`/`stampB` on every commit, a `traversal` counter, `stampAncestors` (iterative DFS through
-  both parents on a `Stack`), `lowestCommonAncestor(a, b, aheadA, aheadB)` (deepest commit stamped by both, ties →
-  lowest id, nullptr if none) and `isAncestor(x, head)` (not used by a command yet; merge needs it in 4a).
-- `Engine` gained `replaySavedText(head, out)` (first-parent chain on a `Stack`, replayed oldest-first into a cleared
-  `DocText`) and `forkDocument(src, name)` (same folder, `text.copyFrom`, `setHead(new, src->head)`, no new commit).
-- New `HistoryCommands` (`log`, `view`, `fork`, `common`). `Console` dispatches to it; `log view fork common` are gone
-  from `checkLaterCommand` (`merge` is still a stub there).
-- `log` follows Architecture §8.4 and already prints `merges cX` for a commit with a second parent. `common` sorts the
-  ahead lists by commit id, newest first (D27). Fork checks follow D55.
-- D71: `view c007` prints as `c7`.
-- Tests: 43 new unit tests (LCA on siblings, self, ancestor, unrelated roots, stale stamps, criss-cross tie → lowest id,
-  deeper beats lower id, second parents, a 3,001-commit chain; `isAncestor`; `replaySavedText` at every commit; fork
-  internals; the PRD 5.5 reference counts through two emptybins) and 5 scripts: `3c_history` (PRD 5.5 exactly),
-  `3c_forkids` (PRD 5.3.2), `3c_errors`, `3c_refcount`, `3c_common_many`. `2_usage`'s `fork a b` now prints
-  `a does not exist`.
-- Gate G3c by hand: the PRD 5.5 transcript matches line for line, `common` on unrelated documents gives the PRD error,
-  binning and emptying both forks ends `0 live` (the unit test sees `commitCount() == 0`).
-- Independent review: no PRD mismatches, no bugs. From its notes: one lowercase test comment fixed, a new script
-  `3c_log_wide` (c501 and t=1002 overflow their log columns by one space, Architecture §8.4), and `3c_errors` now covers
-  `common`/`fork` on a binned document. Left for later: `log`'s `merges cX` and empty-merge lines (4a), and the report
-  must mention that `common` sorts the ahead lists (O(C log C)) on top of the O(C) LCA.
+- New `Merger.h/.cpp`: the `AnswerSource` interface, `TouchInfo`, and `Merger::run(incoming, target)`: refusals in D28
+  order, the LCA with both ahead lists, the incoming first-parent chain on a `Stack` (replayed oldest-first with
+  `get(i)`), the target's touched map (edited / deleted), replay on a `DocText` working copy following PRD §5.6.3,
+  notes printed during replay, the 5,000-line check, then `createMerge`, `swapWith`, `setHead`, `updateDerived`,
+  `lastModified`, `warnBlocked` for applied lines still present, and the report.
+- Every applied op is recorded from the working copy: edits keep its old text and author, deletes the line above it
+  there, appended inserts the last line (0 when empty, D32).
+- `CommitDag::createMerge` = `createCommit` on parent1, then parent2, OR of its filter, depth from the deeper parent,
+  one more reference on parent2. `HistoryCommands::merge(cmd, AnswerSource&)`; `Console` now derives from
+  `AnswerSource` and passes itself. `merge` is gone from `checkLaterCommand`.
+- Stubs for 4b: `Merger::conflict` throws `not available yet`; `Console::readAnswer` returns false.
+- D72: merge messages use plain names, incoming first in `share no common ancestor`; no fast-forward.
+- Tests: 21 new unit tests (`createMerge` parents, depth, filter, ref counts; recorded ops of a merge; anchor 0 when
+  appending to an empty text; edit vs edit, delete vs edit and edit vs delete leave the target untouched; emptybin
+  frees merge commits) and 4 scripts: `4a_example_a` (PRD Example A and
+  its log, t=15), `4a_example_d` (Example D, c6 depth 4, the line order, then an empty merge c7 with no `authors`),
+  `4a_refusals`, `4a_note`. `2_usage` and `3c_errors` each changed one expected line (merge now exists).
+- Gate G4a by hand: Examples A and D piped on standard input match PRD §5.6 (report lines, `log` with `merges c3`,
+  both texts). Independent review: no PRD mismatches; one lowercase test comment fixed (Memory §8 now greps for
+  `//[a-z]`), three conflict/freeing unit tests added. Left for later: `deletePrev` in `TouchInfo` (4b), the
+  5,000-line script `4b_limit` (4b), warning once per line (6a).
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read `src/CommitDag`, `src/HistoryCommands` and Memory.md §10 before building on them.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 4a prompt from Plan.md §4.
-3. 4a adds `createMerge` to `CommitDag` (filter = p1 OR p2 + tokens of applied ops), the `Merger` and
-   `HistoryCommands::merge`; remove `merge` from `Console::checkLaterCommand`. Use `isAncestor` for "already up to
-   date" and `lowestCommonAncestor` for the base. Merge reads commit op queues with `get(i)`, never pops them.
-   Add tests for a merge commit's `log` line (`merges cX`) and an empty merge (no `authors` part, D25/D31).
+1. `git pull` on `main`. Read `src/Merger.h/.cpp` and Memory.md §10 before building on them.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 4b prompt from Plan.md §4.
+3. 4b replaces `Merger::conflict` (conflict block, remembered answers per LineID, keep/take/abort, re-ask) and
+   `Console::readAnswer` (next non-blank, non-`#` line, echoed, no tick, false at end of input). `TouchInfo` needs the
+   `deletePrev` of the newest target DeleteLine for take on edit vs delete (D32). Add the 5,000-line test (`4b_limit`).
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -78,7 +77,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 396 passed, 0 failed`, `allocations: … 0 live` and `scripts: 30 passed, 0 failed` (as of step 3c).
+`unit tests: 417 passed, 0 failed`, `allocations: … 0 live` and `scripts: 34 passed, 0 failed` (as of step 4a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

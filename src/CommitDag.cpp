@@ -47,6 +47,16 @@ Commit* CommitDag::createCommit(Commit* parent, const RingQueue<Op>& ops, long l
     return commit;
 }
 
+Commit* CommitDag::createMerge(Commit* parent1, Commit* parent2, const RingQueue<Op>& ops, long long tick) {
+    Commit* commit = createCommit(parent1, ops, tick);
+    commit->parent2 = parent2;
+    commit->filter.orWith(parent2->filter);
+    if (parent2->depth >= parent1->depth)
+        commit->depth = parent2->depth + 1;
+    addRef(parent2);
+    return commit;
+}
+
 void CommitDag::addRef(Commit* commit) {
     commit->refCount++;
 }

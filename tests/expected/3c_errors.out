@@ -71,7 +71,7 @@ error: box already exists in /
 root > a.txt $ fork /a.txt c.txt
 created c.txt (F3) as a fork of a.txt at c3
 root > a.txt $ merge a.txt into c.txt
-error: not available yet
+already up to date
 root > a.txt $ new n1.txt
 created n1.txt (F4)
 root > a.txt $ new n2.txt

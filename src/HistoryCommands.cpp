@@ -2,6 +2,7 @@
 #include "CommandError.h"
 #include "TextUtils.h"
 #include "Sort.h"
+#include "Merger.h"
 
 HistoryCommands::HistoryCommands(Engine& world) : engine(world) {}
 
@@ -117,4 +118,15 @@ void HistoryCommands::common(const CommandLine& cmd) {
     engine.out << "common ancestor: c" << ancestor->id << " (depth " << ancestor->depth << ")\n";
     engine.out << aheadLine(first, aheadFirst) << "\n";
     engine.out << aheadLine(second, aheadSecond) << "\n";
+}
+
+void HistoryCommands::merge(const CommandLine& cmd, AnswerSource& answers) {
+    const char* usage = "merge <incoming> into <current>";
+    requireWords(cmd, 4, 4, usage);
+    if (cmd.words.get(2) != "into")
+        throwUsage(usage);
+    Document* incoming = engine.resolveDocument(cmd.words.get(1));
+    Document* target = engine.resolveDocument(cmd.words.get(3));
+    Merger merger(engine, answers);
+    merger.run(incoming, target);
 }

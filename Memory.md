@@ -131,6 +131,7 @@ grep -rnE '#include *<(vector|list|forward_list|deque|array|map|set|unordered_ma
 grep -rnE 'std::(vector|list|deque|array|map|set|unordered_|queue|stack|priority_queue|pair|make_pair|tuple|sort|stable_sort|swap|min|max|move|find|reverse|unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared|function|bitset)\b' src tests/UnitTests.cpp
 grep -rnE '#include *<(new|cstdlib)>' src tests/UnitTests.cpp | grep -v 'src/Tracker.cpp'
 grep -rnE '#(define|ifndef) +[A-Z0-9_]*[A-Z]{2,}' src
+grep -rnE '//[a-z]' src tests/UnitTests.cpp
 ```
 Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fine).
 
@@ -208,6 +209,15 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `log`'s `merges cX` part and the missing `authors` part of an empty merge (D25, D31) are only reachable from 4a on;
   4a's tests must cover them.
 - `2_usage`'s `fork a b` (under "the command arrives in a later step") now prints `a does not exist`.
+- `2_usage`'s `merge a into b` now prints `a does not exist`; `3c_errors`'s `merge a.txt into c.txt` prints
+  `already up to date`.
+- Merge finds "already up to date" and both chain ends from the LCA's ahead lists: a commit is an ancestor of the other
+  head exactly when it is not on that side's ahead list, so no second traversal. `isAncestor` is still unused.
+- Stubs left on purpose in 4a: `Merger::conflict` throws `not available yet` (4b), `Console::readAnswer` returns false
+  (4b), and `kept` is always 0 until then. The 5,000-line check is already in `Merger::run`; 4b tests it.
+- `Merger::run` calls `warnBlocked` once per applied op; a line inserted and then edited by one merge would be warned
+  twice. 6a must warn once per line still present (D23, final line numbers).
+- Python on Windows writes CRLF and reads cp1252 in text mode: open files with `newline='', encoding='utf-8'`.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
@@ -218,7 +228,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
 | 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
-| 4a merge replay | pending | | |
+| 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
 | 4b merge conflicts | pending | | |
 | 5a B+ tree | pending | | can run in parallel after G1-2 |
 | 5b index + search | pending | | |
@@ -256,6 +266,9 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | – | `rm`'s staged-changes refusal (PRD 5.2.5, D10) built in 3b | staging exists from 3b on; step 2 had nothing to check |
 | 2026-11-29 | D71 | `view c007` prints as `c7` in the header and the error | D63 lets the number have leading zeros; one spelling per commit |
 | 2026-11-29 | – | `forkDocument` is its own function, not `createDocument` + copy | `createDocument` makes a root commit, which would use a CommitID (D56) |
+| 2026-11-29 | D72 | merge messages use plain names, incoming first; no fast-forward | PRD names only same-folder documents; Example D makes c6 although c3 is behind |
+| 2026-11-29 | – | `createMerge` calls `createCommit`, then adds parent2, ORs its filter and fixes the depth | OR is order-free, so the filter is the same and the token code is not repeated |
+| 2026-11-29 | – | `HistoryCommands::merge(cmd, AnswerSource&)`; Console passes itself | Architecture: `Console : public AnswerSource`; the fuzzer gives its own in 6c |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

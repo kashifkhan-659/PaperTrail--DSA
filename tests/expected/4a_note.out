@@ -1,0 +1,56 @@
+root $ new n.txt
+created n.txt (F1)
+root $ open n.txt
+root > n.txt $ as alice add "A."
+staged InsertLine(L1)
+root > n.txt $ as alice add "B."
+staged InsertLine(L2)
+root > n.txt $ as alice add "C."
+staged InsertLine(L3)
+root > n.txt $ save
+saved c2 (3 ops)
+root > n.txt $ fork n.txt m.txt
+created m.txt (F2) as a fork of n.txt at c2
+root > n.txt $ open m.txt
+root > m.txt $ as bob insert 1 "Title."
+staged InsertLine(L4)
+root > m.txt $ as bob insert 3 "After A."
+staged InsertLine(L5)
+root > m.txt $ as bob add "Tail."
+staged InsertLine(L6)
+root > m.txt $ as bob delete 4
+staged DeleteLine(L2)
+root > m.txt $ as bob delete 2
+staged DeleteLine(L1)
+root > m.txt $ save
+saved c3 (5 ops)
+root > m.txt $ open n.txt
+root > n.txt $ as alice insert 1 "Head."
+staged InsertLine(L7)
+root > n.txt $ as alice delete 2
+staged DeleteLine(L1)
+root > n.txt $ save
+saved c4 (2 ops)
+root > n.txt $ merge m.txt into n.txt
+note: L5 appended at the end because its anchor L1 no longer exists
+merged m.txt into n.txt as c5: 4 applied, 1 skipped, 0 kept, 1 noted
+root > n.txt $ show
+1 [bob] Title.
+2 [alice] Head.
+3 [alice] C.
+4 [bob] Tail.
+5 [bob] After A.
+n.txt | head c5 | 5 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > n.txt $ log
+c5  t=19  depth 3  ops 4  merges c3  authors bob
+c4  t=18  depth 2  ops 2  authors alice
+c2  t=6   depth 1  ops 3  authors alice
+c1  t=1   depth 0  root
+root > n.txt $ view c5
+view c5 (read-only, 5 lines)
+1 [bob] Title.
+2 [alice] Head.
+3 [alice] C.
+4 [bob] Tail.
+5 [bob] After A.
+allocations: N made, N freed, 0 live
