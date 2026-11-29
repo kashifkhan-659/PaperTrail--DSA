@@ -7,39 +7,38 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 2 (console, explorer, recycle bin) done; gate G1-2 (steps 1 + 2) passed and `step-2` is merged
-  into `main`.
-- **Next step:** **Step 3a — Order-statistic AVL tree and operations** (Plan.md §4). Step 5a (B+ tree) may now start in
+- **Phase / step:** Step 3a (order-statistic AVL tree and operations) done; gate G3a is run next on branch `step-3a`.
+- **Next step:** **Step 3b — Editing, staging, save and discard** (Plan.md §4). Step 5a (B+ tree) may still start in
   parallel on `step-5a`.
-- **Last step commits:** `Step 2: console, explorer and recycle bin`, then `Fix: related needs an open document`.
+- **Last step commits:** `Step 3a: order-statistic AVL tree and operations`.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private); `main` and `step-2` are pushed.
-- **Tests:** `unit tests: 169 passed, 0 failed`, `0 live`; `scripts: 14 passed, 0 failed`: 11 scripts (`2_navigation`,
-  `2_breadcrumb`, `2_props`, `2_stars`, `2_ls`, `2_bin`, `2_restore`, `2_limits`, `2_usage`, `2_ticks`, `2_run`), one
-  keyboard test (`tests/keyboard/2_keyboard.txt`) and two command-line checks, each ending `0 live`. The strict build
-  has zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2` is merged and can be deleted.
+- **Tests:** `unit tests: 264 passed, 0 failed`, `0 live`; `scripts: 14 passed, 0 failed` (the 11 step-2 scripts, the
+  keyboard test and two command-line checks, each ending `0 live`). The strict build has zero warnings; the banned-code
+  check prints nothing.
+- **Branches:** `main` (gated work), `step-3a` (this step). `step-2` is merged and can be deleted.
 
 ## 2. Last session summary
-- New in `src/`: `CommandLine` (parser + shared usage checks), `Explorer` (N-ary tree, path table, cwd, bin,
-  breadcrumb), `Document` (stub: 0 lines, 0 bytes), `Engine` (counters, tick, documents map, lifecycle without commits),
-  `FileCommands` (all 13 explorer commands), `Console` (dispatch, scripts, nested `run`, `exit`, prompt, ticks) and
-  the real `main.cpp`.
-- Commands from later steps are recognised: usage check, `no document is open` where it applies, then
-  `error: not available yet` (stubs in `Console::checkLaterCommand`, removed step by step, all gone in 6c).
-- Unit tests for the parser (escaped quotes, backslashes, trailing text, unclosed quote, skipped lines, `\r`).
-- Gate G1-2 run in full (clean strict build, suite, piped interactive session, long breadcrumbs, bin flow, formatting).
-  An independent review found one mismatch, fixed: `related` must say `no document is open` first. Its untested cases
-  became `2_restore`, extra `2_usage` lines, the keyboard test and the command-line checks in `run_tests.sh`.
-- Decisions: D64 (unstar on a folder, star messages use the name), D65 (line starting with a quote), D66 (script
-  levels), D67 (restore output for folders), D68 (newline at end of keyboard input), D69 (long `_restored` names);
-  `CommandLine` became its own module so the command classes can use it. Gotchas in Memory.md §10.
+- New in `src/`: `Operation` (`OpType`, `Op`, `makeInsert/makeDelete/makeEdit`, `inverseOf`, `opTypeName`,
+  `describeOp`) and `LineTree` (`LineNode`, the order-statistic AVL `LineTree`, and `DocText` = tree + LineID map).
+  No console commands yet.
+- `LineTree::erase` relinks nodes (the in-order successor node itself takes the removed node's place) and frees the
+  removed node; `rebalanceUp` walks to the root so every ancestor's size and height are fixed even without a rotation.
+- `HashMap` gained `swapWith` (O(1)) so `DocText::swapWith` can swap the map with the tree (merge in 4a uses it).
+- 95 new unit tests: the PRD §5.3.1 rotations (A B C, right-left double rotation, delete 5 with a right rotation, the
+  same delete one level down so the parent's size drops), two-children erases that keep every other node pointer,
+  insert at the top, a 3,000-operation randomized run against a plain array with a full check after every operation,
+  every PRD §5.3.3 table row with its inverse, a six-op discard round trip, `copyFrom` (same shape, own nodes) and swap.
+- Two deliberate bugs were tried and caught: stopping the walk after a rotation (5 tests fail), and copying the
+  successor's data instead of relinking (the map points at a freed node and the tests crash).
+- Gotchas added to Memory.md §10 (erase frees the node, missing anchors, DeleteLine's anchor is prevLineID).
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read the Step 2 code (`src/CommandLine`, `Explorer`, `Engine`, `FileCommands`, `Console`)
-   and Memory.md §10 before building on it.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3a prompt from Plan.md §4.
-3. 3b replaces the `Document` stub; keep `ls`/`props` reading `lineCount()` and `sizeBytes()`, and remove the edit
-   words from `Console::checkLaterCommand` as they become real.
+1. `git pull` on `main`. Read `src/Operation` and `src/LineTree` and Memory.md §10 before building on them.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3b prompt from Plan.md §4.
+3. 3b replaces the `Document` stub with `DocText text`, `RingQueue<Op> staged` and `Commit* head`; keep `ls`/`props`
+   reading `lineCount()` and `sizeBytes()`, and remove the edit words from `Console::checkLaterCommand` as they become
+   real. Build ops the way the unit-test helpers `insertOpAt`/`editOpAt`/`deleteOpAt` do (line number → LineID with
+   `nodeAt`, prevLineID with `LineTree::previous`).
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -70,7 +69,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 169 passed, 0 failed`, `allocations: … 0 live` and `scripts: 14 passed, 0 failed` (as of step 2).
+`unit tests: 264 passed, 0 failed`, `allocations: … 0 live` and `scripts: 14 passed, 0 failed` (as of step 3a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

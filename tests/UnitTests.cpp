@@ -10,6 +10,8 @@
 #include "../src/Sort.h"
 #include "../src/TextUtils.h"
 #include "../src/CommandLine.h"
+#include "../src/Operation.h"
+#include "../src/LineTree.h"
 
 struct Tagged {
     int key = 0;
@@ -97,6 +99,104 @@ static int compareName(const std::string& a, const std::string& b) {
 
 static int compareTagged(const Tagged& a, const Tagged& b) {
     return a.key - b.key;
+}
+
+//Returns the real height; problem gets the first thing that is wrong
+static int verifySubtree(const LineNode* node, const LineNode* parent, std::string& problem) {
+    if (node == nullptr)
+        return 0;
+    std::string where = "L" + std::to_string(node->lineId);
+    if (node->parent != parent && problem.empty())
+        problem = where + ": wrong parent";
+    int leftHeight = verifySubtree(node->left, node, problem);
+    int rightHeight = verifySubtree(node->right, node, problem);
+    int height = (leftHeight > rightHeight ? leftHeight : rightHeight) + 1;
+    int leftSize = node->left == nullptr ? 0 : node->left->size;
+    int rightSize = node->right == nullptr ? 0 : node->right->size;
+    if (problem.empty())
+    {
+        if (node->height != height)
+            problem = where + ": stored height " + std::to_string(node->height) + ", real " + std::to_string(height);
+        else if (node->size != leftSize + rightSize + 1)
+            problem = where + ": wrong size " + std::to_string(node->size);
+        else if (leftHeight - rightHeight > 1 || rightHeight - leftHeight > 1)
+            problem = where + ": balance factor " + std::to_string(leftHeight - rightHeight);
+    }
+    return height;
+}
+
+static std::string treeProblem(const LineTree& tree) {
+    std::string problem;
+    verifySubtree(tree.rootNode(), nullptr, problem);
+    return problem;
+}
+
+//Line IDs in line order, through next()
+static std::string lineOrder(const DocText& text) {
+    std::string joined;
+    for (LineNode* node = text.first(); node != nullptr; node = LineTree::next(node))
+    {
+        if (!joined.empty())
+            joined += " ";
+        joined += "L" + std::to_string(node->lineId);
+    }
+    return joined;
+}
+
+//Text with authors, e.g. "A.[alice] B.[alice]"
+static std::string fullText(const DocText& text) {
+    std::string joined;
+    for (LineNode* node = text.first(); node != nullptr; node = LineTree::next(node))
+    {
+        if (!joined.empty())
+            joined += " ";
+        joined += "L" + std::to_string(node->lineId) + ":" + node->text + "[" + node->author + "]";
+    }
+    return joined;
+}
+
+//Tree shape as text: id(size,height){left,right}
+static std::string shapeOf(const LineNode* node) {
+    if (node == nullptr)
+        return "_";
+    std::string shape = "L" + std::to_string(node->lineId) + "(" + std::to_string(node->size) + "," +
+                        std::to_string(node->height) + ")";
+    if (node->left == nullptr && node->right == nullptr)
+        return shape;
+    return shape + "{" + shapeOf(node->left) + "," + shapeOf(node->right) + "}";
+}
+
+static std::string opFields(const Op& op) {
+    return opTypeName(op.type) + "(L" + std::to_string(op.lineId) + ", L" + std::to_string(op.anchorId) + ", \"" +
+           op.oldText + "\", \"" + op.newText + "\", " + op.oldAuthor + ", " + op.author + ")";
+}
+
+//A. B. C. by alice as L1 L2 L3
+static void fillAbc(DocText& text) {
+    text.insertLine(1, 0, "A.", "alice");
+    text.insertLine(2, 1, "B.", "alice");
+    text.insertLine(3, 2, "C.", "alice");
+}
+
+//The ops the console builds for add, insert n, edit n and delete n
+static Op insertOpAt(const DocText& text, int lineNumber, unsigned long long newId, const std::string& line,
+                     const std::string& author) {
+    unsigned long long anchor = 0;
+    if (lineNumber > 1)
+        anchor = text.nodeAt(lineNumber - 1)->lineId;
+    return makeInsert(newId, anchor, line, author);
+}
+
+static Op editOpAt(const DocText& text, int lineNumber, const std::string& line, const std::string& author) {
+    LineNode* node = text.nodeAt(lineNumber);
+    return makeEdit(node->lineId, node->text, line, node->author, author);
+}
+
+static Op deleteOpAt(const DocText& text, int lineNumber, const std::string& author) {
+    LineNode* node = text.nodeAt(lineNumber);
+    LineNode* above = LineTree::previous(node);
+    unsigned long long prevId = above == nullptr ? 0 : above->lineId;
+    return makeDelete(node->lineId, prevId, node->text, node->author, author);
 }
 
 static void testDynamicArray() {
@@ -500,6 +600,358 @@ static void testCommandLine() {
     checkText(stripCarriageReturn("pwd"), "pwd", "strip: nothing to strip");
 }
 
+static void testLineTreeRotations() {
+    //PRD 5.3.1: adding A, B, C rotates left at A
+    LineTree abc;
+    LineNode* a = abc.insertAfter(nullptr, 1, "A", "alice");
+    LineNode* b = abc.insertAfter(a, 2, "B", "alice");
+    checkText(shapeOf(abc.rootNode()), "L1(2,2){_,L2(1,1)}", "avl: A then B, A has right child B");
+    LineNode* c = abc.insertAfter(b, 3, "C", "alice");
+    checkText(shapeOf(abc.rootNode()), "L2(3,2){L1(1,1),L3(1,1)}", "avl: C rotates left at A");
+    check(abc.rootNode() == b && a->parent == b && c->parent == b && b->parent == nullptr,
+          "avl: parents after the left rotation");
+    check(abc.select(3) == c, "avl: select(3) is C");
+    check(abc.select(1) == a && abc.select(2) == b, "avl: select(1) and select(2)");
+    check(abc.select(0) == nullptr && abc.select(4) == nullptr, "avl: select out of range");
+    checkEqual(abc.rank(c), 3, "avl: rank(C)");
+    checkEqual(abc.rank(a), 1, "avl: rank(A)");
+    check(abc.first() == a && abc.last() == c, "avl: first and last");
+    check(LineTree::next(c) == nullptr && LineTree::previous(a) == nullptr, "avl: no line after C or before A");
+
+    //A with right child C; insert B after A goes under C and needs a right-left double rotation
+    LineTree doubled;
+    LineNode* da = doubled.insertAfter(nullptr, 1, "A", "alice");
+    LineNode* dc = doubled.insertAfter(da, 3, "C", "alice");
+    checkText(shapeOf(doubled.rootNode()), "L1(2,2){_,L3(1,1)}", "avl: A (size 2) with right child C");
+    LineNode* db = doubled.insertAfter(da, 2, "B", "bob");
+    checkText(shapeOf(doubled.rootNode()), "L2(3,2){L1(1,1),L3(1,1)}", "avl: right-left double rotation");
+    check(da->parent == db && dc->parent == db && db->parent == nullptr, "avl: parents after the double rotation");
+    check(doubled.select(2) == db, "avl: B is line 2");
+
+    //D(5){B(3){A,C}, E}, built by inserting D, B on top, E after D, A on top, C after B
+    LineTree five;
+    LineNode* nd = five.insertAfter(nullptr, 4, "D", "alice");
+    LineNode* nb = five.insertAfter(nullptr, 2, "B", "alice");
+    LineNode* ne = five.insertAfter(nd, 5, "E", "alice");
+    LineNode* na = five.insertAfter(nullptr, 1, "A", "alice");
+    LineNode* nc = five.insertAfter(nb, 3, "C", "alice");
+    checkText(shapeOf(five.rootNode()), "L4(5,3){L2(3,2){L1(1,1),L3(1,1)},L5(1,1)}", "avl: D(5){B(3){A,C}, E}");
+    checkEqual(five.rank(ne), 5, "avl: E is line 5");
+    five.erase(ne);
+    checkText(shapeOf(five.rootNode()), "L2(4,3){L1(1,1),L4(2,2){L3(1,1),_}}",
+              "avl: delete 5 gives one right rotation at D");
+    check(five.rootNode() == nb && na->parent == nb && nd->parent == nb && nc->parent == nd,
+          "avl: parents after the delete rotation");
+    checkText(treeProblem(five), "", "avl: tree valid after delete 5");
+
+    //The same delete one level down: the parent above still loses one from its size
+    LineTree deeper;
+    LineNode* top = deeper.insertAfter(nullptr, 10, "T", "alice");
+    LineNode* d2 = deeper.insertAfter(top, 4, "D", "alice");
+    LineNode* x1 = deeper.insertAfter(nullptr, 20, "X", "alice");
+    LineNode* x2 = deeper.insertAfter(x1, 21, "Y", "alice");
+    LineNode* x3 = deeper.insertAfter(x2, 22, "Z", "alice");
+    LineNode* b2 = deeper.insertAfter(top, 2, "B", "alice");
+    LineNode* e2 = deeper.insertAfter(d2, 5, "E", "alice");
+    LineNode* a2 = deeper.insertAfter(top, 1, "A", "alice");
+    deeper.insertAfter(b2, 3, "C", "alice");
+    deeper.insertAfter(x3, 23, "W", "alice");
+    checkText(shapeOf(deeper.rootNode()),
+              "L10(10,4){L21(4,3){L20(1,1),L22(2,2){_,L23(1,1)}},L4(5,3){L2(3,2){L1(1,1),L3(1,1)},L5(1,1)}}",
+              "avl: D(5){B(3){A,C}, E} as the right subtree of T");
+    checkText(treeProblem(deeper), "", "avl: bigger tree valid");
+    deeper.erase(e2);
+    checkText(shapeOf(deeper.rootNode()),
+              "L10(9,4){L21(4,3){L20(1,1),L22(2,2){_,L23(1,1)}},L2(4,3){L1(1,1),L4(2,2){L3(1,1),_}}}",
+              "avl: rotation below T keeps height 3 and T's size drops to 9");
+    check(deeper.rootNode()->right == b2 && b2->parent == top && a2->parent == b2, "avl: B relinked under T");
+}
+
+static void testLineTreeErase() {
+    DocText text;
+    LineNode* nodes[8];
+    nodes[0] = nullptr;
+    for (unsigned long long id = 1; id <= 7; id++)
+        nodes[id] = text.insertLine(id, id - 1, "line " + std::to_string(id), "alice");
+    const LineTree& tree = text.lineTree();
+    checkText(shapeOf(tree.rootNode()), "L4(7,3){L2(3,2){L1(1,1),L3(1,1)},L6(3,2){L5(1,1),L7(1,1)}}",
+              "erase: seven added lines form a perfect tree");
+
+    //Two children, successor deeper down: L5 itself moves to the root
+    text.eraseLine(4);
+    checkText(shapeOf(tree.rootNode()), "L5(6,3){L2(3,2){L1(1,1),L3(1,1)},L6(2,2){_,L7(1,1)}}",
+              "erase: root with two children, successor L5 relinked");
+    check(tree.rootNode() == nodes[5], "erase: the successor node object is now the root");
+    bool samePointers = true;
+    for (unsigned long long id = 1; id <= 7; id++)
+    {
+        if (id == 4)
+            continue;
+        if (text.find(id) != nodes[id] || nodes[id]->lineId != id || nodes[id]->text != "line " + std::to_string(id))
+            samePointers = false;
+    }
+    check(samePointers, "erase: every other line keeps its node, ID and text");
+    check(text.find(4) == nullptr, "erase: L4 gone from the map");
+    checkText(lineOrder(text), "L1 L2 L3 L5 L6 L7", "erase: order after removing L4");
+    checkText(treeProblem(tree), "", "erase: tree valid after removing L4");
+
+    //Two children, successor is the right child itself
+    text.eraseLine(2);
+    checkText(shapeOf(tree.rootNode()), "L5(5,3){L3(2,2){L1(1,1),_},L6(2,2){_,L7(1,1)}}",
+              "erase: successor L3 is the right child");
+    check(text.find(3) == nodes[3] && nodes[1]->parent == nodes[3], "erase: L3 takes L2's place with L1 below");
+
+    text.eraseLine(5);
+    checkText(shapeOf(tree.rootNode()), "L6(4,3){L3(2,2){L1(1,1),_},L7(1,1)}", "erase: root again, L6 moves up");
+    //Leaf removal that unbalances the root
+    text.eraseLine(7);
+    checkText(shapeOf(tree.rootNode()), "L3(3,2){L1(1,1),L6(1,1)}", "erase: leaf L7, right rotation at the root");
+    checkText(treeProblem(tree), "", "erase: tree valid after the rotation");
+    checkEqual(text.lineMap().size(), 3, "erase: map holds three lines");
+
+    text.eraseLine(3);
+    text.eraseLine(1);
+    text.eraseLine(6);
+    check(tree.rootNode() == nullptr && text.lineCount() == 0 && text.first() == nullptr, "erase: down to empty");
+    text.eraseLine(6);
+    checkEqual(text.lineCount(), 0, "erase: missing line does nothing");
+
+    //Insert at the top: anchor 0
+    DocText abc;
+    fillAbc(abc);
+    abc.insertLine(4, 0, "Z.", "bob");
+    checkText(lineOrder(abc), "L4 L1 L2 L3", "top: anchor 0 inserts before line 1");
+    check(abc.nodeAt(1) == abc.find(4), "top: line 1 is L4");
+    checkEqual(abc.lineNumberOf(3), 4, "top: L3 is line 4");
+    checkEqual(abc.lineNumberOf(9), 0, "top: missing line has number 0");
+    check(abc.nodeAt(5) == nullptr && abc.nodeAt(0) == nullptr, "top: nodeAt out of range");
+    DocText empty;
+    empty.insertLine(7, 0, "only", "carol");
+    checkText(fullText(empty), "L7:only[carol]", "top: first line of an empty text");
+    check(empty.lineTree().rootNode()->parent == nullptr, "top: root has no parent");
+}
+
+static void testLineTreeRandom() {
+    DocText text;
+    DynamicArray<unsigned long long> expected;
+    DynamicArray<LineNode*> nodes;
+    Lcg random(2026);
+    unsigned long long nextId = 1;
+    std::string problem;
+    int largest = 0;
+    int inserts = 0;
+    int erases = 0;
+    for (int step = 0; step < 3000 && problem.empty(); step++)
+    {
+        //First half grows the text, second half shrinks it
+        unsigned long long insertChance = step < 1500 ? 7 : 3;
+        if (expected.size() == 0 || random.below(10) < insertChance)
+        {
+            int position = (int)random.below(expected.size() + 1);
+            unsigned long long anchor = position == 0 ? 0 : expected.get(position - 1);
+            LineNode* node = text.insertLine(nextId, anchor, "line " + std::to_string(nextId), "alice");
+            expected.insertAt(position, nextId);
+            nodes.insertAt(position, node);
+            nextId++;
+            inserts++;
+        }
+        else
+        {
+            int position = (int)random.below(expected.size());
+            text.eraseLine(expected.get(position));
+            expected.removeAt(position);
+            nodes.removeAt(position);
+            erases++;
+        }
+        if (expected.size() > largest)
+            largest = expected.size();
+
+        //Full check after every operation
+        std::string where = "step " + std::to_string(step) + ": ";
+        std::string shape = treeProblem(text.lineTree());
+        if (!shape.empty())
+            problem = where + shape;
+        else if (text.lineCount() != expected.size() || text.lineMap().size() != expected.size())
+            problem = where + "line count or map size wrong";
+        int index = 0;
+        for (LineNode* node = text.first(); node != nullptr && problem.empty(); node = LineTree::next(node))
+        {
+            if (index >= expected.size() || node->lineId != expected.get(index) || node != nodes.get(index))
+                problem = where + "in-order sequence differs at line " + std::to_string(index + 1);
+            else if (text.find(node->lineId) != node || text.lineTree().rank(node) != index + 1)
+                problem = where + "map or rank wrong at line " + std::to_string(index + 1);
+            else if (text.nodeAt(index + 1) != node)
+                problem = where + "select wrong at line " + std::to_string(index + 1);
+            index++;
+        }
+        if (problem.empty() && index != expected.size())
+            problem = where + "walk ended early";
+        index = expected.size() - 1;
+        for (LineNode* node = text.lineTree().last(); node != nullptr && problem.empty(); node = LineTree::previous(node))
+        {
+            if (index < 0 || node != nodes.get(index))
+                problem = where + "backward walk differs";
+            index--;
+        }
+    }
+    checkText(problem, "", "random: 3000 inserts and erases match the plain array");
+    checkEqual(inserts + erases, 3000, "random: 3000 operations ran");
+    check(largest >= 300, "random: text grew past 300 lines (" + std::to_string(largest) + ")");
+    check(erases >= 1000, "random: at least 1000 erases (" + std::to_string(erases) + ")");
+}
+
+static void testOperations() {
+    //PRD 5.3.3 table, each row from a fresh A. B. C. with next free L4
+    DocText added;
+    fillAbc(added);
+    Op add = insertOpAt(added, 4, 4, "D.", "bob");
+    checkText(opFields(add), "InsertLine(L4, L3, \"\", \"D.\", , bob)", "op: as bob add \"D.\"");
+    added.applyOp(add);
+    checkText(fullText(added), "L1:A.[alice] L2:B.[alice] L3:C.[alice] L4:D.[bob]", "op: add applied");
+    checkText(opFields(inverseOf(add)), "DeleteLine(L4, L3, \"D.\", \"\", bob, bob)", "op: inverse of the add");
+    added.applyInverse(add);
+    checkText(fullText(added), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: add undone");
+
+    DocText topped;
+    fillAbc(topped);
+    Op top = insertOpAt(topped, 1, 4, "Z.", "bob");
+    checkText(opFields(top), "InsertLine(L4, L0, \"\", \"Z.\", , bob)", "op: as bob insert 1 \"Z.\"");
+    topped.applyOp(top);
+    checkText(fullText(topped), "L4:Z.[bob] L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: insert 1 applied");
+    topped.applyInverse(top);
+    checkText(fullText(topped), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: insert 1 undone");
+
+    DocText middle;
+    fillAbc(middle);
+    Op insert3 = insertOpAt(middle, 3, 4, "Y.", "bob");
+    checkText(opFields(insert3), "InsertLine(L4, L2, \"\", \"Y.\", , bob)", "op: as bob insert 3 \"Y.\"");
+    middle.applyOp(insert3);
+    checkText(fullText(middle), "L1:A.[alice] L2:B.[alice] L4:Y.[bob] L3:C.[alice]", "op: insert 3 applied");
+    middle.applyInverse(insert3);
+    checkText(fullText(middle), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: insert 3 undone");
+
+    DocText edited;
+    fillAbc(edited);
+    Op edit = editOpAt(edited, 2, "B2.", "bob");
+    checkText(opFields(edit), "EditLine(L2, L0, \"B.\", \"B2.\", alice, bob)", "op: as bob edit 2 \"B2.\"");
+    edited.applyOp(edit);
+    checkText(fullText(edited), "L1:A.[alice] L2:B2.[bob] L3:C.[alice]", "op: edit applied, author bob");
+    checkText(opFields(inverseOf(edit)), "EditLine(L2, L0, \"B2.\", \"B.\", bob, alice)", "op: inverse of the edit");
+    edited.applyInverse(edit);
+    checkText(fullText(edited), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: edit undone, author alice again");
+
+    DocText deleted;
+    fillAbc(deleted);
+    LineNode* lineC = deleted.find(3);
+    Op remove = deleteOpAt(deleted, 2, "bob");
+    checkText(opFields(remove), "DeleteLine(L2, L1, \"B.\", \"\", alice, bob)", "op: as bob delete 2");
+    deleted.applyOp(remove);
+    checkText(fullText(deleted), "L1:A.[alice] L3:C.[alice]", "op: delete applied");
+    checkText(opFields(inverseOf(remove)), "InsertLine(L2, L1, \"\", \"B.\", , alice)", "op: inverse of the delete");
+    deleted.applyInverse(remove);
+    checkText(fullText(deleted), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: delete undone, same LineID back");
+    check(deleted.find(3) == lineC, "op: other lines keep their nodes");
+
+    DocText first;
+    fillAbc(first);
+    Op removeFirst = deleteOpAt(first, 1, "bob");
+    checkText(opFields(removeFirst), "DeleteLine(L1, L0, \"A.\", \"\", alice, bob)", "op: delete 1 has prev 0");
+    first.applyOp(removeFirst);
+    first.applyInverse(removeFirst);
+    checkText(fullText(first), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: delete 1 undone back on top");
+
+    checkText(describeOp(add), "InsertLine(L4)", "op: describe insert");
+    checkText(describeOp(edit), "EditLine(L2)", "op: describe edit");
+    checkText(describeOp(remove), "DeleteLine(L2)", "op: describe delete");
+
+    //Discard: inverses applied newest first bring back the exact text
+    DocText staged;
+    fillAbc(staged);
+    Op ops[6];
+    ops[0] = insertOpAt(staged, 4, 4, "D.", "bob");
+    staged.applyOp(ops[0]);
+    ops[1] = editOpAt(staged, 1, "A2.", "carol");
+    staged.applyOp(ops[1]);
+    ops[2] = deleteOpAt(staged, 2, "bob");
+    staged.applyOp(ops[2]);
+    ops[3] = insertOpAt(staged, 1, 5, "Z.", "dave");
+    staged.applyOp(ops[3]);
+    ops[4] = deleteOpAt(staged, 4, "bob");
+    staged.applyOp(ops[4]);
+    ops[5] = editOpAt(staged, 1, "Z2.", "bob");
+    staged.applyOp(ops[5]);
+    checkText(fullText(staged), "L5:Z2.[bob] L1:A2.[carol] L3:C.[alice]", "op: six staged ops applied");
+    for (int i = 5; i >= 0; i--)
+        staged.applyInverse(ops[i]);
+    checkText(fullText(staged), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "op: inverses newest first restore the text");
+    checkText(treeProblem(staged.lineTree()), "", "op: tree valid after the round trip");
+}
+
+static void testDocTextCopy() {
+    //PRD 5.3.2: a fork keeps the LineIDs
+    DocText notes;
+    fillAbc(notes);
+    DocText zed;
+    zed.copyFrom(notes);
+    zed.insertLine(5, 0, "Z.", "bob");
+    checkText(fullText(zed), "L5:Z.[bob] L1:A.[alice] L2:B.[alice] L3:C.[alice]", "copy: zed after insert 1");
+    checkEqual(zed.lineNumberOf(2), 3, "copy: L2 is line 3 in zed");
+    checkEqual(notes.lineNumberOf(2), 2, "copy: L2 is still line 2 in notes");
+    checkText(fullText(notes), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "copy: notes unchanged");
+
+    DocText original;
+    Lcg random(7);
+    DynamicArray<unsigned long long> ids;
+    for (unsigned long long id = 1; id <= 60; id++)
+    {
+        int position = (int)random.below(ids.size() + 1);
+        unsigned long long anchor = position == 0 ? 0 : ids.get(position - 1);
+        original.insertLine(id, anchor, "text " + std::to_string(id), id % 2 == 0 ? "bob" : "alice");
+        ids.insertAt(position, id);
+    }
+    DocText copy;
+    copy.insertLine(99, 0, "old", "x");
+    copy.copyFrom(original);
+    checkText(shapeOf(copy.lineTree().rootNode()), shapeOf(original.lineTree().rootNode()), "copy: same shape");
+    checkText(fullText(copy), fullText(original), "copy: same IDs, text and authors in order");
+    checkText(treeProblem(copy.lineTree()), "", "copy: parents, sizes and heights valid");
+    checkEqual(copy.lineMap().size(), 60, "copy: map rebuilt with 60 lines");
+    check(copy.find(99) == nullptr, "copy: old contents gone");
+    bool ownNodes = true;
+    for (int i = 0; i < ids.size(); i++)
+    {
+        LineNode* mine = copy.find(ids.get(i));
+        if (mine == nullptr || mine == original.find(ids.get(i)) || copy.lineNumberOf(ids.get(i)) != i + 1)
+            ownNodes = false;
+    }
+    check(ownNodes, "copy: map points at the copy's own nodes");
+    copy.eraseLine(ids.get(0));
+    copy.editLine(ids.get(1), "changed", "zoe");
+    checkEqual(original.lineCount(), 60, "copy: erasing in the copy leaves the original");
+    checkText(original.find(ids.get(1))->text, "text " + std::to_string(ids.get(1)), "copy: edits stay in the copy");
+
+    //Swap moves the tree and the map together
+    DocText other;
+    other.insertLine(9, 0, "X.", "zoe");
+    other.swapWith(notes);
+    checkText(fullText(other), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "swap: other has the three lines");
+    checkText(fullText(notes), "L9:X.[zoe]", "swap: notes has the one line");
+    check(notes.find(1) == nullptr && notes.find(9) != nullptr, "swap: notes map swapped too");
+    checkEqual(other.lineNumberOf(3), 3, "swap: other finds L3 as line 3");
+    other.clear();
+    check(other.lineCount() == 0 && other.find(1) == nullptr, "swap: clear empties tree and map");
+
+    HashMap<unsigned long long, int> small;
+    HashMap<unsigned long long, int> large;
+    small.put(1, 10);
+    for (unsigned long long key = 1; key <= 20; key++)
+        large.put(key, (int)key);
+    small.swapWith(large);
+    check(small.size() == 20 && large.size() == 1 && small.bucketCount() == 32 && large.bucketCount() == 8,
+          "map swap: sizes and buckets exchanged");
+    check(*small.find(20) == 20 && *large.find(1) == 10 && large.find(20) == nullptr, "map swap: entries follow");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -510,6 +962,11 @@ int main() {
     testSort();
     testTextUtils();
     testCommandLine();
+    testLineTreeRotations();
+    testLineTreeErase();
+    testLineTreeRandom();
+    testOperations();
+    testDocTextCopy();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

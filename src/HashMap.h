@@ -98,6 +98,19 @@ public:
         count = 0;
     }
 
+    //Swaps the whole contents in O(1), only the pointers and counts move
+    void swapWith(HashMap& other) {
+        Entry** myBuckets = buckets;
+        int myTotal = bucketTotal;
+        int myCount = count;
+        buckets = other.buckets;
+        bucketTotal = other.bucketTotal;
+        count = other.count;
+        other.buckets = myBuckets;
+        other.bucketTotal = myTotal;
+        other.count = myCount;
+    }
+
     //Bucket order: never print in this order, sort first or walk by ID
     void collectKeys(DynamicArray<K>& out) const {
         for (int i = 0; i < bucketTotal; i++)
