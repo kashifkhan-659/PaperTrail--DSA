@@ -10024,4 +10024,6 @@ lines: 5000
 size: 10000 bytes
 last modified: t=1
 starred: no
+root > big.txt $ as a embed bad@name
+error: limit of 5000 lines per document reached
 allocations: N made, N freed, 0 live

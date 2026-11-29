@@ -33,7 +33,7 @@ as alice add "C:\temp"
 as alice add "She said \"hi\"."
 props e.txt
 show
-# Embeds come in step 5c
+# An embed of a document that does not exist is staged (D75)
 as alice embed other.txt
 # An empty document
 new blank.txt

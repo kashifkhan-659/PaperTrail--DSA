@@ -450,6 +450,12 @@ struct Vertex {
   for u; on success `cyclePath` = v … u (printed as `v -> … -> u -> v`).
 - `bfs(start, maxDepth, order, distance)` with `RingQueue`, neighbours in `out` order, start excluded.
 - Free functions: `scanLinks(text, targets)`, `scanEmbeds(text, targets)` — PRD §5.8 parsing; repeats kept.
+  `isLinkTarget(text)` (valid name or absolute path) is shared with `as … embed` (D57).
+- `vertex(id)` gives read access for the query commands and the `show` status line; `highestId` (largest id ever
+  added) bounds the FileID-order scans, since the graph does not know `nextFileId`.
+- Engine helpers (5c): `linkPath(doc, target)` (absolute path from the document's folder), `liveDocumentAt(path)`,
+  `addTextReferences(doc)` (fork, restore), `resolveReferencesTo(doc)` (new, fork, restore), `embedCycle(doc, target,
+  text)` (the embed command and `findEmbedCycle`).
 
 ### 4.20 Blocklist (layer 2)
 
@@ -491,7 +497,7 @@ Shared operations (grouped by the step that adds them):
 | lifecycle (2→3b→3c→5) | `createDocument(folder, name)` (FileID, node, root commit, lastModified, graph vertex + `resolvePending`), `forkDocument(src, name)` (deep copy text, same head, postings, graph scan + resolve), `moveToBin(node)` (close if open, detach graphs), `restoreFromBin(n)` (reattach, graph rescan + resolve), `emptyBin()` (purge postings in one scan, release heads, free documents and nodes) |
 | editing (3b) | `takeLineId()`, `warnBlocked(doc, node)` (no-op until 6a), `blockedLineCount(doc)` (0 until 6a) |
 | saving (3b) | `setHead(doc, commit)`, `replaySavedText(head, DocText& out)` (first-parent chain on a Stack, replay oldest-first), `updateDerived(doc, ops)` → `indexOp` (5b) + `graphOp` (5c) per op |
-| embeds (5c) | `findEmbedCycle(doc, ops, cycleText)` — dry run: add every new embed edge tentatively one at a time with `wouldCreateCycle`, then remove all tentative edges; true + cycle text on failure |
+| embeds (5c) | `findEmbedCycle(doc, ops, cycleText)` — dry run: replay the ops on each target's edge and pending counts (D78), add every edge that would be new tentatively one at a time with `wouldCreateCycle`, then remove all tentative edges; true + cycle text on failure |
 
 ### 4.22 Command classes (layer 5)
 

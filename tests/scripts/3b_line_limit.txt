@@ -5011,3 +5011,5 @@ as a delete 5000
 as a add "z"
 as a add "w"
 props big.txt
+# The embed line counts against the limit too, before its name is checked
+as a embed bad@name

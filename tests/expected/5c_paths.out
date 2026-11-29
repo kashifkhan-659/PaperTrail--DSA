@@ -1,0 +1,86 @@
+root $ mkdir university
+root $ mkdir food
+root $ cd university
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ cd /food
+root > food $ new menu.txt
+created menu.txt (F2)
+root > food $ new recipes.txt
+created recipes.txt (F3)
+root > food $ open menu.txt
+root > food > menu.txt $ as alice add "See [[/university/notes.txt]] and [[recipes.txt]]."
+staged InsertLine(L1)
+root > food > menu.txt $ as alice add "Not links: [[my notes]] [[../x.txt]] [recipes.txt] [[]] [[a/b.txt]] [[/]] [[/food/]] [[/food//menu.txt]]"
+staged InsertLine(L2)
+root > food > menu.txt $ as alice add "[[[recipes.txt]] and [[ghost.txt]] and [[/food]] and [[/university/notes.txt/x]]"
+staged InsertLine(L3)
+root > food > menu.txt $ save
+saved c4 (3 ops)
+root > food > menu.txt $ show
+1 [alice] See [[/university/notes.txt]] and [[recipes.txt]].
+2 [alice] Not links: [[my notes]] [[../x.txt]] [recipes.txt] [[]] [[a/b.txt]] [[/]] [[/food/]] [[/food//menu.txt]]
+3 [alice] [[[recipes.txt]] and [[ghost.txt]] and [[/food]] and [[/university/notes.txt/x]]
+menu.txt | head c4 | 3 lines | staged 0 | links out 2 | backlinks 0 | blocked 0
+root > food > menu.txt $ related 1
+1 /university/notes.txt
+1 recipes.txt
+root > food > menu.txt $ broken
+menu.txt -> ghost.txt (link)
+menu.txt -> /food (link)
+menu.txt -> /university/notes.txt/x (link)
+root > food > menu.txt $ open /university/notes.txt
+root > university > notes.txt $ backlinks
+/food/menu.txt
+root > university > notes.txt $ as bob add "Back to [[/food/menu.txt]] and [[menu.txt]]."
+staged InsertLine(L4)
+root > university > notes.txt $ save
+saved c5 (1 op)
+root > university > notes.txt $ show
+1 [bob] Back to [[/food/menu.txt]] and [[menu.txt]].
+notes.txt | head c5 | 1 line | staged 0 | links out 1 | backlinks 1 | blocked 0
+root > university > notes.txt $ broken
+notes.txt -> menu.txt (link)
+/food/menu.txt -> /food/ghost.txt (link)
+/food/menu.txt -> /food (link)
+/food/menu.txt -> /university/notes.txt/x (link)
+root > university > notes.txt $ related 2
+1 /food/menu.txt
+2 /food/recipes.txt
+root > university > notes.txt $ orphans
+root > university > notes.txt $ cd /
+root $ new top.txt
+created top.txt (F4)
+root $ cd /university
+root > university $ orphans
+/top.txt
+root > university $ open /food/recipes.txt
+root > food > recipes.txt $ as carol add "[[menu.txt]] [[/food/menu.txt]]"
+staged InsertLine(L5)
+root > food > recipes.txt $ save
+saved c7 (1 op)
+root > food > recipes.txt $ as carol edit 1 "[[menu.txt]]"
+staged EditLine(L5)
+root > food > recipes.txt $ save
+saved c8 (1 op)
+root > food > recipes.txt $ open menu.txt
+root > food > menu.txt $ backlinks
+/university/notes.txt
+recipes.txt
+root > food > menu.txt $ open /food/menu.txt
+root > food > menu.txt $ as alice embed /university/notes.txt
+staged InsertLine(L6)
+root > food > menu.txt $ save
+saved c9 (1 op)
+root > food > menu.txt $ show
+1 [alice] See [[/university/notes.txt]] and [[recipes.txt]].
+2 [alice] Not links: [[my notes]] [[../x.txt]] [recipes.txt] [[]] [[a/b.txt]] [[/]] [[/food/]] [[/food//menu.txt]]
+3 [alice] [[[recipes.txt]] and [[ghost.txt]] and [[/food]] and [[/university/notes.txt/x]]
+4 [alice] {{embed:/university/notes.txt}}
+    [bob] Back to [[/food/menu.txt]] and [[menu.txt]].
+menu.txt | head c9 | 4 lines | staged 0 | links out 2 | backlinks 2 | blocked 0
+root > food > menu.txt $ open /university/notes.txt
+root > university > notes.txt $ as bob embed /food/menu.txt
+error: embed rejected, it would create a cycle
+  /food/menu.txt -> notes.txt -> /food/menu.txt
+allocations: N made, N freed, 0 live

@@ -1,0 +1,242 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice embed a.txt
+error: embed rejected, it would create a cycle
+  a.txt -> a.txt
+root > a.txt $ as alice embed bad@name
+error: invalid name "bad@name"
+root > a.txt $ as alice embed ../a.txt
+error: invalid name "../a.txt"
+root > a.txt $ as alice embed /x/
+error: invalid name "/x/"
+root > a.txt $ as alice embed xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+error: line text is longer than 200 characters
+root > a.txt $ as alice embed xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+error: invalid name "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+root > a.txt $ as alice embed ghost.txt
+staged InsertLine(L1)
+root > a.txt $ mkdir box
+root > a.txt $ as alice embed box
+staged InsertLine(L2)
+root > a.txt $ as alice embed /box
+staged InsertLine(L3)
+root > a.txt $ save
+saved c2 (3 ops)
+root > a.txt $ broken
+a.txt -> ghost.txt (embed)
+a.txt -> box (embed)
+root > a.txt $ as alice add "Me: {{embed:a.txt}}"
+staged InsertLine(L4)
+root > a.txt $ show
+1 [alice] {{embed:ghost.txt}}
+2 [alice] {{embed:box}}
+3 [alice] {{embed:/box}}
+4 [alice] Me: {{embed:a.txt}}
+    [embed cycle skipped]
+a.txt | head c2 | 4 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > a.txt $ save
+error: save rejected, it would create an embed cycle
+  a.txt -> a.txt
+root > a.txt $ discard
+discarded 1 staged op
+root > a.txt $ as alice add "{{embed:a.txt}}"
+staged InsertLine(L5)
+root > a.txt $ as alice delete 4
+staged DeleteLine(L5)
+root > a.txt $ save
+saved c3 (2 ops)
+root > a.txt $ new d1.txt
+created d1.txt (F2)
+root > a.txt $ new d2.txt
+created d2.txt (F3)
+root > a.txt $ new d3.txt
+created d3.txt (F4)
+root > a.txt $ new d4.txt
+created d4.txt (F5)
+root > a.txt $ new d5.txt
+created d5.txt (F6)
+root > a.txt $ new d6.txt
+created d6.txt (F7)
+root > a.txt $ new d7.txt
+created d7.txt (F8)
+root > a.txt $ new d8.txt
+created d8.txt (F9)
+root > a.txt $ new d9.txt
+created d9.txt (F10)
+root > a.txt $ new d10.txt
+created d10.txt (F11)
+root > a.txt $ open d1.txt
+root > d1.txt $ as alice add "Level 1."
+staged InsertLine(L6)
+root > d1.txt $ as alice embed d2.txt
+staged InsertLine(L7)
+root > d1.txt $ save
+saved c14 (2 ops)
+root > d1.txt $ open d2.txt
+root > d2.txt $ as alice add "Level 2."
+staged InsertLine(L8)
+root > d2.txt $ as alice embed d3.txt
+staged InsertLine(L9)
+root > d2.txt $ save
+saved c15 (2 ops)
+root > d2.txt $ open d3.txt
+root > d3.txt $ as alice add "Level 3."
+staged InsertLine(L10)
+root > d3.txt $ as alice embed d4.txt
+staged InsertLine(L11)
+root > d3.txt $ save
+saved c16 (2 ops)
+root > d3.txt $ open d4.txt
+root > d4.txt $ as alice add "Level 4."
+staged InsertLine(L12)
+root > d4.txt $ as alice embed d5.txt
+staged InsertLine(L13)
+root > d4.txt $ save
+saved c17 (2 ops)
+root > d4.txt $ open d5.txt
+root > d5.txt $ as alice add "Level 5."
+staged InsertLine(L14)
+root > d5.txt $ as alice embed d6.txt
+staged InsertLine(L15)
+root > d5.txt $ save
+saved c18 (2 ops)
+root > d5.txt $ open d6.txt
+root > d6.txt $ as alice add "Level 6."
+staged InsertLine(L16)
+root > d6.txt $ as alice embed d7.txt
+staged InsertLine(L17)
+root > d6.txt $ save
+saved c19 (2 ops)
+root > d6.txt $ open d7.txt
+root > d7.txt $ as alice add "Level 7."
+staged InsertLine(L18)
+root > d7.txt $ as alice embed d8.txt
+staged InsertLine(L19)
+root > d7.txt $ save
+saved c20 (2 ops)
+root > d7.txt $ open d8.txt
+root > d8.txt $ as alice add "Level 8."
+staged InsertLine(L20)
+root > d8.txt $ as alice embed d9.txt
+staged InsertLine(L21)
+root > d8.txt $ save
+saved c21 (2 ops)
+root > d8.txt $ open d9.txt
+root > d9.txt $ as alice add "Level 9."
+staged InsertLine(L22)
+root > d9.txt $ as alice embed d10.txt
+staged InsertLine(L23)
+root > d9.txt $ save
+saved c22 (2 ops)
+root > d9.txt $ open d10.txt
+root > d10.txt $ as alice add "Level 10."
+staged InsertLine(L24)
+root > d10.txt $ save
+saved c23 (1 op)
+root > d10.txt $ as alice embed d1.txt
+error: embed rejected, it would create a cycle
+  d1.txt -> d2.txt -> d3.txt -> d4.txt -> d5.txt -> d6.txt -> d7.txt -> d8.txt -> d9.txt -> d10.txt -> d1.txt
+root > d10.txt $ open d1.txt
+root > d1.txt $ show
+1 [alice] Level 1.
+2 [alice] {{embed:d2.txt}}
+    [alice] Level 2.
+    [alice] {{embed:d3.txt}}
+        [alice] Level 3.
+        [alice] {{embed:d4.txt}}
+            [alice] Level 4.
+            [alice] {{embed:d5.txt}}
+                [alice] Level 5.
+                [alice] {{embed:d6.txt}}
+                    [alice] Level 6.
+                    [alice] {{embed:d7.txt}}
+                        [alice] Level 7.
+                        [alice] {{embed:d8.txt}}
+                            [alice] Level 8.
+                            [alice] {{embed:d9.txt}}
+                                [alice] Level 9.
+                                [alice] {{embed:d10.txt}}
+d1.txt | head c14 | 2 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > d1.txt $ new x.txt
+created x.txt (F12)
+root > d1.txt $ open x.txt
+root > x.txt $ as alice add "Base."
+staged InsertLine(L25)
+root > x.txt $ save
+saved c25 (1 op)
+root > x.txt $ fork x.txt y.txt
+created y.txt (F13) as a fork of x.txt at c25
+root > x.txt $ new z.txt
+created z.txt (F14)
+root > x.txt $ open z.txt
+root > z.txt $ as carol embed x.txt
+staged InsertLine(L26)
+root > z.txt $ save
+saved c27 (1 op)
+root > z.txt $ open y.txt
+root > y.txt $ as bob embed z.txt
+staged InsertLine(L27)
+root > y.txt $ save
+saved c28 (1 op)
+root > y.txt $ merge y.txt into x.txt
+error: merge rejected, it would create an embed cycle
+  z.txt -> x.txt -> z.txt
+root > y.txt $ open x.txt
+root > x.txt $ show
+1 [alice] Base.
+x.txt | head c25 | 1 line | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > x.txt $ open z.txt
+root > z.txt $ as carol delete 1
+staged DeleteLine(L26)
+root > z.txt $ save
+saved c29 (1 op)
+root > z.txt $ merge y.txt into x.txt
+merged y.txt into x.txt as c30: 1 applied, 0 skipped, 0 kept, 0 noted
+root > z.txt $ open x.txt
+root > x.txt $ show
+1 [alice] Base.
+2 [bob] {{embed:z.txt}}
+x.txt | head c30 | 2 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > x.txt $ new p.txt
+created p.txt (F15)
+root > x.txt $ new q.txt
+created q.txt (F16)
+root > x.txt $ open p.txt
+root > p.txt $ as alice embed q.txt
+staged InsertLine(L28)
+root > p.txt $ save
+saved c33 (1 op)
+root > p.txt $ rm p.txt
+moved p.txt to the recycle bin as item 1
+root $ open q.txt
+root > q.txt $ as bob embed p.txt
+staged InsertLine(L29)
+root > q.txt $ save
+saved c34 (1 op)
+root > q.txt $ broken
+a.txt -> ghost.txt (embed)
+a.txt -> box (embed)
+q.txt -> p.txt (embed)
+root > q.txt $ restore 1
+restored /p.txt
+root > q.txt $ broken
+a.txt -> ghost.txt (embed)
+a.txt -> box (embed)
+q.txt -> p.txt (embed)
+root > q.txt $ show
+1 [bob] {{embed:p.txt}}
+    [alice] {{embed:q.txt}}
+        [embed cycle skipped]
+q.txt | head c34 | 1 line | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > q.txt $ as bob embed p.txt
+error: embed rejected, it would create a cycle
+  p.txt -> q.txt -> p.txt
+root > q.txt $ as bob delete 1
+staged DeleteLine(L29)
+root > q.txt $ save
+saved c35 (1 op)
+root > q.txt $ broken
+a.txt -> ghost.txt (embed)
+a.txt -> box (embed)
+allocations: N made, N freed, 0 live

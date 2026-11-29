@@ -1153,6 +1153,11 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D72 | merge names | `merge` resolves the incoming path, then the target path; its errors, notes and report use plain document names (as `fork` and `common` do), and `share no common ancestor` names the incoming document first. A merge never fast-forwards: when only the target is behind it still replays and makes a merge commit |
 | D73 | waiting for an answer | the question is not printed again for skipped lines; a script answer is echoed as written, a keyboard answer is not (like commands); when input ends, a newline ends the question line before `merge aborted, nothing changed`; a take on edit vs delete that has to go to the end is not counted as noted. A merge that aborts or is refused uses no CommitID |
 | D74 | search summary | `(bloom: P of L documents passed)`: L counts the live documents (binned ones are not tested), and the noun follows L (`1 of 1 document passed`); a document with several matching lines counts once in `in N documents`. With no live document every filter rejects, so `no matches` |
+| D75 | embed target existence | `as … embed x` does not require x to exist: a missing or binned document, or a folder, is staged like any line and becomes a pending embed at save (listed by `broken`); only a live target is cycle-checked |
+| D76 | unresolved entries | one entry per target path per document (repeats add to its count), so `broken` prints each path once; a target that is a folder or runs through a document is unresolved; the target prints as a display path (D33) |
+| D77 | self-links | `[[a.txt]]` inside a.txt is an edge: a.txt is its own backlink and not an orphan, and it counts in `links out` and `backlinks`. A self-embed is always a cycle (D42) |
+| D78 | save/merge embed check | the commit's ops are replayed on the counts (a removal takes from the edge first, then from a pending entry; an addition to a live target makes or grows the edge and takes the pending count with it); every live target that ends with an edge it did not have before is checked, in order of first appearance. An embed added and deleted before the save is never checked; deleting a D38 pending embed and adding it again is |
+| D79 | show nesting | `[embed cycle skipped]` is printed at the indentation the embedded lines would have; several embeds in one line expand in order; a line at level 8 (32 spaces) is printed but its embeds are not expanded |
 
 ---
 
@@ -1217,3 +1222,4 @@ stamping the ancestors of one head visits each reachable commit once, O(C) per h
 | C2 | B+ order is "a compile-time constant" but "set to 3 during fuzz runs" | two compile-time constants; the fuzz engine is built with 3 (D58) |
 | C3 | "files are read only to run scripts" but `fuzz` must write `fuzz_<seed>.txt` | writing that one file is allowed |
 | C4 | "each parent's reference count goes up by one" while the target's head also moves | handled by `setHead` (add new head, release old head), so counts always equal children + heads |
+| C5 | §5.9: after the rejected save, sauces.txt still has its staged `{{embed:menu.txt}}`, but menu.txt's `show` lists only `Mint chutney.` under sauces.txt, although `show` reads working text (D41) | we keep D41; `5c_embed` discards sauces.txt first, so menu.txt's `show` matches the transcript |

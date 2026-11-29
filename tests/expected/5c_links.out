@@ -1,0 +1,79 @@
+root $ mkdir food
+root $ cd food
+root > food $ new breakfast.txt
+created breakfast.txt (F1)
+root > food $ new recipes.txt
+created recipes.txt (F2)
+root > food $ new shopping.txt
+created shopping.txt (F3)
+root > food $ new market.txt
+created market.txt (F4)
+root > food $ new dessert.txt
+created dessert.txt (F5)
+root > food $ new notes.txt
+created notes.txt (F6)
+root > food $ open breakfast.txt
+root > food > breakfast.txt $ as alice add "Pancakes, see [[recipes.txt]]."
+staged InsertLine(L1)
+root > food > breakfast.txt $ save
+saved c7 (1 op)
+root > food > breakfast.txt $ open recipes.txt
+root > food > recipes.txt $ as bob add "Morning: [[breakfast.txt]]"
+staged InsertLine(L2)
+root > food > recipes.txt $ as bob add "Buy from [[shopping.txt]]"
+staged InsertLine(L3)
+root > food > recipes.txt $ save
+saved c8 (2 ops)
+root > food > recipes.txt $ open shopping.txt
+root > food > shopping.txt $ as carol add "Go to [[market.txt]]."
+staged InsertLine(L4)
+root > food > shopping.txt $ save
+saved c9 (1 op)
+root > food > shopping.txt $ open market.txt
+root > food > market.txt $ as dave add "Open daily."
+staged InsertLine(L5)
+root > food > market.txt $ save
+saved c10 (1 op)
+root > food > market.txt $ open dessert.txt
+root > food > dessert.txt $ as erin add "Try [[recipes.txt]]."
+staged InsertLine(L6)
+root > food > dessert.txt $ save
+saved c11 (1 op)
+root > food > dessert.txt $ open notes.txt
+root > food > notes.txt $ as frank add "Ask [[ghost.txt]]."
+staged InsertLine(L7)
+root > food > notes.txt $ save
+saved c12 (1 op)
+root > food > notes.txt $ open recipes.txt
+root > food > recipes.txt $ backlinks
+breakfast.txt
+dessert.txt
+root > food > recipes.txt $ related 2
+1 breakfast.txt
+1 shopping.txt
+2 market.txt
+root > food > recipes.txt $ related 1
+1 breakfast.txt
+1 shopping.txt
+root > food > recipes.txt $ related 0
+root > food > recipes.txt $ related 9
+1 breakfast.txt
+1 shopping.txt
+2 market.txt
+root > food > recipes.txt $ show
+1 [bob] Morning: [[breakfast.txt]]
+2 [bob] Buy from [[shopping.txt]]
+recipes.txt | head c8 | 2 lines | staged 0 | links out 2 | backlinks 2 | blocked 0
+root > food > recipes.txt $ open breakfast.txt
+root > food > breakfast.txt $ show
+1 [alice] Pancakes, see [[recipes.txt]].
+breakfast.txt | head c7 | 1 line | staged 0 | links out 1 | backlinks 1 | blocked 0
+root > food > breakfast.txt $ open notes.txt
+root > food > notes.txt $ backlinks
+root > food > notes.txt $ cd /food
+root > food $ broken
+notes.txt -> ghost.txt (link)
+root > food $ orphans
+dessert.txt
+notes.txt
+allocations: N made, N freed, 0 live

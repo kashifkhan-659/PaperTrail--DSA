@@ -229,7 +229,6 @@ error: not available yet
 root $ fuzz 42 10
 error: not available yet
 root $ broken
-error: not available yet
 root $ authors
 error: no document is open
 root $ discard

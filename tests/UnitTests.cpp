@@ -14,6 +14,7 @@
 #include "../src/LineTree.h"
 #include "../src/Bloom.h"
 #include "../src/BPlusTree.h"
+#include "../src/DocGraph.h"
 #include "../src/CommitDag.h"
 #include "../src/Engine.h"
 #include "../src/Console.h"
@@ -2228,6 +2229,212 @@ static void testSearchIndex() {
     checkText(treeCheck(engine.index), "", "index: tree fine after purge and fork");
 }
 
+static std::string graphEdges(const DocGraph& graph, unsigned long long id, bool outgoing) {
+    const Vertex* vertex = graph.vertex(id);
+    if (vertex == nullptr)
+        return "missing";
+    const DynamicArray<Edge>& list = outgoing ? vertex->out : vertex->in;
+    std::string joined;
+    for (int i = 0; i < list.size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += "F" + std::to_string(list.get(i).other) + "x" + std::to_string(list.get(i).count);
+    }
+    return joined;
+}
+
+static std::string graphPending(const DocGraph& graph, unsigned long long id) {
+    const Vertex* vertex = graph.vertex(id);
+    if (vertex == nullptr)
+        return "missing";
+    std::string joined;
+    for (int i = 0; i < vertex->unresolved.size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += vertex->unresolved.get(i).path + "x" + std::to_string(vertex->unresolved.get(i).count);
+    }
+    return joined;
+}
+
+static std::string scanned(const std::string& text, bool embeds) {
+    DynamicArray<std::string> targets;
+    if (embeds)
+        scanEmbeds(text, targets);
+    else
+        scanLinks(text, targets);
+    return joinWords(targets);
+}
+
+static std::string idList(const DynamicArray<unsigned long long>& ids) {
+    std::string joined;
+    for (int i = 0; i < ids.size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += std::to_string(ids.get(i));
+    }
+    return joined;
+}
+
+static std::string bfsText(const DocGraph& graph, unsigned long long start, int depth) {
+    DynamicArray<unsigned long long> order;
+    DynamicArray<int> distance;
+    graph.bfs(start, depth, order, distance);
+    std::string joined;
+    for (int i = 0; i < order.size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += std::to_string(order.get(i)) + ":" + std::to_string(distance.get(i));
+    }
+    return joined;
+}
+
+static void testDocGraph() {
+    check(isLinkTarget("notes.txt") && isLinkTarget("/university/notes.txt") && isLinkTarget("/a"),
+          "graph: names and absolute paths are targets");
+    check(!isLinkTarget("") && !isLinkTarget("/") && !isLinkTarget("/a/") && !isLinkTarget("a/b.txt") &&
+          !isLinkTarget("//A") && !isLinkTarget("/a//B") && !isLinkTarget("my notes") && !isLinkTarget("..") &&
+          !isLinkTarget("/../x") && !isLinkTarget("../x.txt"),
+          "graph: empty, slashes in the wrong place, spaces and .. are not targets");
+    checkText(scanned("See [[a.txt]] and [[a.txt]].", false), "a.txt a.txt", "graph: repeats are kept");
+    checkText(scanned("[[[b.txt]]", false), "b.txt", "graph: an invalid [[ resumes at the next character");
+    checkText(scanned("[[bad name]] [[c.txt]] [[x.txt", false), "c.txt", "graph: bad content and no closing");
+    checkText(scanned("{{embed:a.txt}} [[b]]", true) + " | " + scanned("{{embed:a.txt}} [[b]]", false),
+              "a.txt | b", "graph: embeds and links are told apart");
+    checkText(scanned("{{embed:}} {{embed:{{embed:/f/g}}", true), "/f/g", "graph: nested embed opening");
+
+    DocGraph graph;
+    graph.addVertex(1);
+    graph.addVertex(2);
+    graph.addVertex(3);
+    graph.addReference(1, 2, "/b", 2);
+    graph.addReference(1, 3, "/c", 1);
+    checkText(graphEdges(graph, 1, true) + " | " + graphEdges(graph, 2, false), "F2x2 F3x1 | F1x2",
+              "graph: counted edges, in mirrors out");
+    graph.removeReference(1, 2, "/b", 1);
+    checkText(graphEdges(graph, 1, true), "F2x1 F3x1", "graph: count goes down");
+    graph.removeReference(1, 2, "/b", 1);
+    checkText(graphEdges(graph, 1, true) + " | " + graphEdges(graph, 2, false), "F3x1 | ",
+              "graph: at 0 the edge leaves both lists");
+    graph.addReference(1, 2, "/b", 1);
+    checkText(graphEdges(graph, 1, true), "F3x1 F2x1", "graph: a new edge goes to the end");
+    graph.addReference(1, 0, "/ghost", 1);
+    graph.addReference(1, 0, "/ghost", 1);
+    checkText(graphPending(graph, 1), "/ghostx2", "graph: one pending entry per path, counted");
+    graph.removeReference(1, 0, "/ghost", 1);
+    checkText(graphPending(graph, 1), "/ghostx1", "graph: pending count goes down");
+    graph.addReference(3, 1, "/a", 1);
+    graph.removeVertex(2, "/b");
+    checkText(graphEdges(graph, 1, true) + " | " + graphPending(graph, 1) + " | " + graphEdges(graph, 2, true),
+              "F3x1 | /ghostx1 /bx1 | missing", "graph: removing a vertex makes links into it pending");
+    graph.removeVertex(1, "/a");
+    checkText(graphEdges(graph, 3, false) + " | " + graphEdges(graph, 3, true) + " | " + graphPending(graph, 3),
+              " |  | /ax1", "graph: its out edges leave the neighbours, its in edges become pending");
+    graph.addVertex(4);
+    graph.resolvePending("/a", 4, false);
+    checkText(graphEdges(graph, 3, true) + " | " + graphPending(graph, 3) + " | " + graphEdges(graph, 4, false),
+              "F4x1 |  | F3x1", "graph: resolvePending turns the entry into an edge");
+    graph.addVertex(5);
+    graph.addReference(5, 5, "/e", 1);
+    checkText(graphEdges(graph, 5, true) + " | " + graphEdges(graph, 5, false), "F5x1 | F5x1", "graph: self edge");
+    graph.removeVertex(5, "/e");
+    check(graph.vertex(5) == nullptr, "graph: a vertex with a self edge can be removed");
+
+    //Cycle checks: 1 -> 2 -> 3 and 1 -> 3, then 3 -> 4
+    DocGraph embeds;
+    for (unsigned long long id = 1; id <= 4; id++)
+        embeds.addVertex(id);
+    embeds.addReference(1, 2, "/2", 1);
+    embeds.addReference(2, 3, "/3", 1);
+    embeds.addReference(1, 3, "/3", 1);
+    embeds.addReference(3, 4, "/4", 1);
+    DynamicArray<unsigned long long> path;
+    check(embeds.wouldCreateCycle(3, 1, path), "graph: 3 embedding 1 closes a cycle");
+    checkText(idList(path), "1 2 3", "graph: the cycle path follows the first out edge first");
+    DynamicArray<unsigned long long> none;
+    check(!embeds.wouldCreateCycle(1, 4, none) && none.size() == 0, "graph: 1 embedding 4 is fine");
+    DynamicArray<unsigned long long> self;
+    check(embeds.wouldCreateCycle(2, 2, self) && idList(self) == "2", "graph: self-embed is a cycle");
+    embeds.addReference(4, 0, "/1", 1);
+    embeds.resolvePending("/1", 1, true);
+    checkText(graphPending(embeds, 4) + " | " + graphEdges(embeds, 4, true), "/1x1 | ",
+              "graph: a pending embed that would close a cycle stays pending");
+    embeds.joinPending(4, 1, "/1");
+    checkText(graphPending(embeds, 4), "/1x1", "graph: joinPending needs an edge to join");
+    embeds.addVertex(6);
+    embeds.addReference(6, 0, "/1", 2);
+    embeds.addReference(6, 1, "/1", 1);
+    embeds.joinPending(6, 1, "/1");
+    checkText(graphPending(embeds, 6) + " | " + graphEdges(embeds, 6, true), " | F1x3",
+              "graph: joinPending moves the pending count into the edge");
+
+    checkText(bfsText(embeds, 1, 1), "2:1 3:1", "graph: bfs one level");
+    checkText(bfsText(embeds, 1, 5), "2:1 3:1 4:2", "graph: bfs visits each vertex once, in out order");
+    checkText(bfsText(embeds, 1, 0), "", "graph: bfs of 0 levels is empty");
+    checkText(bfsText(embeds, 4, 3), "", "graph: no out edges, nothing related");
+}
+
+static void testEngineGraphs() {
+    std::ostream nullOut(nullptr);
+    Engine engine(defaultBplusOrder, nullOut);
+    Console console(engine, nullOut, false);
+    console.executeLine("new a.txt");
+    console.executeLine("new b.txt");
+    console.executeLine("new c.txt");
+    console.executeLine("open a.txt");
+    console.executeLine("as alice embed b.txt");
+    console.executeLine("save");
+    checkText(graphEdges(engine.embeds, 1, true), "F2x1", "engine: saved embed is an edge");
+
+    //The rejected save takes back the tentative b -> c edge it tried first
+    console.executeLine("open b.txt");
+    console.executeLine("as bob add \"{{embed:c.txt}}\"");
+    console.executeLine("as bob add \"{{embed:a.txt}}\"");
+    console.executeLine("save");
+    checkEqual(engine.current->staged.size(), 2, "engine: rejected save leaves the ops staged");
+    checkText(graphEdges(engine.embeds, 2, true) + " | " + graphEdges(engine.embeds, 3, false), " | ",
+              "engine: every tentative edge is rolled back");
+    console.executeLine("discard");
+    checkText(graphEdges(engine.links, 1, true), "", "engine: embeds are not links");
+
+    //A fork whose text embeds its own new name: that embed stays pending, the source's resolves
+    console.executeLine("open c.txt");
+    console.executeLine("as carol add \"{{embed:d.txt}} [[d.txt]]\"");
+    console.executeLine("save");
+    console.executeLine("fork c.txt d.txt");
+    checkText(graphEdges(engine.embeds, 3, true) + " | " + graphPending(engine.embeds, 4), "F4x1 | /d.txtx1",
+              "engine: fork keeps a self-embed pending (D38)");
+    checkText(graphEdges(engine.links, 4, true) + " | " + graphEdges(engine.links, 4, false), "F4x1 | F4x1 F3x1",
+              "engine: fork links to itself, then the source's pending link resolves");
+
+    //Links between documents in a binned folder come back with the folder
+    console.executeLine("mkdir box");
+    console.executeLine("cd box");
+    console.executeLine("new m.txt");
+    console.executeLine("new n.txt");
+    console.executeLine("open m.txt");
+    console.executeLine("as alice add \"[[n.txt]] [[/a.txt]]\"");
+    console.executeLine("save");
+    console.executeLine("cd /");
+    console.executeLine("rm box");
+    checkText(graphEdges(engine.links, 1, false) + " | " + graphEdges(engine.links, 5, true), " | missing",
+              "engine: rm takes the folder's documents out of the graph");
+    console.executeLine("restore 1");
+    checkText(graphEdges(engine.links, 5, true) + " | " + graphPending(engine.links, 5) + " | " +
+              graphEdges(engine.links, 1, false), "F6x1 F1x1 |  | F5x1", "engine: restore rescans and resolves");
+
+    //A merge updates the graph from its applied ops
+    console.executeLine("fork a.txt e.txt");
+    console.executeLine("open e.txt");
+    console.executeLine("as erin add \"[[c.txt]]\"");
+    console.executeLine("save");
+    console.executeLine("merge e.txt into a.txt");
+    checkText(graphEdges(engine.links, 3, false), "F7x1 F1x1", "engine: merged link adds the target's backlink");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -2255,6 +2462,8 @@ int main() {
     testBPlusTreePostings();
     testBPlusTreeRandom();
     testSearchIndex();
+    testDocGraph();
+    testEngineGraphs();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

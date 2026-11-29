@@ -74,6 +74,9 @@ void Merger::run(Document* incoming, Document* target) {
     }
     if (working.lineCount() > maxLines)
         throw CommandError("merge would exceed " + std::to_string(maxLines) + " lines; nothing changed");
+    std::string cycle;
+    if (engine.findEmbedCycle(target, applied, cycle))
+        throw CommandError("merge rejected, it would create an embed cycle\n  " + cycle);
 
     Commit* commit = engine.dag.createMerge(target->head, incoming->head, applied, engine.now());
     target->text.swapWith(working);

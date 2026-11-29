@@ -80,6 +80,9 @@ Document* Engine::createDocument(FsNode* folder, const std::string& name) {
     nextFileId++;
     documentCount++;
     setHead(doc, dag.createRoot(now()));
+    links.addVertex(doc->fileId);
+    embeds.addVertex(doc->fileId);
+    resolveReferencesTo(doc);
     return doc;
 }
 
@@ -99,6 +102,10 @@ Document* Engine::forkDocument(Document* source, const std::string& name) {
         for (int i = 0; i < tokens.size(); i++)
             index.addPosting(tokens.get(i), doc->fileId, line->lineId);
     }
+    links.addVertex(doc->fileId);
+    embeds.addVertex(doc->fileId);
+    addTextReferences(doc);
+    resolveReferencesTo(doc);
     return doc;
 }
 
@@ -111,6 +118,10 @@ int Engine::moveToBin(FsNode* node) {
         if (doc == current)
             current = nullptr;
         doc->inBin = true;
+        //Its path before the move: links into it become pending under that path
+        std::string path = pathOf(doc);
+        links.removeVertex(doc->fileId, path);
+        embeds.removeVertex(doc->fileId, path);
     }
     return explorer.moveToBin(node);
 }
@@ -119,8 +130,18 @@ RestoreResult Engine::restoreFromBin(int index) {
     RestoreResult result = explorer.restoreFromBin(index);
     DynamicArray<FsNode*> files;
     explorer.collectFiles(result.node, files);
+    //Every vertex first, so links between restored documents resolve straight away
     for (int i = 0; i < files.size(); i++)
-        documentOf(files.get(i))->inBin = false;
+    {
+        Document* doc = documentOf(files.get(i));
+        doc->inBin = false;
+        links.addVertex(doc->fileId);
+        embeds.addVertex(doc->fileId);
+    }
+    for (int i = 0; i < files.size(); i++)
+        addTextReferences(documentOf(files.get(i)));
+    for (int i = 0; i < files.size(); i++)
+        resolveReferencesTo(documentOf(files.get(i)));
     return result;
 }
 
@@ -188,7 +209,10 @@ void Engine::replaySavedText(Commit* head, DocText& result) const {
 
 void Engine::updateDerived(Document* doc, const RingQueue<Op>& ops) {
     for (int i = 0; i < ops.size(); i++)
+    {
         indexOp(doc, ops.get(i));
+        graphOp(doc, ops.get(i));
+    }
 }
 
 static bool hasToken(const DynamicArray<std::string>& tokens, const std::string& token) {
@@ -218,4 +242,180 @@ void Engine::indexOp(const Document* doc, const Op& op) {
         if (!hasToken(oldTokens, newTokens.get(i)))
             index.addPosting(newTokens.get(i), doc->fileId, op.lineId);
     }
+}
+
+typedef void (*TargetScanner)(const std::string& text, DynamicArray<std::string>& targets);
+
+//Adds sign to the count of every target path in the text, paths in order of first appearance
+static void countTargets(const Engine& engine, const Document* doc, const std::string& text, TargetScanner scan,
+                         int sign, DynamicArray<std::string>& paths, DynamicArray<int>& deltas) {
+    DynamicArray<std::string> targets;
+    scan(text, targets);
+    for (int i = 0; i < targets.size(); i++)
+    {
+        std::string path = engine.linkPath(doc, targets.get(i));
+        int slot = 0;
+        while (slot < paths.size() && paths.get(slot) != path)
+            slot++;
+        if (slot == paths.size())
+        {
+            paths.push(path);
+            deltas.push(0);
+        }
+        deltas.get(slot) += sign;
+    }
+}
+
+//Old targets count down and new ones up, so a target in both texts nets 0 and its edge keeps its place
+static void countOpTargets(const Engine& engine, const Document* doc, const Op& op, TargetScanner scan,
+                           DynamicArray<std::string>& paths, DynamicArray<int>& deltas) {
+    if (op.type != OpType::insertLine)
+        countTargets(engine, doc, op.oldText, scan, -1, paths, deltas);
+    if (op.type != OpType::deleteLine)
+        countTargets(engine, doc, op.newText, scan, 1, paths, deltas);
+}
+
+static void applyTargetChanges(const Engine& engine, DocGraph& graph, const Document* doc, const Op& op,
+                               TargetScanner scan) {
+    DynamicArray<std::string> paths;
+    DynamicArray<int> deltas;
+    countOpTargets(engine, doc, op, scan, paths, deltas);
+    for (int i = 0; i < paths.size(); i++)
+    {
+        if (deltas.get(i) < 0)
+            graph.removeReference(doc->fileId, engine.liveDocumentAt(paths.get(i)), paths.get(i), -deltas.get(i));
+    }
+    for (int i = 0; i < paths.size(); i++)
+    {
+        if (deltas.get(i) <= 0)
+            continue;
+        unsigned long long target = engine.liveDocumentAt(paths.get(i));
+        graph.addReference(doc->fileId, target, paths.get(i), deltas.get(i));
+        //The edge passed the cycle check, so an entry D38 left pending for the same path can join it
+        if (target != 0)
+            graph.joinPending(doc->fileId, target, paths.get(i));
+    }
+}
+
+void Engine::graphOp(const Document* doc, const Op& op) {
+    applyTargetChanges(*this, links, doc, op, scanLinks);
+    applyTargetChanges(*this, embeds, doc, op, scanEmbeds);
+}
+
+std::string Engine::linkPath(const Document* doc, const std::string& target) const {
+    if (target[0] == '/')
+        return target;
+    return explorer.childPath(doc->node->parent, target);
+}
+
+unsigned long long Engine::liveDocumentAt(const std::string& path) const {
+    //Binned documents are not in the path table
+    FsNode* node = explorer.resolve(path);
+    if (node == nullptr || node->isFolder)
+        return 0;
+    return node->fileId;
+}
+
+void Engine::addTextReferences(const Document* doc) {
+    for (LineNode* line = doc->text.first(); line != nullptr; line = LineTree::next(line))
+    {
+        DynamicArray<std::string> targets;
+        scanLinks(line->text, targets);
+        for (int i = 0; i < targets.size(); i++)
+        {
+            std::string path = linkPath(doc, targets.get(i));
+            links.addReference(doc->fileId, liveDocumentAt(path), path, 1);
+        }
+        targets.clear();
+        scanEmbeds(line->text, targets);
+        for (int i = 0; i < targets.size(); i++)
+        {
+            std::string path = linkPath(doc, targets.get(i));
+            unsigned long long target = liveDocumentAt(path);
+            std::string cycle;
+            //An embed that would close a cycle stays pending (D38)
+            if (target != 0 && embedCycle(doc, target, cycle))
+                target = 0;
+            embeds.addReference(doc->fileId, target, path, 1);
+        }
+    }
+}
+
+void Engine::resolveReferencesTo(const Document* doc) {
+    std::string path = pathOf(doc);
+    links.resolvePending(path, doc->fileId, false);
+    embeds.resolvePending(path, doc->fileId, true);
+}
+
+bool Engine::embedCycle(const Document* doc, unsigned long long target, std::string& cycleText) const {
+    DynamicArray<unsigned long long> cycle;
+    if (!embeds.wouldCreateCycle(doc->fileId, target, cycle))
+        return false;
+    cycleText.clear();
+    for (int i = 0; i < cycle.size(); i++)
+        cycleText += displayName(*documents.find(cycle.get(i))) + " -> ";
+    cycleText += displayName(*documents.find(target));
+    return true;
+}
+
+bool Engine::findEmbedCycle(const Document* doc, const RingQueue<Op>& ops, std::string& cycleText) {
+    //Replays the counts the way graphOp will change them (D78)
+    //A removal takes from the edge first, an addition goes to the edge and the pending entry joins it
+    DynamicArray<std::string> paths;
+    DynamicArray<unsigned long long> targets;
+    DynamicArray<int> edgeCounts;
+    DynamicArray<int> pendingCounts;
+    for (int i = 0; i < ops.size(); i++)
+    {
+        DynamicArray<std::string> opPaths;
+        DynamicArray<int> opDeltas;
+        countOpTargets(*this, doc, ops.get(i), scanEmbeds, opPaths, opDeltas);
+        for (int j = 0; j < opPaths.size(); j++)
+        {
+            int slot = 0;
+            while (slot < paths.size() && paths.get(slot) != opPaths.get(j))
+                slot++;
+            if (slot == paths.size())
+            {
+                unsigned long long target = liveDocumentAt(opPaths.get(j));
+                paths.push(opPaths.get(j));
+                targets.push(target);
+                edgeCounts.push(target == 0 ? 0 : embeds.edgeCount(doc->fileId, target));
+                pendingCounts.push(embeds.pendingCount(doc->fileId, opPaths.get(j)));
+            }
+            int delta = opDeltas.get(j);
+            if (targets.get(slot) == 0 || delta == 0)
+                continue;
+            if (delta > 0)
+            {
+                edgeCounts.get(slot) += delta + pendingCounts.get(slot);
+                pendingCounts.get(slot) = 0;
+                continue;
+            }
+            int fromEdge = -delta < edgeCounts.get(slot) ? -delta : edgeCounts.get(slot);
+            edgeCounts.get(slot) -= fromEdge;
+            pendingCounts.get(slot) -= -delta - fromEdge;
+        }
+    }
+    //Only a target that ends up with an edge it does not have yet can close a cycle
+    DynamicArray<int> tried;
+    bool found = false;
+    for (int i = 0; i < paths.size() && !found; i++)
+    {
+        unsigned long long target = targets.get(i);
+        if (target == 0 || edgeCounts.get(i) <= 0 || embeds.edgeCount(doc->fileId, target) > 0)
+            continue;
+        found = embedCycle(doc, target, cycleText);
+        if (!found)
+        {
+            embeds.addReference(doc->fileId, target, paths.get(i), edgeCounts.get(i));
+            tried.push(i);
+        }
+    }
+    for (int i = 0; i < tried.size(); i++)
+    {
+        int slot = tried.get(i);
+        embeds.removeReference(doc->fileId, targets.get(slot), paths.get(slot), edgeCounts.get(slot));
+    }
+    return found;
 }

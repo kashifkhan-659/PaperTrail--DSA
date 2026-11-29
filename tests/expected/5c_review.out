@@ -1,0 +1,120 @@
+root $ new x.txt
+created x.txt (F1)
+root $ new z.txt
+created z.txt (F2)
+root $ open x.txt
+root > x.txt $ as a embed y.txt
+staged InsertLine(L1)
+root > x.txt $ save
+saved c3 (1 op)
+root > x.txt $ open z.txt
+root > z.txt $ as a embed x.txt
+staged InsertLine(L2)
+root > z.txt $ save
+saved c4 (1 op)
+root > z.txt $ fork z.txt y.txt
+created y.txt (F3) as a fork of z.txt at c4
+root > z.txt $ broken
+x.txt -> y.txt (embed)
+root > z.txt $ open y.txt
+root > y.txt $ as a delete 1
+staged DeleteLine(L2)
+root > y.txt $ save
+saved c5 (1 op)
+root > y.txt $ open x.txt
+root > x.txt $ as a embed y.txt
+staged InsertLine(L3)
+root > x.txt $ save
+saved c6 (1 op)
+root > x.txt $ broken
+root > x.txt $ as a delete 2
+staged DeleteLine(L3)
+root > x.txt $ save
+saved c7 (1 op)
+root > x.txt $ broken
+root > x.txt $ open y.txt
+root > y.txt $ as a embed x.txt
+error: embed rejected, it would create a cycle
+  x.txt -> y.txt -> x.txt
+root > y.txt $ open x.txt
+root > x.txt $ as a delete 1
+staged DeleteLine(L1)
+root > x.txt $ save
+saved c8 (1 op)
+root > x.txt $ open y.txt
+root > y.txt $ as a embed x.txt
+staged InsertLine(L4)
+root > y.txt $ mkdir lib
+root > y.txt $ cd lib
+root > lib $ new part.txt
+created part.txt (F4)
+root > lib $ new sub.txt
+created sub.txt (F5)
+root > lib $ open sub.txt
+root > lib > sub.txt $ as b add "Sub line."
+staged InsertLine(L5)
+root > lib > sub.txt $ save
+saved c11 (1 op)
+root > lib > sub.txt $ open part.txt
+root > lib > part.txt $ as b add "Part line, see [[part.txt]]."
+staged InsertLine(L6)
+root > lib > part.txt $ as b embed sub.txt
+staged InsertLine(L7)
+root > lib > part.txt $ save
+saved c12 (2 ops)
+root > lib > part.txt $ backlinks
+part.txt
+root > lib > part.txt $ show
+1 [b] Part line, see [[part.txt]].
+2 [b] {{embed:sub.txt}}
+    [b] Sub line.
+part.txt | head c12 | 2 lines | staged 0 | links out 1 | backlinks 1 | blocked 0
+root > lib > part.txt $ orphans
+/x.txt
+/z.txt
+/y.txt
+sub.txt
+root > lib > part.txt $ cd /
+root $ new top.txt
+created top.txt (F6)
+root $ open top.txt
+root > top.txt $ as c add "{{embed:/lib/part.txt}} and {{embed:/lib/sub.txt}} {{embed:/lib/sub.txt}}"
+staged InsertLine(L8)
+root > top.txt $ show
+1 [c] {{embed:/lib/part.txt}} and {{embed:/lib/sub.txt}} {{embed:/lib/sub.txt}}
+    [b] Part line, see [[part.txt]].
+    [b] {{embed:sub.txt}}
+        [b] Sub line.
+    [b] Sub line.
+    [b] Sub line.
+top.txt | head c13 | 1 line | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > top.txt $ save
+saved c14 (1 op)
+root > top.txt $ as c add "[[/lib/sub.txt]]"
+staged InsertLine(L9)
+root > top.txt $ save
+saved c15 (1 op)
+root > top.txt $ rm /lib/part.txt
+moved part.txt to the recycle bin as item 1
+root > top.txt $ rm lib
+moved lib/ to the recycle bin as item 2
+root > top.txt $ broken
+top.txt -> /lib/sub.txt (link)
+top.txt -> /lib/part.txt (embed)
+top.txt -> /lib/sub.txt (embed)
+root > top.txt $ restore 1
+restored /part.txt (its folder /lib is not available)
+root > top.txt $ broken
+part.txt -> sub.txt (embed)
+top.txt -> /lib/sub.txt (link)
+top.txt -> /lib/part.txt (embed)
+top.txt -> /lib/sub.txt (embed)
+root > top.txt $ open part.txt
+root > part.txt $ backlinks
+part.txt
+root > part.txt $ restore 2
+restored /lib
+root > part.txt $ broken
+part.txt -> sub.txt (embed)
+top.txt -> /lib/part.txt (embed)
+allocations: N made, N freed, 0 live

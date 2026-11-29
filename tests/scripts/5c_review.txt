@@ -1,0 +1,63 @@
+# A pending embed left by D38 joins the edge when the same target is embedded again
+new x.txt
+new z.txt
+open x.txt
+as a embed y.txt
+save
+open z.txt
+as a embed x.txt
+save
+fork z.txt y.txt
+broken
+open y.txt
+as a delete 1
+save
+open x.txt
+as a embed y.txt
+save
+broken
+as a delete 2
+save
+broken
+# x.txt still embeds y.txt once, so y.txt cannot embed x.txt
+open y.txt
+as a embed x.txt
+open x.txt
+as a delete 1
+save
+open y.txt
+as a embed x.txt
+# A self-link is its own backlink (D77)
+mkdir lib
+cd lib
+new part.txt
+new sub.txt
+open sub.txt
+as b add "Sub line."
+save
+open part.txt
+as b add "Part line, see [[part.txt]]."
+as b embed sub.txt
+save
+backlinks
+show
+orphans
+# Two embeds on one line expand in order; nested relative embeds resolve from their own folder
+cd /
+new top.txt
+open top.txt
+as c add "{{embed:/lib/part.txt}} and {{embed:/lib/sub.txt}} {{embed:/lib/sub.txt}}"
+show
+save
+# Links into a binned folder become pending; a restore into another folder resolves from there
+as c add "[[/lib/sub.txt]]"
+save
+rm /lib/part.txt
+rm lib
+broken
+restore 1
+broken
+open part.txt
+backlinks
+restore 2
+broken

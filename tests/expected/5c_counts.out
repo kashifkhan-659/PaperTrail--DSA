@@ -1,0 +1,106 @@
+root $ new recipes.txt
+created recipes.txt (F1)
+root $ new dessert.txt
+created dessert.txt (F2)
+root $ open dessert.txt
+root > dessert.txt $ as alice add "Try [[recipes.txt]] or [[recipes.txt]]."
+staged InsertLine(L1)
+root > dessert.txt $ save
+saved c3 (1 op)
+root > dessert.txt $ open recipes.txt
+root > recipes.txt $ backlinks
+dessert.txt
+root > recipes.txt $ show
+recipes.txt | head c1 | 0 lines | staged 0 | links out 0 | backlinks 1 | blocked 0
+root > recipes.txt $ open dessert.txt
+root > dessert.txt $ show
+1 [alice] Try [[recipes.txt]] or [[recipes.txt]].
+dessert.txt | head c3 | 1 line | staged 0 | links out 1 | backlinks 0 | blocked 0
+root > dessert.txt $ as alice edit 1 "No links."
+staged EditLine(L1)
+root > dessert.txt $ open recipes.txt
+root > recipes.txt $ backlinks
+dessert.txt
+root > recipes.txt $ open dessert.txt
+root > dessert.txt $ discard
+discarded 1 staged op
+root > dessert.txt $ as alice edit 1 "Try [[recipes.txt]]."
+staged EditLine(L1)
+root > dessert.txt $ save
+saved c4 (1 op)
+root > dessert.txt $ open recipes.txt
+root > recipes.txt $ backlinks
+dessert.txt
+root > recipes.txt $ open dessert.txt
+root > dessert.txt $ as alice delete 1
+staged DeleteLine(L1)
+root > dessert.txt $ save
+saved c5 (1 op)
+root > dessert.txt $ open recipes.txt
+root > recipes.txt $ backlinks
+root > recipes.txt $ show
+recipes.txt | head c1 | 0 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > recipes.txt $ orphans
+recipes.txt
+dessert.txt
+root > recipes.txt $ open dessert.txt
+root > dessert.txt $ as alice add "First [[recipes.txt]]."
+staged InsertLine(L2)
+root > dessert.txt $ as alice add "Second [[recipes.txt]]."
+staged InsertLine(L3)
+root > dessert.txt $ save
+saved c6 (2 ops)
+root > dessert.txt $ rm recipes.txt
+moved recipes.txt to the recycle bin as item 1
+root > dessert.txt $ broken
+dessert.txt -> recipes.txt (link)
+root > dessert.txt $ show
+1 [alice] First [[recipes.txt]].
+2 [alice] Second [[recipes.txt]].
+dessert.txt | head c6 | 2 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > dessert.txt $ restore 1
+restored /recipes.txt
+root > dessert.txt $ broken
+root > dessert.txt $ as alice delete 1
+staged DeleteLine(L2)
+root > dessert.txt $ save
+saved c7 (1 op)
+root > dessert.txt $ open recipes.txt
+root > recipes.txt $ backlinks
+dessert.txt
+root > recipes.txt $ open dessert.txt
+root > dessert.txt $ as alice delete 1
+staged DeleteLine(L3)
+root > dessert.txt $ save
+saved c8 (1 op)
+root > dessert.txt $ open recipes.txt
+root > recipes.txt $ backlinks
+root > recipes.txt $ open dessert.txt
+root > dessert.txt $ as alice add "A [[ghost.txt]]."
+staged InsertLine(L4)
+root > dessert.txt $ as alice add "B [[ghost.txt]]."
+staged InsertLine(L5)
+root > dessert.txt $ save
+saved c9 (2 ops)
+root > dessert.txt $ broken
+dessert.txt -> ghost.txt (link)
+root > dessert.txt $ as alice delete 1
+staged DeleteLine(L4)
+root > dessert.txt $ save
+saved c10 (1 op)
+root > dessert.txt $ broken
+dessert.txt -> ghost.txt (link)
+root > dessert.txt $ new ghost.txt
+created ghost.txt (F3)
+root > dessert.txt $ broken
+root > dessert.txt $ open ghost.txt
+root > ghost.txt $ backlinks
+dessert.txt
+root > ghost.txt $ open dessert.txt
+root > dessert.txt $ as alice delete 1
+staged DeleteLine(L5)
+root > dessert.txt $ save
+saved c12 (1 op)
+root > dessert.txt $ open ghost.txt
+root > ghost.txt $ backlinks
+allocations: N made, N freed, 0 live

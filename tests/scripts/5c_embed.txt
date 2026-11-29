@@ -1,0 +1,33 @@
+# PRD 5.9: menu.txt embeds starters.txt, starters.txt embeds sauces.txt (saved)
+new menu.txt
+new starters.txt
+new sauces.txt
+new lunch.txt
+open sauces.txt
+as carol add "Mint chutney."
+save
+open starters.txt
+as bob add "Soup of the day."
+as bob embed sauces.txt
+save
+open menu.txt
+as alice add "Today's menu:"
+as alice embed starters.txt
+as bob add "Dessert: ice cream."
+save
+open sauces.txt
+as carol embed menu.txt
+open lunch.txt
+as carol embed sauces.txt
+open sauces.txt
+as carol add "{{embed:menu.txt}}"
+save
+# Still staged after the rejected save, and show uses the working text
+show
+discard
+open menu.txt
+show
+open lunch.txt
+show
+save
+broken

@@ -51,9 +51,13 @@ void EditCommands::checkAsUsage(const CommandLine& cmd) {
 std::string EditCommands::requireText(const CommandLine& cmd) {
     if (!cmd.hasText)
         throw CommandError("text must be inside double quotes");
-    if ((int)cmd.text.size() > maxLineLength)
-        throw CommandError("line text is longer than " + std::to_string(maxLineLength) + " characters");
+    checkLength(cmd.text);
     return cmd.text;
+}
+
+void EditCommands::checkLength(const std::string& text) {
+    if ((int)text.size() > maxLineLength)
+        throw CommandError("line text is longer than " + std::to_string(maxLineLength) + " characters");
 }
 
 //Edit and delete take an existing line, 1 to lines
@@ -86,7 +90,10 @@ void EditCommands::as(const CommandLine& cmd) {
         throw CommandError("invalid author \"" + author + "\"");
     //Embeds need the embed graph for the cycle check (step 5c)
     if (action == "embed")
-        throw CommandError("not available yet");
+    {
+        embed(doc, author, cmd.words.get(3));
+        return;
+    }
     //The usage check already made sure the number is digits only
     long long number = 0;
     if (action != "add")
@@ -129,19 +136,65 @@ void EditCommands::as(const CommandLine& cmd) {
     stage(doc, makeInsert(engine.takeLineId(), anchorId, text, author));
 }
 
+//Appended like add; the line limit comes before the name check, and the cycle check is last (D17, D57)
+void EditCommands::embed(Document* doc, const std::string& author, const std::string& target) {
+    std::string text = "{{embed:" + target + "}}";
+    checkLength(text);
+    checkLineLimit(doc);
+    if (!isLinkTarget(target))
+        throw CommandError("invalid name \"" + target + "\"");
+    unsigned long long targetId = engine.liveDocumentAt(engine.linkPath(doc, target));
+    std::string cycle;
+    if (targetId != 0 && engine.embedCycle(doc, targetId, cycle))
+        throw CommandError("embed rejected, it would create a cycle\n  " + cycle);
+    unsigned long long anchorId = doc->text.last() == nullptr ? 0 : doc->text.last()->lineId;
+    stage(doc, makeInsert(engine.takeLineId(), anchorId, text, author));
+}
+
+//Lines of every live document embedded in this line, from the working text, 4 more spaces per level
+void EditCommands::expandEmbeds(const Document* doc, const std::string& text, int level,
+                                HashSet<unsigned long long>& expanding) {
+    DynamicArray<std::string> targets;
+    scanEmbeds(text, targets);
+    std::string indent(4 * (level + 1), ' ');
+    for (int i = 0; i < targets.size() && level < maxEmbedLevels; i++)
+    {
+        unsigned long long id = engine.liveDocumentAt(engine.linkPath(doc, targets.get(i)));
+        if (id == 0)
+            continue;
+        if (expanding.contains(id))
+        {
+            engine.out << indent << "[embed cycle skipped]\n";
+            continue;
+        }
+        const Document* inner = *engine.documents.find(id);
+        expanding.add(id);
+        for (LineNode* line = inner->text.first(); line != nullptr; line = LineTree::next(line))
+        {
+            engine.out << indent << "[" << line->author << "] " << line->text << "\n";
+            expandEmbeds(inner, line->text, level + 1, expanding);
+        }
+        expanding.remove(id);
+    }
+}
+
 void EditCommands::show(const CommandLine& cmd) {
     requireWords(cmd, 1, 1, "show");
     Document* doc = engine.requireOpenDocument();
+    HashSet<unsigned long long> expanding;
+    expanding.add(doc->fileId);
     int number = 1;
     for (LineNode* line = doc->text.first(); line != nullptr; line = LineTree::next(line))
     {
         engine.out << number << " [" << line->author << "] " << line->text << "\n";
+        expandEmbeds(doc, line->text, 0, expanding);
         number++;
     }
     //Links out and backlinks stay 0 until the link graph (step 5c)
+    const Vertex* vertex = engine.links.vertex(doc->fileId);
     engine.out << doc->name() << " | head c" << doc->head->id << " | " << plural(doc->lineCount(), "line")
-               << " | staged " << doc->staged.size() << " | links out 0 | backlinks 0 | blocked "
-               << engine.blockedLineCount(doc) << "\n";
+               << " | staged " << doc->staged.size() << " | links out " << vertex->out.size() << " | backlinks "
+               << vertex->in.size() << " | blocked " << engine.blockedLineCount(doc) << "\n";
 }
 
 void EditCommands::authors(const CommandLine& cmd) {
@@ -175,6 +228,9 @@ void EditCommands::save(const CommandLine& cmd) {
         engine.out << "nothing to save\n";
         return;
     }
+    std::string cycle;
+    if (engine.findEmbedCycle(doc, doc->staged, cycle))
+        throw CommandError("save rejected, it would create an embed cycle\n  " + cycle);
     Commit* commit = engine.dag.createCommit(doc->head, doc->staged, engine.now());
     engine.setHead(doc, commit);
     engine.updateDerived(doc, commit->ops);

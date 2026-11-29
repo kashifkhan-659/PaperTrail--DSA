@@ -1,0 +1,42 @@
+# PRD 5.8: six documents in /food, then backlinks, related, broken and orphans
+mkdir food
+cd food
+new breakfast.txt
+new recipes.txt
+new shopping.txt
+new market.txt
+new dessert.txt
+new notes.txt
+open breakfast.txt
+as alice add "Pancakes, see [[recipes.txt]]."
+save
+open recipes.txt
+as bob add "Morning: [[breakfast.txt]]"
+as bob add "Buy from [[shopping.txt]]"
+save
+open shopping.txt
+as carol add "Go to [[market.txt]]."
+save
+open market.txt
+as dave add "Open daily."
+save
+open dessert.txt
+as erin add "Try [[recipes.txt]]."
+save
+open notes.txt
+as frank add "Ask [[ghost.txt]]."
+save
+open recipes.txt
+backlinks
+related 2
+related 1
+related 0
+related 9
+show
+open breakfast.txt
+show
+open notes.txt
+backlinks
+cd /food
+broken
+orphans

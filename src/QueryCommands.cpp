@@ -70,3 +70,56 @@ void QueryCommands::search(const CommandLine& cmd) {
     else
         engine.out << passed.size() << " of " << plural(liveCount, "document") << " passed)\n";
 }
+
+std::string QueryCommands::nameOf(unsigned long long fileId) const {
+    return engine.displayName(*engine.documents.find(fileId));
+}
+
+void QueryCommands::backlinks(const CommandLine& cmd) {
+    requireWords(cmd, 1, 1, "backlinks");
+    Document* doc = engine.requireOpenDocument();
+    const DynamicArray<Edge>& in = engine.links.vertex(doc->fileId)->in;
+    for (int i = 0; i < in.size(); i++)
+        engine.out << nameOf(in.get(i).other) << "\n";
+}
+
+void QueryCommands::related(const CommandLine& cmd) {
+    const char* usage = "related <h>";
+    requireWords(cmd, 2, 2, usage);
+    long long hops = numberArgument(cmd, 1, usage);
+    Document* doc = engine.requireOpenDocument();
+    DynamicArray<unsigned long long> order;
+    DynamicArray<int> distance;
+    engine.links.bfs(doc->fileId, (int)hops, order, distance);
+    for (int i = 0; i < order.size(); i++)
+        engine.out << distance.get(i) << " " << nameOf(order.get(i)) << "\n";
+}
+
+void QueryCommands::printBroken(const Document* doc, const DocGraph& graph, const char* kind) {
+    const DynamicArray<PendingRef>& unresolved = graph.vertex(doc->fileId)->unresolved;
+    for (int i = 0; i < unresolved.size(); i++)
+        engine.out << engine.displayName(doc) << " -> " << engine.displayPath(unresolved.get(i).path) << " (" << kind
+                   << ")\n";
+}
+
+void QueryCommands::broken(const CommandLine& cmd) {
+    requireWords(cmd, 1, 1, "broken");
+    for (unsigned long long id = 1; id < engine.nextFileId; id++)
+    {
+        Document** doc = engine.documents.find(id);
+        if (doc == nullptr || (*doc)->inBin)
+            continue;
+        printBroken(*doc, engine.links, "link");
+        printBroken(*doc, engine.embeds, "embed");
+    }
+}
+
+void QueryCommands::orphans(const CommandLine& cmd) {
+    requireWords(cmd, 1, 1, "orphans");
+    for (unsigned long long id = 1; id < engine.nextFileId; id++)
+    {
+        Document** doc = engine.documents.find(id);
+        if (doc != nullptr && !(*doc)->inBin && engine.links.vertex(id)->in.size() == 0)
+            engine.out << engine.displayName(*doc) << "\n";
+    }
+}
