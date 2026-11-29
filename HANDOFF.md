@@ -7,43 +7,44 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 4b (merge conflicts, answers, atomic abort) done; gate G4b passed and `step-4b` is merged
-  into `main`. Phase 4 (merge) is complete.
-- **Next step:** **Step 5a — B+ tree (standalone)** (Plan.md §4), then 5b.
-- **Last step commits:** `Step 4b: merge conflicts and atomic abort`, plus any `Fix:` commits from the gate/review.
+- **Phase / step:** Step 5a (B+ tree, standalone) done; gate G5a passed and `step-5a` is merged into `main`.
+- **Next step:** **Step 5b — Index maintenance, commit filters, search** (Plan.md §4), then 5c.
+- **Last step commits:** `Step 5a: B+ tree with borrow and merge`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 435 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (11 step-2 scripts, 10 3b
-  scripts, 6 3c scripts, 4 4a scripts, 9 new 4b scripts, two keyboard tests and two command-line checks, each ending
-  `0 live`). The strict build has zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2` to `step-4b` are merged and can be deleted.
+- **Tests:** `unit tests: 496 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (unchanged: 5a adds no
+  scripts, the tree is not wired into the engine yet). The strict build has zero warnings; the banned-code check prints
+  nothing.
+- **Branches:** `main` (gated work). `step-2` to `step-5a` are merged and can be deleted.
 
 ## 2. Last session summary
-- `Merger::takeConflict(op, line)`: uses the remembered answer for the LineID if there is one (D29), else prints the
-  conflict block (`edit vs edit`, `delete vs edit`, `edit vs delete`; `(deleted)` for a missing side) and asks through
-  `askTake`. Keep counts the line as kept, take lets the caller apply the incoming op, abort sets `aborted` and the
-  replay loop stops; `run` then prints `merge aborted, nothing changed` and returns (the working copy dies with the
-  Merger, no CommitID is used).
-- Take on edit vs delete re-inserts the line with the incoming text and author after `TouchInfo::deletePrev` (from the
-  target's newest DeleteLine), at the top when that is 0, or after the last line when that line is gone (D32).
-- `askTake`: `choose keep or take (or abort): `, then `choose keep, take or abort: ` for any other answer; at end of
-  input a newline, then abort.
-- `Console::readAnswer` reads the next non-blank, non-`#` line of `input` (the keyboard, or the innermost script),
-  strips `\r`, echoes it after the question in script mode, trims spaces and tabs, and does not tick. A `Console` with
-  no input (unit tests) returns false.
-- D73 (PRD §6): no repeated question for skipped lines, script answers echoed as written, the newline before the abort
-  at end of input, take-to-the-end not noted, aborted/refused merges use no CommitID.
-- Tests: 18 unit tests (`testMergeConflicts` with a `ScriptedAnswers` source: recorded edit, re-ask count, abort after
-  a take, end of input, the three re-insert anchors, the take on delete vs edit at the first line, newest DeleteLine) and 9 scripts: `4b_example_b`,
-  `4b_example_c_take`, `4b_example_c_keep`, `4b_abort`, `4b_reask`, `4b_remembered`, `4b_eof` (with
-  `tests/scripts/run/merge_eof.txt`), `4b_ticks`, `4b_limit` (5,001 lines refused, exactly 5,000 merges), plus the
-  keyboard test `tests/keyboard/4b_keyboard.txt`.
+- `src/BPlusTree.h/.cpp`: `Posting`, `BPlusNode`, `BPlusTree(order)` with `addPosting`, `removePosting`, `find`,
+  `prefixScan`, `purgeFiles`, `check(name, detail)` and the test-only `dump()`. Constants `defaultBplusOrder = 4` and
+  `fuzzBplusOrder = 3` (D58) are in BPlusTree.h.
+- Insert: leaf split keeps ⌊count/2⌋ on the left and copies the right leaf's first key up; internal split moves key
+  count/2 up; a root split grows the height. Remove: borrow left, borrow right, merge left, merge right, for leaves and
+  internal nodes (rotation through the parent / pulling the separator down), parents repaired on the way up, a root with
+  one child is replaced. Then `fixSeparator` replaces the one separator that may still equal the removed key.
+- `purgeFiles` scans the leaf chain once, compacts every list, then removes the emptied keys. `prefixScan` descends to
+  the first key ≥ prefix, walks the leaf links while keys match, sorts with `stableSort` and drops duplicates; it
+  replaces `out`.
+- `check` reports `bplus-order` (key ranges), `bplus-fill`, `bplus-depth`, `bplus-separator`, `bplus-links` and
+  `bplus-posting` (list sorted, non-empty, no duplicates); detail like `node [flour honey], 3 children`.
+- Tests (61 new): `testBPlusTreeShapes` (PRD 5.7.1 m = 3 dumps after each insert, the borrow and merge examples, borrow
+  right with a stale root separator, rotation through the root, merge left, m = 4 first-key removal, emptying),
+  `testBPlusTreePostings` (sorted/duplicate-free lists, missing removals, PRD 5.7.2 keys with `s*`, `ma*` and more,
+  the PRD 5.7.1 edit example, `purgeFiles`), `testBPlusTreeRandom` (5,000 adds/removes/purges for m = 3, 4, 5 against a
+  table, `check()` and every token's list after every operation, prefix scans every 25 steps).
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read Memory.md §10 (the new 4b lines) before building on Merger.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 5a prompt from Plan.md §4.
-3. Still open from earlier steps: warn once per line still present after a merge (6a, D23), `findEmbedCycle` in merge
-   (5c), postings and graph edges in `Engine::forkDocument` (5b, 5c), the fuzzer's own `AnswerSource` (6c).
-4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
+1. `git pull` on `main`. Read Memory.md §10 (the new B+ tree lines) before wiring the index.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 5b prompt from Plan.md §4.
+3. 5b: add `bplusOrder` to `Engine`'s constructor, `Engine::indexOp` from `updateDerived`, postings in
+   `Engine::forkDocument`, the purge in emptybin, and `search` in QueryCommands (remove `search` from
+   `Console::checkLaterCommand`).
+4. Still open from earlier steps: warn once per line still present after a merge (6a, D23), `findEmbedCycle` in merge
+   (5c), graph edges in `Engine::forkDocument` (5c), the fuzzer's own `AnswerSource` (6c), `BPlusTree::collectAll`
+   (6b).
+5. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
 ## 4. Team board (humans fill this in)
@@ -73,7 +74,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 435 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 4b).
+`unit tests: 496 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 5a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text
