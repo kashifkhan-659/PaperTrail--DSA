@@ -1,0 +1,18 @@
+# PRD 5.11: block a word, then a line that holds it warns, counts in the status line and in the avoided lookups
+# The first four lines have no tokens, so the only avoided lookups are buy, eggs, and, milk
+new notes.txt
+open notes.txt
+as alice add "-----"
+as alice add "*****"
+as alice add "....."
+as alice add "+++++"
+as alice add "~~~~~"
+as alice add "!!!!!"
+as alice delete 6
+as alice delete 5
+save
+block spam
+as bob add "Buy SPAM, eggs and milk."
+show
+block scam
+blocked

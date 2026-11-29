@@ -1,0 +1,137 @@
+root $ new recipes.txt
+created recipes.txt (F1)
+root $ open recipes.txt
+root > recipes.txt $ as alice add "Pancakes need eggs and flour."
+staged InsertLine(L1)
+root > recipes.txt $ as bob add "Serve with honey."
+staged InsertLine(L2)
+root > recipes.txt $ as alice add "Cook five minutes per side."
+staged InsertLine(L3)
+root > recipes.txt $ save
+saved c2 (3 ops)
+root > recipes.txt $ similar 1 0
+no pairs at or above 0%
+root > recipes.txt $ fork recipes.txt vegan.txt
+created vegan.txt (F2) as a fork of recipes.txt at c2
+root > recipes.txt $ open vegan.txt
+root > vegan.txt $ as carol edit 2 "Serve with maple syrup."
+staged EditLine(L2)
+root > vegan.txt $ save
+saved c3 (1 op)
+root > vegan.txt $ new tiny.txt
+created tiny.txt (F3)
+root > vegan.txt $ open tiny.txt
+root > tiny.txt $ as dan add "Hi there."
+staged InsertLine(L4)
+root > tiny.txt $ new empty.txt
+created empty.txt (F4)
+root > tiny.txt $ similar 3 90
+no pairs at or above 90%
+root > tiny.txt $ similar 3
+no pairs at or above 80%
+root > tiny.txt $ similar 3 73
+no pairs at or above 73%
+root > tiny.txt $ similar 3 72
+rank  A            B               bloom  exact  note
+1     recipes.txt  vegan.txt         73%    73%  fork-related (LCA c2)
+root > tiny.txt $ new my_notes_file.txt
+created my_notes_file.txt (F5)
+root > tiny.txt $ open my_notes_file.txt
+root > my_notes_file.txt $ as erin add "Eggs and flour."
+staged InsertLine(L5)
+root > my_notes_file.txt $ as erin add "Add milk."
+staged InsertLine(L6)
+root > my_notes_file.txt $ new notes_copy.txt
+created notes_copy.txt (F6)
+root > my_notes_file.txt $ open notes_copy.txt
+root > notes_copy.txt $ as erin add "Eggs and flour."
+staged InsertLine(L7)
+root > notes_copy.txt $ as erin add "Add milk."
+staged InsertLine(L8)
+root > notes_copy.txt $ new preheat.txt
+created preheat.txt (F7)
+root > notes_copy.txt $ open preheat.txt
+root > preheat.txt $ as fay add "Preheat the oven to 180 degrees."
+staged InsertLine(L9)
+root > preheat.txt $ new baking.txt
+created baking.txt (F8)
+root > preheat.txt $ open baking.txt
+root > baking.txt $ as fay add "Preheat the oven to 180 degrees."
+staged InsertLine(L10)
+root > baking.txt $ as fay add "Mix the flour and the sugar."
+staged InsertLine(L11)
+root > baking.txt $ as fay add "Bake for twenty minutes."
+staged InsertLine(L12)
+root > baking.txt $ mkdir sub
+root > baking.txt $ cd sub
+root > sub $ new far.txt
+created far.txt (F9)
+root > sub $ open far.txt
+root > sub > far.txt $ as gus add "Preheat the oven to 180 degrees."
+staged InsertLine(L13)
+root > sub > far.txt $ cd ..
+root $ new gone.txt
+created gone.txt (F10)
+root $ open gone.txt
+root > gone.txt $ as hal add "Eggs and flour."
+staged InsertLine(L14)
+root > gone.txt $ as hal add "Add milk."
+staged InsertLine(L15)
+root > gone.txt $ save
+saved c12 (2 ops)
+root > gone.txt $ rm gone.txt
+moved gone.txt to the recycle bin as item 1
+root $ similar 10
+rank  A            B               bloom  exact  note
+1     my_notes_file.txt notes_copy.txt   100%   100%
+2     preheat.txt  baking.txt       100%   100%
+3     preheat.txt  /sub/far.txt     100%   100%
+4     baking.txt   /sub/far.txt     100%   100%
+root $ similar 2
+rank  A            B               bloom  exact  note
+1     my_notes_file.txt notes_copy.txt   100%   100%
+2     preheat.txt  baking.txt       100%   100%
+root $ similar 6 30
+rank  A            B               bloom  exact  note
+1     my_notes_file.txt notes_copy.txt   100%   100%
+2     preheat.txt  baking.txt       100%   100%
+3     preheat.txt  /sub/far.txt     100%   100%
+4     baking.txt   /sub/far.txt     100%   100%
+5     recipes.txt  vegan.txt         73%    73%  fork-related (LCA c2)
+6     recipes.txt  my_notes_file.txt   33%    33%
+root $ similar 30 0
+rank  A            B               bloom  exact  note
+1     my_notes_file.txt notes_copy.txt   100%   100%
+2     preheat.txt  baking.txt       100%   100%
+3     preheat.txt  /sub/far.txt     100%   100%
+4     baking.txt   /sub/far.txt     100%   100%
+5     recipes.txt  vegan.txt         73%    73%  fork-related (LCA c2)
+6     recipes.txt  my_notes_file.txt   33%    33%
+7     recipes.txt  notes_copy.txt    33%    33%
+8     vegan.txt    my_notes_file.txt   33%    33%
+9     vegan.txt    notes_copy.txt    33%    33%
+10    recipes.txt  preheat.txt       25%     0%
+11    recipes.txt  /sub/far.txt      25%     0%
+12    recipes.txt  baking.txt        14%     0%
+13    vegan.txt    preheat.txt        0%     0%
+14    vegan.txt    baking.txt         0%     0%
+15    vegan.txt    /sub/far.txt       0%     0%
+16    my_notes_file.txt preheat.txt        0%     0%
+17    my_notes_file.txt baking.txt         0%     0%
+18    my_notes_file.txt /sub/far.txt       0%     0%
+19    notes_copy.txt preheat.txt        0%     0%
+20    notes_copy.txt baking.txt         0%     0%
+21    notes_copy.txt /sub/far.txt       0%     0%
+root $ cd sub
+root > sub $ similar 2
+rank  A            B               bloom  exact  note
+1     /my_notes_file.txt /notes_copy.txt  100%   100%
+2     /preheat.txt /baking.txt      100%   100%
+root > sub $ cd ..
+root $ open vegan.txt
+root > vegan.txt $ as carol edit 2 "Serve with honey."
+staged EditLine(L2)
+root > vegan.txt $ similar 1
+rank  A            B               bloom  exact  note
+1     recipes.txt  vegan.txt        100%   100%  fork-related (LCA c2)
+allocations: N made, N freed, 0 live

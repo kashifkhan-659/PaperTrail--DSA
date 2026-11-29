@@ -8,6 +8,7 @@
 #include "CommitDag.h"
 #include "BPlusTree.h"
 #include "DocGraph.h"
+#include "Blocklist.h"
 #include "HashMap.h"
 
 const int maxDocuments = 50;
@@ -28,6 +29,7 @@ public:
     BPlusTree index;                  //Follows the saved text of every live and binned document
     DocGraph links;                   //Both graphs follow the saved text of live documents
     DocGraph embeds;
+    Blocklist blocklist;
     HashMap<unsigned long long, Document*> documents;   //Live and binned
     int documentCount;                //Live + binned (limit 50)
     unsigned long long nextFileId;
@@ -55,9 +57,10 @@ public:
     void emptyBin(int& itemsDeleted, int& documentsFreed);
 
     unsigned long long takeLineId();
-    //Stubs until step 6a (blocklist): no warnings yet and no blocked lines
+    //One warning per distinct blocked word in the line, in the order they first appear
     void warnBlocked(const Document* doc, const LineNode* line);
-    int blockedLineCount(const Document* doc) const;
+    //Lines with at least one blocked word (counts no avoided lookups)
+    int blockedLineCount(const Document* doc);
 
     //The only way a head changes: the new head gains a reference before the old one loses its own
     void setHead(Document* doc, Commit* commit);

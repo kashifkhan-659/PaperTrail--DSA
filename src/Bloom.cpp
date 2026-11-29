@@ -79,3 +79,67 @@ int BloomFilter::setBitCount() const {
     }
     return total;
 }
+
+CountingBloomFilter::CountingBloomFilter(int counterTotal, int hashTotal)
+    : counters(nullptr), total(counterTotal), hashes(hashTotal) {
+    counters = new unsigned char[total]();
+}
+
+CountingBloomFilter::~CountingBloomFilter() {
+    delete[] counters;
+}
+
+void CountingBloomFilter::add(const std::string& item) {
+    unsigned long long h1 = fnv1a(item);
+    unsigned long long h2 = djb2(item) | 1;
+    for (int i = 0; i < hashes; i++)
+    {
+        unsigned long long position = bloomPosition(h1, h2, i, total);
+        if (counters[position] < counterLimit)
+            counters[position]++;
+    }
+}
+
+void CountingBloomFilter::remove(const std::string& item) {
+    unsigned long long h1 = fnv1a(item);
+    unsigned long long h2 = djb2(item) | 1;
+    for (int i = 0; i < hashes; i++)
+    {
+        unsigned long long position = bloomPosition(h1, h2, i, total);
+        if (counters[position] > 0 && counters[position] < counterLimit)
+            counters[position]--;
+    }
+}
+
+bool CountingBloomFilter::mightContain(const std::string& item) const {
+    unsigned long long h1 = fnv1a(item);
+    unsigned long long h2 = djb2(item) | 1;
+    for (int i = 0; i < hashes; i++)
+    {
+        if (counters[bloomPosition(h1, h2, i, total)] == 0)
+            return false;
+    }
+    return true;
+}
+
+int CountingBloomFilter::saturatedCount() const {
+    int saturated = 0;
+    for (int i = 0; i < total; i++)
+    {
+        if (counters[i] == counterLimit)
+            saturated++;
+    }
+    return saturated;
+}
+
+int CountingBloomFilter::counterAt(int position) const {
+    return counters[position];
+}
+
+int CountingBloomFilter::size() const {
+    return total;
+}
+
+int CountingBloomFilter::hashCount() const {
+    return hashes;
+}

@@ -1,0 +1,22 @@
+# fptest: the formula beside the measured rate for 10,000 queries never added; counting adds saturated counters
+# Three sizes for the report: m = 320, 640, 1280 with k = 7, n = 64
+fptest bloom 640 7 64
+fptest counting 640 7 64
+fptest bloom 320 7 64
+fptest bloom 1280 7 64
+fptest bloom 64 3 10
+fptest bloom 1 1 1
+fptest counting 16 2 200
+fptest bloom 100 1 0
+fptest counting 1024 3 2000
+# Leading zeros are the same numbers
+fptest bloom 0640 07 064
+# m and k at least 1, n at least 0, and only bloom or counting
+fptest counting 0 3 10
+fptest counting 64 0 10
+fptest bloom 64 3 -1
+fptest Bloom 64 3 10
+fptest bloom 64 3
+fptest counting 64 3 10 1
+fptest bloom 1000000000 3 1
+fptest "bloom" 64 3 10

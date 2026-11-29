@@ -1,0 +1,40 @@
+root $ new notes.txt
+created notes.txt (F1)
+root $ open notes.txt
+root > notes.txt $ as alice add "-----"
+staged InsertLine(L1)
+root > notes.txt $ as alice add "*****"
+staged InsertLine(L2)
+root > notes.txt $ as alice add "....."
+staged InsertLine(L3)
+root > notes.txt $ as alice add "+++++"
+staged InsertLine(L4)
+root > notes.txt $ as alice add "~~~~~"
+staged InsertLine(L5)
+root > notes.txt $ as alice add "!!!!!"
+staged InsertLine(L6)
+root > notes.txt $ as alice delete 6
+staged DeleteLine(L6)
+root > notes.txt $ as alice delete 5
+staged DeleteLine(L5)
+root > notes.txt $ save
+saved c2 (8 ops)
+root > notes.txt $ block spam
+blocked spam
+root > notes.txt $ as bob add "Buy SPAM, eggs and milk."
+staged InsertLine(L7)
+warning: line 5 contains blocked word "spam"
+root > notes.txt $ show
+1 [alice] -----
+2 [alice] *****
+3 [alice] .....
+4 [alice] +++++
+5 [bob] Buy SPAM, eggs and milk.
+notes.txt | head c2 | 5 lines | staged 1 | links out 0 | backlinks 0 | blocked 1
+root > notes.txt $ block scam
+blocked scam
+root > notes.txt $ blocked
+scam
+spam
+exact lookups avoided: 4
+allocations: N made, N freed, 0 live

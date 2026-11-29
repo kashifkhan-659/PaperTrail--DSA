@@ -1,0 +1,48 @@
+root $ new base.txt
+created base.txt (F1)
+root $ open base.txt
+root > base.txt $ as alice add "first line"
+staged InsertLine(L1)
+root > base.txt $ save
+saved c2 (1 op)
+root > base.txt $ fork base.txt other.txt
+created other.txt (F2) as a fork of base.txt at c2
+root > base.txt $ block spam
+blocked spam
+root > base.txt $ open other.txt
+root > other.txt $ as bob add "spam one"
+staged InsertLine(L2)
+warning: line 2 contains blocked word "spam"
+root > other.txt $ as bob edit 2 "spam two"
+staged EditLine(L2)
+warning: line 2 contains blocked word "spam"
+root > other.txt $ as bob add "spam to delete"
+staged InsertLine(L3)
+warning: line 3 contains blocked word "spam"
+root > other.txt $ as bob delete 3
+staged DeleteLine(L3)
+root > other.txt $ as bob add "clean line"
+staged InsertLine(L4)
+root > other.txt $ save
+saved c3 (5 ops)
+root > other.txt $ open base.txt
+root > base.txt $ as alice insert 1 "top line"
+staged InsertLine(L5)
+root > base.txt $ as alice insert 1 "very top"
+staged InsertLine(L6)
+root > base.txt $ save
+saved c4 (2 ops)
+root > base.txt $ merge other.txt into base.txt
+warning: line 4 contains blocked word "spam"
+merged other.txt into base.txt as c5: 5 applied, 0 skipped, 0 kept, 0 noted
+root > base.txt $ show
+1 [alice] very top
+2 [alice] top line
+3 [alice] first line
+4 [bob] spam two
+5 [bob] clean line
+base.txt | head c5 | 5 lines | staged 0 | links out 0 | backlinks 0 | blocked 1
+root > base.txt $ blocked
+spam
+exact lookups avoided: 15
+allocations: N made, N freed, 0 live

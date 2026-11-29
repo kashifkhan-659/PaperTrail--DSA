@@ -1,0 +1,60 @@
+root $ fptest bloom 640 7 64
+fptest bloom m=640 k=7 n=64
+formula  : 0.82%   (1 - e^(-kn/m))^k
+measured : 0.83%   (83 of 10000 queries answered "probably present")
+root $ fptest counting 640 7 64
+fptest counting m=640 k=7 n=64
+formula  : 0.82%   (1 - e^(-kn/m))^k
+measured : 0.83%   (83 of 10000 queries answered "probably present")
+saturated counters: 0
+root $ fptest bloom 320 7 64
+fptest bloom m=320 k=7 n=64
+formula  : 13.78%  (1 - e^(-kn/m))^k
+measured : 17.54%  (1754 of 10000 queries answered "probably present")
+root $ fptest bloom 1280 7 64
+fptest bloom m=1280 k=7 n=64
+formula  : 0.02%   (1 - e^(-kn/m))^k
+measured : 0.04%   (4 of 10000 queries answered "probably present")
+root $ fptest bloom 64 3 10
+fptest bloom m=64 k=3 n=10
+formula  : 5.24%   (1 - e^(-kn/m))^k
+measured : 4.94%   (494 of 10000 queries answered "probably present")
+root $ fptest bloom 1 1 1
+fptest bloom m=1 k=1 n=1
+formula  : 63.21%  (1 - e^(-kn/m))^k
+measured : 100.00% (10000 of 10000 queries answered "probably present")
+root $ fptest counting 16 2 200
+fptest counting m=16 k=2 n=200
+formula  : 100.00% (1 - e^(-kn/m))^k
+measured : 100.00% (10000 of 10000 queries answered "probably present")
+saturated counters: 14
+root $ fptest bloom 100 1 0
+fptest bloom m=100 k=1 n=0
+formula  : 0.00%   (1 - e^(-kn/m))^k
+measured : 0.00%   (0 of 10000 queries answered "probably present")
+root $ fptest counting 1024 3 2000
+fptest counting m=1024 k=3 n=2000
+formula  : 99.15%  (1 - e^(-kn/m))^k
+measured : 98.31%  (9831 of 10000 queries answered "probably present")
+saturated counters: 3
+root $ fptest bloom 0640 07 064
+fptest bloom m=640 k=7 n=64
+formula  : 0.82%   (1 - e^(-kn/m))^k
+measured : 0.83%   (83 of 10000 queries answered "probably present")
+root $ fptest counting 0 3 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest counting 64 0 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 64 3 -1
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest Bloom 64 3 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 64 3
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest counting 64 3 10 1
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 1000000000 3 1
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest "bloom" 64 3 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+allocations: N made, N freed, 0 live

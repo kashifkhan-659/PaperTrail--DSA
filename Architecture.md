@@ -460,9 +460,10 @@ struct Vertex {
 ### 4.20 Blocklist (layer 2)
 
 `CountingBloomFilter filter` (1024, 3), `HashSet<std::string> words`, `long long avoidedLookups`.
-`block(word)`, `unblock(word)` (throw the PRD errors), `isBlocked(token, countAvoided)` — if any counter is 0 →
-false and (if `countAvoided`) `avoidedLookups++`; else the exact set decides. Only edit warnings pass
-`countAvoided = true`; `show`'s blocked count and the checker pass false. `sortedWords(out)` uses `stableSort`.
+`block(word)`, `unblock(word)` (throw the PRD errors, return the lowercased word), `isBlocked(token, countAvoided)` —
+if any counter is 0 → false and (if `countAvoided`) `avoidedLookups++`; else the exact set decides. Only edit warnings
+pass `countAvoided = true`; `show`'s blocked count and the checker pass false. `sortedWords(out)` uses `stableSort`.
+Read-only `avoidedLookups()` and `counters()` (the filter, for tests and the checker).
 
 ### 4.21 Engine (layer 4)
 

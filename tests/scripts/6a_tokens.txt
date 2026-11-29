@@ -1,0 +1,31 @@
+# Whole tokens only, one warning per distinct word in first-appearance order, every kind of edit, and the errors
+new a.txt
+open a.txt
+blocked
+block spam
+block SCAM
+block spam
+block Spam
+block Spam!
+block spam-free
+unblock hello
+unblock Spam!
+as alice add "SPAM-free food"
+as alice add "spammer and spam2 are fine"
+as alice add "scam, spam, SCAM again"
+as alice insert 1 "spam first"
+as alice edit 3 "now spam2 only"
+as alice edit 3 "now Spam"
+# Deletes are not checked; embed lines are
+as alice delete 1
+as alice embed spam.txt
+show
+blocked
+# Unblocking changes the status count at once; show never counts avoided lookups
+unblock spam
+show
+blocked
+unblock SCAM
+unblock scam
+blocked
+save

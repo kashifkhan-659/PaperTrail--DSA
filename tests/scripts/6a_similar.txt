@@ -1,0 +1,63 @@
+# similar: shingle containment, Bloom estimate beside the exact value, ties in visit order
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+# One document with shingles makes no pair
+similar 1 0
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+save
+# Fewer than three tokens, or none: skipped
+new tiny.txt
+open tiny.txt
+as dan add "Hi there."
+new empty.txt
+# 8 of 11 shingles is 72.7%: printed as 73%, but below a 73% threshold
+similar 3 90
+similar 3
+similar 3 73
+similar 3 72
+new my_notes_file.txt
+open my_notes_file.txt
+as erin add "Eggs and flour."
+as erin add "Add milk."
+new notes_copy.txt
+open notes_copy.txt
+as erin add "Eggs and flour."
+as erin add "Add milk."
+new preheat.txt
+open preheat.txt
+as fay add "Preheat the oven to 180 degrees."
+new baking.txt
+open baking.txt
+as fay add "Preheat the oven to 180 degrees."
+as fay add "Mix the flour and the sugar."
+as fay add "Bake for twenty minutes."
+mkdir sub
+cd sub
+new far.txt
+open far.txt
+as gus add "Preheat the oven to 180 degrees."
+cd ..
+new gone.txt
+open gone.txt
+as hal add "Eggs and flour."
+as hal add "Add milk."
+save
+rm gone.txt
+# A binned copy does not count; far.txt prints by its path; a short passage inside a longer one is 100%
+similar 10
+similar 2
+similar 6 30
+similar 30 0
+cd sub
+similar 2
+cd ..
+# The working text counts, staged edits included
+open vegan.txt
+as carol edit 2 "Serve with honey."
+similar 1

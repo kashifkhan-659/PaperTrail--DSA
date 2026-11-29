@@ -241,7 +241,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   the 6b rebuild check must compare edges as multisets (Architecture §7.1 already says so).
 - `show` expands embeds from the working text by reading every embed line again (not the graph), so a staged
   hand-typed embed shows up (and a staged self-embed prints `[embed cycle skipped]`).
-- `Console::checkLaterCommand` now only holds `blocked similar block unblock fptest check fuzz`.
+- `Console::checkLaterCommand` now only holds `check fuzz` (6a moved `blocked similar block unblock fptest` out).
 - `2_usage`'s `broken` (no documents) now prints nothing; `3b_errors`'s `as alice embed other.txt` now stages L6 (D75).
 - Python on Windows writes CRLF and reads cp1252 in text mode: open files with `newline='', encoding='utf-8'`.
 - The 4a stubs are gone (4b): `Merger::takeConflict` asks or uses the remembered answer, `Console::readAnswer` reads the
@@ -266,6 +266,17 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   `root $ `) need them put back (`sed -i 's/:$/: /'`).
 - Shell heredocs through the Bash tool turn `\n` inside strings into real newlines; edit C++ string literals with the
   Edit tool.
+- Every add/insert/edit/embed counts avoided lookups even when the blocklist is empty (every token then hits a zero
+  counter). PRD 5.11's `exact lookups avoided: 4` only holds because `6a_block` builds the first lines from token-free
+  text. Expected avoided counts, Bloom estimates and fptest measured rates were worked out with a small independent
+  model of PRD 3.3 (hashes, positions), not copied from the program.
+- `warnBlocked` checks every token occurrence (so repeats count avoided lookups twice) but prints each word once.
+  Commands must validate before printing anything (block/unblock store the returned word, then print).
+- `similar`'s threshold uses the exact fraction: 8 of 11 shingles prints `73%` but fails `similar 3 73` (`6a_similar`).
+- `fptest` allocates m bytes (counting) or m/8 bytes (bloom) and loops n times; `fptest counting 999999999 ...` asks for
+  about 1 GB. Nothing caps it (D44 only sets lower bounds).
+- 6b checker: `blockedLineCount` passes `countAvoided = false`; the checker must too, so `blocked` output stays the same
+  with `check on`.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
@@ -281,13 +292,13 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
 | 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
-| 6a blocklist + similarity | pending | | |
+| 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 62 script/keyboard/command-line tests pass, 0 live; D80–D82 |
 | 6b checker | pending | | |
 | 6c fuzzer | pending | | |
 | 6d report + audit | pending | | |
 
 ## 12. Decision log
-The full list is PRD §6 (D1–D79) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
+The full list is PRD §6 (D1–D82) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
 | Date | ID | Decision | Why |
 |------|----|----------|-----|
 | 2026-11-22 | – | Hybrid phases: steps 1+2 share gate G1-2; phases 3–6 split into sub-steps | user's third option |
@@ -330,6 +341,10 @@ The full list is PRD §6 (D1–D79) and PRD §10 (conflicts C1–C5). Add new de
 | 2026-11-30 | D78 | save/merge embed check replays the ops on edge and pending counts; checks every target that ends with a new edge | an embed added and deleted before saving leaves no edge; a re-added D38 pending embed must be checked |
 | 2026-11-30 | D79 | `[embed cycle skipped]` at the nested indent; level-8 lines print, their embeds do not expand | PRD gives only "stops at 8 levels" |
 | 2026-11-30 | – | `maxEmbedLevels = 8` in EditCommands.h; `DocGraph` keeps `highestId` for FileID-order scans | only `show` uses the limit; the graph does not know `nextFileId` |
+| 2026-11-30 | D80 | similar's exact column is the larger exact direction on its own | "score = larger direction" applied to each column |
+| 2026-11-30 | D81 | merge warnings once per line, order of first applied op | D23 left the order open |
+| 2026-11-30 | D82 | fptest formula rounded to hundredths, halves up | same rounding rule as every other percentage |
+| 2026-11-30 | – | `Blocklist::block/unblock` return the lowercased word; `blockedLineCount` is not const | the command prints the word it stored; `isBlocked` may count avoided lookups |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

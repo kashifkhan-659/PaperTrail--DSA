@@ -179,12 +179,35 @@ unsigned long long Engine::takeLineId() {
     return nextLineId++;
 }
 
-//Stub until step 6a: the blocklist does not exist yet, so there is nothing to warn about
-void Engine::warnBlocked(const Document*, const LineNode*) {}
+void Engine::warnBlocked(const Document* doc, const LineNode* line) {
+    DynamicArray<std::string> tokens;
+    tokenize(line->text, tokens);
+    HashSet<std::string> warned;
+    for (int i = 0; i < tokens.size(); i++)
+    {
+        //Every occurrence is checked, so each one that hits a zero counter is an avoided lookup
+        if (blocklist.isBlocked(tokens.get(i), true) && warned.add(tokens.get(i)))
+            out << "warning: line " << doc->text.lineNumberOf(line->lineId) << " contains blocked word \""
+                << tokens.get(i) << "\"\n";
+    }
+}
 
-//Stub until step 6a
-int Engine::blockedLineCount(const Document*) const {
-    return 0;
+int Engine::blockedLineCount(const Document* doc) {
+    int blocked = 0;
+    for (LineNode* line = doc->text.first(); line != nullptr; line = LineTree::next(line))
+    {
+        DynamicArray<std::string> tokens;
+        tokenize(line->text, tokens);
+        for (int i = 0; i < tokens.size(); i++)
+        {
+            if (blocklist.isBlocked(tokens.get(i), false))
+            {
+                blocked++;
+                break;
+            }
+        }
+    }
+    return blocked;
 }
 
 void Engine::setHead(Document* doc, Commit* commit) {
