@@ -38,7 +38,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 | Member | Doing now | Branch | Since |
 |--------|-----------|--------|-------|
 | KashifKhan-659 | Step 1 done (`7606aaa`), handed over | `main` | 2026-11-27 |
-| (partner: your name) | Step 2 — console and explorer, then gate G1-2 | `main` | |
+| Huzaifa | Step 2 — console and explorer, then gate G1-2 | `step-2` | 2026-11-28 |
 | | | | |
 
 Rules: `git pull` before you start, `git push` after your gate passes, then update §1–§4 here (Claude Code does
