@@ -1151,6 +1151,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D70 | rm staged order | the staged document named by `rm <folder>` is the first in the folder's children order, depth first (restored items are at the end, D14) |
 | D71 | view commit form | `view c007` is `view c7` (D63); the header and the `is not in the first-parent history` error print the ID without leading zeros |
 | D72 | merge names | `merge` resolves the incoming path, then the target path; its errors, notes and report use plain document names (as `fork` and `common` do), and `share no common ancestor` names the incoming document first. A merge never fast-forwards: when only the target is behind it still replays and makes a merge commit |
+| D73 | waiting for an answer | the question is not printed again for skipped lines; a script answer is echoed as written, a keyboard answer is not (like commands); when input ends, a newline ends the question line before `merge aborted, nothing changed`; a take on edit vs delete that has to go to the end is not counted as noted. A merge that aborts or is refused uses no CommitID |
 
 ---
 

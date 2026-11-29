@@ -1658,6 +1658,191 @@ static void testMerge() {
     checkEqual(engine.dag.commitCount(), 0, "merge: emptybin frees the merge commit and both branches");
 }
 
+//Hands out fixed answers, then reports the end of input
+class ScriptedAnswers : public AnswerSource {
+public:
+    ScriptedAnswers(const char* const* list, int count) : answers(list), total(count), reads(0) {}
+
+    bool readAnswer(std::string& answer) override {
+        if (reads >= total)
+            return false;
+        answer = answers[reads++];
+        return true;
+    }
+
+    int readCount() const {
+        return reads;
+    }
+
+private:
+    const char* const* answers;
+    int total;
+    int reads;
+};
+
+//Saves A. B. C. (L1 L2 L3) in notes.txt, then forks it as other.txt
+static Document* forkedAbc(Console& console, Engine& engine) {
+    Document* notes = abcDocument(console, engine);
+    console.executeLine("fork notes.txt other.txt");
+    return notes;
+}
+
+static void testMergeConflicts() {
+    std::ostream nullOut(nullptr);
+
+    //Example B shape: take records the edit with the working copy's old text, keep counts the line
+    Engine bWorld(nullOut);
+    Console bPrompt(bWorld, nullOut, false);
+    Document* bTarget = forkedAbc(bPrompt, bWorld);
+    Document* bIncoming = *bWorld.documents.find(2);
+    bPrompt.executeLine("open other.txt");
+    bPrompt.executeLine("as carol edit 1 \"A2.\"");
+    bPrompt.executeLine("as carol delete 3");
+    bPrompt.executeLine("save");
+    bPrompt.executeLine("open notes.txt");
+    bPrompt.executeLine("as alice edit 1 \"A3.\"");
+    bPrompt.executeLine("as alice edit 3 \"C3.\"");
+    bPrompt.executeLine("save");
+    const char* takeKeep[] = {"take", "keep"};
+    ScriptedAnswers bAnswers(takeKeep, 2);
+    Merger bMerge(bWorld, bAnswers);
+    bMerge.run(bIncoming, bTarget);
+    checkEqual(bAnswers.readCount(), 2, "conflicts: one answer per conflict");
+    check(bTarget->head->id == 5 && bTarget->head->ops.size() == 1, "conflicts: c5 holds only the taken edit");
+    checkText(opFields(bTarget->head->ops.get(0)), "EditLine(L1, L0, \"A3.\", \"A2.\", alice, carol)",
+              "conflicts: take records the old text from the working copy");
+    checkText(fullText(bTarget->text), "L1:A2.[carol] L2:B.[alice] L3:C3.[alice]", "conflicts: take and keep");
+
+    //Other answers ask again; abort leaves everything as it was
+    Engine aWorld(nullOut);
+    Console aPrompt(aWorld, nullOut, false);
+    Document* aTarget = forkedAbc(aPrompt, aWorld);
+    Document* aIncoming = *aWorld.documents.find(2);
+    aPrompt.executeLine("open other.txt");
+    aPrompt.executeLine("as carol edit 1 \"A2.\"");
+    aPrompt.executeLine("as carol edit 2 \"B2.\"");
+    aPrompt.executeLine("save");
+    aPrompt.executeLine("open notes.txt");
+    aPrompt.executeLine("as alice edit 1 \"A3.\"");
+    aPrompt.executeLine("as alice edit 2 \"B3.\"");
+    aPrompt.executeLine("save");
+    std::string before = fullText(aTarget->text);
+    Commit* oldHead = aTarget->head;
+    const char* wrongThenAbort[] = {"yes", "Keep", "", "take", "abort"};
+    ScriptedAnswers aAnswers(wrongThenAbort, 5);
+    Merger aMerge(aWorld, aAnswers);
+    aMerge.run(aIncoming, aTarget);
+    checkEqual(aAnswers.readCount(), 5, "conflicts: wrong answers are asked again");
+    check(aTarget->head == oldHead && fullText(aTarget->text) == before && aWorld.dag.commitCount() == 4 &&
+          oldHead->refCount == 1 && aIncoming->head->refCount == 1, "conflicts: abort after a take changes nothing");
+    ScriptedAnswers noAnswers(nullptr, 0);
+    Merger endMerge(aWorld, noAnswers);
+    endMerge.run(aIncoming, aTarget);
+    check(aTarget->head == oldHead && fullText(aTarget->text) == before, "conflicts: end of input aborts");
+
+    //Edit vs delete, take: back under the line the target deleted it under
+    const char* takeOnly[] = {"take"};
+    Engine cWorld(nullOut);
+    Console cPrompt(cWorld, nullOut, false);
+    Document* cTarget = forkedAbc(cPrompt, cWorld);
+    Document* cIncoming = *cWorld.documents.find(2);
+    cPrompt.executeLine("open other.txt");
+    cPrompt.executeLine("as carol edit 2 \"B2.\"");
+    cPrompt.executeLine("save");
+    cPrompt.executeLine("open notes.txt");
+    cPrompt.executeLine("as alice delete 2");
+    cPrompt.executeLine("save");
+    ScriptedAnswers cAnswers(takeOnly, 1);
+    Merger cMerge(cWorld, cAnswers);
+    cMerge.run(cIncoming, cTarget);
+    checkText(opFields(cTarget->head->ops.get(0)), "InsertLine(L2, L1, \"\", \"B2.\", , carol)",
+              "conflicts: take on edit vs delete is an InsertLine after prevLineID");
+    checkText(fullText(cTarget->text), "L1:A.[alice] L2:B2.[carol] L3:C.[alice]", "conflicts: the line is back");
+
+    //The line above was deleted too, so the line goes to the end (D32)
+    Engine endWorld(nullOut);
+    Console endPrompt(endWorld, nullOut, false);
+    Document* endTarget = forkedAbc(endPrompt, endWorld);
+    Document* endIncoming = *endWorld.documents.find(2);
+    endPrompt.executeLine("open other.txt");
+    endPrompt.executeLine("as carol edit 2 \"B2.\"");
+    endPrompt.executeLine("save");
+    endPrompt.executeLine("open notes.txt");
+    endPrompt.executeLine("as alice delete 2");
+    endPrompt.executeLine("as alice delete 1");
+    endPrompt.executeLine("save");
+    ScriptedAnswers endAnswers(takeOnly, 1);
+    Merger endTake(endWorld, endAnswers);
+    endTake.run(endIncoming, endTarget);
+    checkText(opFields(endTarget->head->ops.get(0)), "InsertLine(L2, L3, \"\", \"B2.\", , carol)",
+              "conflicts: take with the line above gone records the last line as anchor");
+    checkText(fullText(endTarget->text), "L3:C.[alice] L2:B2.[carol]", "conflicts: appended at the end");
+
+    //The first line was deleted, so prevLineID is 0 and the line goes back to the top
+    Engine topWorld(nullOut);
+    Console topPrompt(topWorld, nullOut, false);
+    Document* topTarget = forkedAbc(topPrompt, topWorld);
+    Document* topIncoming = *topWorld.documents.find(2);
+    topPrompt.executeLine("open other.txt");
+    topPrompt.executeLine("as carol edit 1 \"A2.\"");
+    topPrompt.executeLine("save");
+    topPrompt.executeLine("open notes.txt");
+    topPrompt.executeLine("as alice delete 1");
+    topPrompt.executeLine("save");
+    ScriptedAnswers topAnswers(takeOnly, 1);
+    Merger topTake(topWorld, topAnswers);
+    topTake.run(topIncoming, topTarget);
+    checkText(opFields(topTarget->head->ops.get(0)), "InsertLine(L1, L0, \"\", \"A2.\", , carol)",
+              "conflicts: take of a deleted first line inserts at the top");
+    checkText(fullText(topTarget->text), "L1:A2.[carol] L2:B.[alice] L3:C.[alice]", "conflicts: back at the top");
+
+    //Delete vs edit, take: the DeleteLine records the working copy's text and the line above (0 for the first line)
+    Engine delWorld(nullOut);
+    Console delPrompt(delWorld, nullOut, false);
+    Document* delTarget = forkedAbc(delPrompt, delWorld);
+    Document* delIncoming = *delWorld.documents.find(2);
+    delPrompt.executeLine("open other.txt");
+    delPrompt.executeLine("as carol delete 1");
+    delPrompt.executeLine("save");
+    delPrompt.executeLine("open notes.txt");
+    delPrompt.executeLine("as alice edit 1 \"A3.\"");
+    delPrompt.executeLine("save");
+    ScriptedAnswers delAnswers(takeOnly, 1);
+    Merger delTake(delWorld, delAnswers);
+    delTake.run(delIncoming, delTarget);
+    checkText(opFields(delTarget->head->ops.get(0)), "DeleteLine(L1, L0, \"A3.\", \"\", alice, carol)",
+              "conflicts: take on delete vs edit records the edited text and prevLineID 0");
+    checkText(fullText(delTarget->text), "L2:B.[alice] L3:C.[alice]", "conflicts: the edited line is deleted");
+
+    //A line deleted twice on the target goes back under the newer delete's prevLineID
+    Engine twiceWorld(nullOut);
+    Console twicePrompt(twiceWorld, nullOut, false);
+    Document* twiceTarget = forkedAbc(twicePrompt, twiceWorld);
+    Document* twiceIncoming = *twiceWorld.documents.find(2);
+    twicePrompt.executeLine("as alice delete 2");
+    twicePrompt.executeLine("save");
+    twicePrompt.executeLine("open other.txt");
+    twicePrompt.executeLine("as carol edit 2 \"B2.\"");
+    twicePrompt.executeLine("save");
+    ScriptedAnswers firstAnswers(takeOnly, 1);
+    Merger firstTake(twiceWorld, firstAnswers);
+    firstTake.run(twiceIncoming, twiceTarget);
+    twicePrompt.executeLine("open notes.txt");
+    twicePrompt.executeLine("as alice insert 2 \"X.\"");
+    twicePrompt.executeLine("as alice delete 3");
+    twicePrompt.executeLine("save");
+    twicePrompt.executeLine("open other.txt");
+    twicePrompt.executeLine("as carol edit 2 \"B3.\"");
+    twicePrompt.executeLine("save");
+    checkText(fullText(twiceTarget->text), "L1:A.[alice] L4:X.[alice] L3:C.[alice]", "conflicts: deleted again");
+    ScriptedAnswers secondAnswers(takeOnly, 1);
+    Merger secondTake(twiceWorld, secondAnswers);
+    secondTake.run(twiceIncoming, twiceTarget);
+    checkEqual(secondAnswers.readCount(), 1, "conflicts: the second merge asks again");
+    checkText(fullText(twiceTarget->text), "L1:A.[alice] L4:X.[alice] L2:B3.[carol] L3:C.[alice]",
+              "conflicts: the newest DeleteLine gives the anchor");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -1680,6 +1865,7 @@ int main() {
     testCommonAncestor();
     testHistory();
     testMerge();
+    testMergeConflicts();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

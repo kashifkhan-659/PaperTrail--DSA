@@ -1,0 +1,39 @@
+# An answer holds for the line for the rest of the merge: take for two incoming edits of L1
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 1 "Pancakes need flax and flour."
+save
+as carol edit 1 "Pancakes need oat flour."
+save
+open recipes.txt
+as alice edit 1 "Pancakes need eggs, flour and milk."
+save
+merge vegan.txt into recipes.txt
+take
+show
+log
+# keep for an incoming edit and then an incoming delete of the same line
+new notes.txt
+open notes.txt
+as dan add "Line one."
+as dan add "Line two."
+save
+fork notes.txt draft.txt
+open draft.txt
+as erin edit 1 "Line one, draft."
+save
+as erin delete 1
+save
+open notes.txt
+as dan edit 1 "Line one, final."
+save
+merge draft.txt into notes.txt
+keep
+show
+log

@@ -24,7 +24,7 @@ public:
     void runTopScript(const std::string& path);
     void executeLine(const std::string& raw);
     std::string prompt() const;
-    //Stub until step 4b: conflicts stop before asking, so no answer is read yet
+    //Next line of the current input that is not blank or a comment; false at its end
     bool readAnswer(std::string& answer) override;
 
     bool exitRequested;
@@ -34,6 +34,7 @@ private:
     std::ostream& out;
     bool echo;
     int scriptDepth;
+    std::istream* input;   //Keyboard or the innermost script; merge answers come from here
     FileCommands files;
     EditCommands edits;
     HistoryCommands history;

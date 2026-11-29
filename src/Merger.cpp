@@ -3,7 +3,7 @@
 #include "Stack.h"
 
 Merger::Merger(Engine& world, AnswerSource& source)
-    : engine(world), answers(source), skipped(0), kept(0), noted(0) {}
+    : engine(world), answers(source), aborted(false), skipped(0), kept(0), noted(0) {}
 
 static void collectIds(const DynamicArray<Commit*>& commits, HashSet<unsigned long long>& ids) {
     for (int i = 0; i < commits.size(); i++)
@@ -41,7 +41,8 @@ void Merger::run(Document* incoming, Document* target) {
     for (Commit* commit = target->head; commit != nullptr && targetOnly.contains(commit->id);
          commit = commit->parent1)
     {
-        for (int i = 0; i < commit->ops.size(); i++)
+        //Newest op first, so the first DeleteLine seen for a line is its newest one
+        for (int i = commit->ops.size() - 1; i >= 0; i--)
         {
             const Op& op = commit->ops.get(i);
             if (op.type == OpType::insertLine)
@@ -51,17 +52,25 @@ void Merger::run(Document* incoming, Document* target) {
             TouchInfo* info = touched.find(op.lineId);
             if (op.type == OpType::editLine)
                 info->edited = true;
-            else
+            else if (!info->deleted)
+            {
                 info->deleted = true;
+                info->deletePrev = op.anchorId;
+            }
         }
     }
 
     working.copyFrom(target->text);
-    while (!pending.isEmpty())
+    while (!pending.isEmpty() && !aborted)
     {
         Commit* commit = pending.pop();
-        for (int i = 0; i < commit->ops.size(); i++)
+        for (int i = 0; i < commit->ops.size() && !aborted; i++)
             replay(commit->ops.get(i));
+    }
+    if (aborted)
+    {
+        engine.out << "merge aborted, nothing changed\n";
+        return;
     }
     if (working.lineCount() > maxLines)
         throw CommandError("merge would exceed " + std::to_string(maxLines) + " lines; nothing changed");
@@ -118,11 +127,8 @@ void Merger::replayDelete(const Op& op) {
         return;
     }
     const TouchInfo* info = touched.find(op.lineId);
-    if (info != nullptr && info->edited)
-    {
-        conflict(op);
+    if (info != nullptr && info->edited && !takeConflict(op, line))
         return;
-    }
     LineNode* above = LineTree::previous(line);
     apply(makeDelete(op.lineId, above == nullptr ? 0 : above->lineId, line->text, line->author, op.author));
 }
@@ -132,18 +138,29 @@ void Merger::replayEdit(const Op& op) {
     const TouchInfo* info = touched.find(op.lineId);
     if (line == nullptr)
     {
-        if (info != nullptr && info->deleted)
-            conflict(op);
-        else
+        if (info == nullptr || !info->deleted)
             skipped++;
+        else if (takeConflict(op, nullptr))
+        {
+            //Put the line back below the line the target deleted it under, or at the end if that one is gone too
+            unsigned long long anchor = info->deletePrev;
+            if (anchor != 0 && working.find(anchor) == nullptr)
+            {
+                LineNode* last = working.last();
+                anchor = last == nullptr ? 0 : last->lineId;
+            }
+            apply(makeInsert(op.lineId, anchor, op.newText, op.author));
+        }
         return;
     }
     if (line->text == op.newText)
+    {
         skipped++;
-    else if (info != nullptr && info->edited)
-        conflict(op);
-    else
-        apply(makeEdit(op.lineId, line->text, op.newText, line->author, op.author));
+        return;
+    }
+    if (info != nullptr && info->edited && !takeConflict(op, line))
+        return;
+    apply(makeEdit(op.lineId, line->text, op.newText, line->author, op.author));
 }
 
 //The recorded op holds what the working copy had at this moment
@@ -152,7 +169,58 @@ void Merger::apply(const Op& op) {
     applied.push(op);
 }
 
-//Stub until step 4b: conflicts stop the merge before anything has changed
-void Merger::conflict(const Op&) {
-    throw CommandError("not available yet");
+//True when the incoming op should be applied; keep counts the line as kept, abort stops the merge
+bool Merger::takeConflict(const Op& op, const LineNode* line) {
+    const bool* remembered = answered.find(op.lineId);
+    bool takeIt = false;
+    if (remembered != nullptr)
+        takeIt = *remembered;
+    else
+    {
+        const char* kind = "edit vs edit";
+        if (op.type == OpType::deleteLine)
+            kind = "delete vs edit";
+        else if (line == nullptr)
+            kind = "edit vs delete";
+        engine.out << "conflict on L" << op.lineId << " (" << kind << ")\n";
+        engine.out << "  current : ";
+        if (line == nullptr)
+            engine.out << "(deleted)\n";
+        else
+            engine.out << "\"" << line->text << "\"\n";
+        engine.out << "  incoming: ";
+        if (op.type == OpType::deleteLine)
+            engine.out << "(deleted)\n";
+        else
+            engine.out << "\"" << op.newText << "\"\n";
+        if (!askTake(takeIt))
+        {
+            aborted = true;
+            return false;
+        }
+        answered.put(op.lineId, takeIt);
+    }
+    if (!takeIt)
+        kept++;
+    return takeIt;
+}
+
+//False when the answer is abort or the input ended
+bool Merger::askTake(bool& takeIt) {
+    engine.out << "choose keep or take (or abort): ";
+    std::string answer;
+    while (answers.readAnswer(answer))
+    {
+        if (answer == "keep" || answer == "take")
+        {
+            takeIt = answer == "take";
+            return true;
+        }
+        if (answer == "abort")
+            return false;
+        engine.out << "choose keep, take or abort: ";
+    }
+    //The prompt line never got an answer, so end it before the abort message
+    engine.out << "\n";
+    return false;
 }
