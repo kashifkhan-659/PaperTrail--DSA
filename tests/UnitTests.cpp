@@ -13,6 +13,7 @@
 #include "../src/Operation.h"
 #include "../src/LineTree.h"
 #include "../src/Bloom.h"
+#include "../src/BPlusTree.h"
 #include "../src/CommitDag.h"
 #include "../src/Engine.h"
 #include "../src/Console.h"
@@ -1843,6 +1844,324 @@ static void testMergeConflicts() {
               "conflicts: the newest DeleteLine gives the anchor");
 }
 
+static std::string postingsText(const DynamicArray<Posting>* list) {
+    if (list == nullptr)
+        return "none";
+    std::string joined;
+    for (int i = 0; i < list->size(); i++)
+    {
+        if (i > 0)
+            joined += " ";
+        joined += "F" + std::to_string(list->get(i).fileId) + "L" + std::to_string(list->get(i).lineId);
+    }
+    return joined;
+}
+
+static std::string treeCheck(const BPlusTree& tree) {
+    std::string name;
+    std::string detail;
+    if (tree.check(name, detail))
+        return "";
+    return name + ": " + detail;
+}
+
+//Every key gets one posting, F1 and a made-up line
+static void addKeys(BPlusTree& tree, const char* const* keys, int count) {
+    for (int i = 0; i < count; i++)
+        tree.addPosting(keys[i], 1, i + 1);
+}
+
+static void testBPlusTreeShapes() {
+    //PRD 5.7.1, m = 3, the dump after every insert
+    BPlusTree tree(3);
+    checkText(tree.dump(), "[]\n", "bplus: a new tree is one empty leaf");
+    checkText(treeCheck(tree), "", "bplus: the empty tree passes the check");
+    tree.addPosting("eggs", 1, 1);
+    tree.addPosting("flour", 1, 1);
+    checkText(tree.dump(), "[eggs flour]\n", "bplus: eggs, flour fit in one leaf");
+    tree.addPosting("honey", 1, 2);
+    checkText(tree.dump(), "[flour]\n[eggs] [flour honey]\n", "bplus: honey splits the leaf and copies flour up");
+    tree.addPosting("milk", 1, 3);
+    checkText(tree.dump(), "[flour honey]\n[eggs] [flour] [honey milk]\n", "bplus: milk copies honey up");
+    checkText(treeCheck(tree), "", "bplus: the check passes after milk");
+    tree.addPosting("nuts", 1, 3);
+    checkText(tree.dump(), "[honey]\n[flour] [milk]\n[eggs] [flour] [honey] [milk nuts]\n",
+              "bplus: nuts splits the root and moves honey up");
+    checkText(treeCheck(tree), "", "bplus: the check passes after nuts");
+
+    //PRD merge example: the left side merges twice and the root goes away
+    tree.removePosting("eggs", 1, 1);
+    checkText(tree.dump(), "[honey milk]\n[flour] [honey] [milk nuts]\n", "bplus: deleting eggs shrinks the height");
+    checkText(treeCheck(tree), "", "bplus: the check passes after the merge");
+    checkText(postingsText(tree.find("eggs")), "none", "bplus: eggs is gone");
+    checkText(postingsText(tree.find("flour")), "F1L1", "bplus: flour keeps its posting after the merge");
+
+    //PRD borrow example: root [honey], leaves [eggs flour] [honey]
+    BPlusTree borrowLeft(3);
+    const char* const borrowKeys[] = {"eggs", "honey", "milk", "flour"};
+    addKeys(borrowLeft, borrowKeys, 4);
+    borrowLeft.removePosting("milk", 1, 3);
+    checkText(borrowLeft.dump(), "[honey]\n[eggs flour] [honey]\n", "bplus: the borrow example's starting tree");
+    borrowLeft.removePosting("honey", 1, 2);
+    checkText(borrowLeft.dump(), "[flour]\n[eggs] [flour]\n", "bplus: flour moves across from the left sibling");
+    checkText(treeCheck(borrowLeft), "", "bplus: the check passes after borrowing from the left");
+
+    //Borrow from the right; the removed key was also the root's separator
+    BPlusTree borrowRight(3);
+    const char* const fiveKeys[] = {"eggs", "flour", "honey", "milk", "nuts"};
+    addKeys(borrowRight, fiveKeys, 5);
+    borrowRight.removePosting("honey", 1, 3);
+    checkText(borrowRight.dump(), "[milk]\n[flour] [nuts]\n[eggs] [flour] [milk] [nuts]\n",
+              "bplus: borrowing from the right fixes the root separator too");
+    checkText(treeCheck(borrowRight), "", "bplus: no stale separator after borrowing from the right");
+
+    //Merge with the left leaf, then the internal node borrows from its left sibling
+    BPlusTree mergeLeft(3);
+    const char* const sevenKeys[] = {"b", "c", "d", "e", "f", "a", "bb"};
+    addKeys(mergeLeft, sevenKeys, 7);
+    checkText(mergeLeft.dump(), "[d]\n[b c] [e]\n[a] [b bb] [c] [d] [e f]\n", "bplus: the seven-key tree");
+    mergeLeft.removePosting("e", 1, 4);
+    checkText(mergeLeft.dump(), "[d]\n[b c] [f]\n[a] [b bb] [c] [d] [f]\n", "bplus: removing e makes f the separator");
+    mergeLeft.removePosting("f", 1, 5);
+    checkText(mergeLeft.dump(), "[c]\n[b] [d]\n[a] [b bb] [c] [d]\n", "bplus: the right side borrows through the root");
+    checkText(treeCheck(mergeLeft), "", "bplus: the check passes after rotating through the root");
+    mergeLeft.removePosting("d", 1, 3);
+    checkText(mergeLeft.dump(), "[b c]\n[a] [b bb] [c]\n", "bplus: merging with the left leaf shrinks the root");
+    checkText(treeCheck(mergeLeft), "", "bplus: the check passes after merging left");
+
+    //Removing a leaf's first key without underflow (m = 4) still fixes the separator
+    BPlusTree wide(4);
+    const char* const wideKeys[] = {"a", "b", "c", "d", "e"};
+    addKeys(wide, wideKeys, 5);
+    checkText(wide.dump(), "[c]\n[a b] [c d e]\n", "bplus: m = 4 splits the leaf after four keys");
+    wide.removePosting("c", 1, 3);
+    checkText(wide.dump(), "[d]\n[a b] [d e]\n", "bplus: the separator becomes the leaf's new first key");
+    checkText(treeCheck(wide), "", "bplus: m = 4 check after removing a first key");
+
+    //Merge with the right leaf, then the internal node borrows from its right sibling
+    BPlusTree borrowInternal(3);
+    const char* const rightKeys[] = {"b", "c", "d", "e", "f", "g"};
+    addKeys(borrowInternal, rightKeys, 6);
+    checkText(borrowInternal.dump(), "[d]\n[c] [e f]\n[b] [c] [d] [e] [f g]\n", "bplus: the b to g tree");
+    borrowInternal.removePosting("b", 1, 1);
+    checkText(borrowInternal.dump(), "[e]\n[d] [f]\n[c] [d] [e] [f g]\n",
+              "bplus: the left side borrows from its right sibling through the root");
+    checkText(treeCheck(borrowInternal), "", "bplus: the check passes after rotating left");
+
+    //Emptying the tree leaves an empty root leaf
+    for (int i = 0; i < 5; i++)
+        borrowRight.removePosting(fiveKeys[i], 1, i + 1);
+    checkText(borrowRight.dump(), "[]\n", "bplus: removing every key leaves one empty leaf");
+    checkText(treeCheck(borrowRight), "", "bplus: the empty tree passes the check again");
+}
+
+static void testBPlusTreePostings() {
+    BPlusTree tree(3);
+    tree.addPosting("honey", 3, 1);
+    tree.addPosting("honey", 1, 5);
+    tree.addPosting("honey", 1, 2);
+    tree.addPosting("honey", 1, 5);
+    checkText(postingsText(tree.find("honey")), "F1L2 F1L5 F3L1", "bplus: postings sorted, no duplicates");
+    tree.removePosting("honey", 2, 2);
+    tree.removePosting("syrup", 1, 2);
+    checkText(postingsText(tree.find("honey")), "F1L2 F1L5 F3L1", "bplus: removing a missing posting does nothing");
+    tree.removePosting("honey", 1, 5);
+    checkText(postingsText(tree.find("honey")), "F1L2 F3L1", "bplus: one posting removed");
+
+    //PRD 5.7.2 keys in leaf order: eggs flour honey maple milk pancakes serve syrup with
+    BPlusTree index(3);
+    index.addPosting("pancakes", 1, 1);
+    index.addPosting("pancakes", 2, 1);
+    index.addPosting("eggs", 1, 1);
+    index.addPosting("eggs", 2, 1);
+    index.addPosting("flour", 1, 1);
+    index.addPosting("flour", 2, 1);
+    index.addPosting("serve", 2, 2);
+    index.addPosting("serve", 1, 2);
+    index.addPosting("with", 1, 2);
+    index.addPosting("with", 2, 2);
+    index.addPosting("honey", 1, 2);
+    index.addPosting("maple", 2, 2);
+    index.addPosting("syrup", 2, 2);
+    index.addPosting("syrup", 2, 5);
+    index.addPosting("milk", 1, 3);
+    checkText(treeCheck(index), "", "bplus: the nine-key index passes the check");
+    DynamicArray<Posting> found;
+    index.prefixScan("s", found);
+    checkText(postingsText(&found), "F1L2 F2L2 F2L5", "bplus: s* merges serve and syrup and drops the copy");
+    index.prefixScan("ma", found);
+    checkText(postingsText(&found), "F2L2", "bplus: ma* takes maple and stops at milk");
+    index.prefixScan("m", found);
+    checkText(postingsText(&found), "F1L3 F2L2", "bplus: m* takes maple and milk");
+    index.prefixScan("pan", found);
+    checkText(postingsText(&found), "F1L1 F2L1", "bplus: pan* finds pancakes");
+    index.prefixScan("a", found);
+    checkText(postingsText(&found), "", "bplus: a prefix before every key finds nothing");
+    index.prefixScan("z", found);
+    checkText(postingsText(&found), "", "bplus: a prefix after every key finds nothing");
+    index.prefixScan("withe", found);
+    checkText(postingsText(&found), "", "bplus: a prefix longer than the key finds nothing");
+    index.prefixScan("with", found);
+    checkText(postingsText(&found), "F1L2 F2L2", "bplus: a whole word is its own prefix");
+
+    //PRD 5.7.1 edit example: honey goes from F2, maple and syrup gain it
+    BPlusTree edit(4);
+    edit.addPosting("honey", 1, 2);
+    edit.addPosting("honey", 2, 2);
+    edit.removePosting("honey", 2, 2);
+    edit.addPosting("maple", 2, 2);
+    edit.addPosting("syrup", 2, 2);
+    checkText(postingsText(edit.find("honey")) + " | " + postingsText(edit.find("maple")) + " | " +
+              postingsText(edit.find("syrup")), "F1L2 | F2L2 | F2L2", "bplus: the edit example's postings");
+
+    //Purging F2 takes one scan; keys only F2 had disappear
+    HashSet<unsigned long long> gone;
+    gone.add(2);
+    index.purgeFiles(gone);
+    checkText(treeCheck(index), "", "bplus: the check passes after the purge");
+    checkText(postingsText(index.find("maple")) + " | " + postingsText(index.find("syrup")), "none | none",
+              "bplus: keys only in F2 are removed");
+    checkText(postingsText(index.find("pancakes")) + " | " + postingsText(index.find("serve")), "F1L1 | F1L2",
+              "bplus: other files keep their postings");
+    index.prefixScan("", found);
+    checkText(postingsText(&found), "F1L1 F1L2 F1L3", "bplus: only F1 is left");
+    HashSet<unsigned long long> none;
+    index.purgeFiles(none);
+    checkText(postingsText(index.find("milk")), "F1L3", "bplus: purging no files changes nothing");
+
+    //Purging two files at once empties almost every key and the tree shrinks to one leaf
+    BPlusTree many(3);
+    for (int i = 0; i < 20; i++)
+        many.addPosting("t" + std::to_string(10 + i), 2, i + 1);
+    many.addPosting("t15", 1, 7);
+    many.addPosting("t20", 3, 4);
+    HashSet<unsigned long long> twoFiles;
+    twoFiles.add(2);
+    twoFiles.add(3);
+    many.purgeFiles(twoFiles);
+    checkText(many.dump(), "[t15]\n", "bplus: purging F2 and F3 leaves one key in one leaf");
+    checkText(postingsText(many.find("t15")), "F1L7", "bplus: the F1 posting survives the purge");
+    checkText(treeCheck(many), "", "bplus: the check passes after the big purge");
+}
+
+//Random adds, removes and purges against a table of which postings each token has
+static void testBPlusTreeRandom() {
+    const int tokenCount = 125;
+    const int files = 3;
+    const int linesPerFile = 4;
+    const int slots = files * linesPerFile;
+    const char* const letters = "abcde";
+    std::string tokens[tokenCount];
+    for (int i = 0; i < tokenCount; i++)
+        tokens[i] = std::string(1, letters[i / 25]) + letters[i / 5 % 5] + letters[i % 5];
+    for (int order = 3; order <= 7; order++)
+    {
+        BPlusTree tree(order);
+        bool present[tokenCount][slots] = {};
+        Lcg random(2026 + order);
+        std::string problem;
+        int largest = 0;
+        int keys = 0;
+        int removes = 0;
+        for (int step = 0; step < 5000 && problem.empty(); step++)
+        {
+            int token = (int)random.below(tokenCount);
+            int slot = (int)random.below(slots);
+            unsigned long long fileId = slot / linesPerFile + 1;
+            unsigned long long lineId = slot % linesPerFile + 1;
+            //First half mostly adds, second half mostly removes; every 1000th step purges a file
+            unsigned long long addChance = step < 2500 ? 7 : 3;
+            if (step % 1000 == 999)
+            {
+                HashSet<unsigned long long> gone;
+                gone.add(fileId);
+                tree.purgeFiles(gone);
+                for (int t = 0; t < tokenCount; t++)
+                {
+                    for (int s = 0; s < slots; s++)
+                    {
+                        if (s / linesPerFile + 1 == (int)fileId)
+                            present[t][s] = false;
+                    }
+                }
+            }
+            else if (random.below(10) < addChance)
+            {
+                tree.addPosting(tokens[token], fileId, lineId);
+                present[token][slot] = true;
+            }
+            else
+            {
+                tree.removePosting(tokens[token], fileId, lineId);
+                present[token][slot] = false;
+                removes++;
+            }
+
+            std::string where = "m = " + std::to_string(order) + ", step " + std::to_string(step) + ": ";
+            std::string shape = treeCheck(tree);
+            if (!shape.empty())
+                problem = where + shape;
+            keys = 0;
+            for (int t = 0; t < tokenCount && problem.empty(); t++)
+            {
+                std::string expected;
+                for (int s = 0; s < slots; s++)
+                {
+                    if (present[t][s])
+                        expected += (expected.empty() ? "F" : " F") + std::to_string(s / linesPerFile + 1) + "L" +
+                                    std::to_string(s % linesPerFile + 1);
+                }
+                if (expected.empty())
+                    expected = "none";
+                else
+                    keys++;
+                if (postingsText(tree.find(tokens[t])) != expected)
+                    problem = where + "postings of " + tokens[t] + " differ";
+            }
+            if (keys > largest)
+                largest = keys;
+
+            //A prefix of one or two letters against the table
+            if (step % 25 == 0 && problem.empty())
+            {
+                std::string prefix = tokens[token].substr(0, 1 + step / 25 % 2);
+                DynamicArray<Posting> found;
+                tree.prefixScan(prefix, found);
+                std::string expected;
+                for (int s = 0; s < slots; s++)
+                {
+                    bool any = false;
+                    for (int t = 0; t < tokenCount; t++)
+                        any = any || (present[t][s] && tokens[t].compare(0, prefix.size(), prefix) == 0);
+                    if (any)
+                        expected += (expected.empty() ? "F" : " F") + std::to_string(s / linesPerFile + 1) + "L" +
+                                    std::to_string(s % linesPerFile + 1);
+                }
+                if (postingsText(&found) != expected)
+                    problem = where + "prefix " + prefix + "* differs";
+            }
+        }
+        std::string label = "bplus random m = " + std::to_string(order) + ": ";
+        checkText(problem, "", label + "5000 operations match the table and pass the check");
+        check(largest >= 100, label + "tree grew past 100 keys (" + std::to_string(largest) + ")");
+        check(removes >= 1500, label + "at least 1500 removes (" + std::to_string(removes) + ")");
+
+        //Remove what is left, smallest key first for odd m and largest first for even m, checking every removal
+        std::string cleanup;
+        for (int i = 0; i < tokenCount; i++)
+        {
+            int t = order % 2 == 1 ? i : tokenCount - 1 - i;
+            for (int s = 0; s < slots; s++)
+                tree.removePosting(tokens[t], s / linesPerFile + 1, s % linesPerFile + 1);
+            if (cleanup.empty())
+                cleanup = treeCheck(tree);
+        }
+        checkText(cleanup, "", label + "the check passes while emptying the tree");
+        checkText(tree.dump(), "[]\n", label + "removing everything leaves one empty leaf");
+        checkText(treeCheck(tree), "", label + "the empty tree passes the check");
+    }
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -1866,6 +2185,9 @@ int main() {
     testHistory();
     testMerge();
     testMergeConflicts();
+    testBPlusTreeShapes();
+    testBPlusTreePostings();
+    testBPlusTreeRandom();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

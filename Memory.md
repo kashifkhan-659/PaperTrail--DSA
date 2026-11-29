@@ -223,6 +223,14 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `TouchInfo::deletePrev` comes from the target's newest DeleteLine of the line: the touched walk goes newest commit
   first and reads each op queue from the back. A line can be deleted twice (re-inserted by a take in between).
 - Unit tests can drive a merge with fixed answers: `ScriptedAnswers` in UnitTests.cpp, then `Merger(engine, answers).run`.
+- `BPlusTree::prefixScan` **replaces** `out` (unlike `tokenize`). `addPosting` of a posting already there and
+  `removePosting` of one that is not there do nothing.
+- B+ tree separators: rebalancing never reads a separator's old value, so a removed key can survive as one stale
+  separator on its own search path; `removeKey` ends with `fixSeparator`, which replaces it by the smallest key on its
+  right. Moving keys between slots uses `std::string::swap` (a member, not `std::swap`), so empty slots hold no text.
+- `BPlusTree::dump()` is test-only: one line per level, nodes `[k1 k2]` separated by spaces, an empty tree is `[]`.
+  `collectAll` (Architecture 4.18) is left for the 6b checker. `defaultBplusOrder` and `fuzzBplusOrder` live in
+  BPlusTree.h; Engine gets its `bplusOrder` parameter in 5b.
 - The Write tool drops trailing spaces; expected files with a bare prompt (`choose keep or take (or abort): `,
   `root $ `) need them put back (`sed -i 's/:$/: /'`).
 - Shell heredocs through the Bash tool turn `\n` inside strings into real newlines; edit C++ string literals with the
@@ -239,7 +247,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
 | 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
-| 5a B+ tree | pending | | can run in parallel after G1-2 |
+| 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | pending | | |
 | 5c graphs | pending | | |
 | 6a blocklist + similarity | pending | | |
@@ -281,6 +289,8 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | D73 | no repeated question for skipped lines; script answers echoed as written; newline before the abort at end of input; take-to-end not noted | PRD leaves the prompt details open; the newline matches D68 |
 | 2026-11-29 | – | remembered answers are `HashMap<unsigned long long, bool>` (true = take) | two values only; Architecture §4.23 updated |
 | 2026-11-29 | – | `Console::input` points at the keyboard or the innermost script; `readAnswer` reads from it | an inner `run` script that ends at a prompt aborts that merge, and the outer script goes on |
+| 2026-11-30 | – | B+ tree stale separators fixed by one pass down the removed key's search path after rebalancing | same result as "nearest ancestor where the path is not leftmost", and borrow/merge stay simple |
+| 2026-11-30 | – | B+ order constants in BPlusTree.h; `collectAll` deferred to 6b | the tree owns its limits; nothing uses `collectAll` before the checker |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

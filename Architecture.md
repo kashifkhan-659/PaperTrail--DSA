@@ -418,7 +418,11 @@ struct BPlusNode {
   keys start with prefix, merge the lists, sort by (FileID, LineID) with `stableSort`, drop duplicates.
 - `purgeFiles(const HashSet<unsigned long long>& ids)`: one scan along leaf links removing those postings, collect
   emptied keys, then remove those keys.
-- `bool check(name, detail)` (structure) and `collectAll(keys, lists)` for the checker.
+- `bool check(name, detail)` (structure: order, fill, depth, links, separator, and each list sorted, non-empty and
+  duplicate-free as `bplus-posting`) and `collectAll(keys, lists)` for the checker (added in 6b). `dump()` for tests.
+- Stale separators (5a): borrow and merge never read a separator's old value, so after a key is removed and the tree
+  repaired, one pass down that key's search path replaces the (at most one) separator still equal to it by the
+  smallest key on its right.
 
 ### 4.19 DocGraph (layer 2)
 
