@@ -164,6 +164,14 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         history.merge(cmd, *this);
     else if (word == "search")
         queries.search(cmd);
+    else if (word == "backlinks")
+        queries.backlinks(cmd);
+    else if (word == "related")
+        queries.related(cmd);
+    else if (word == "broken")
+        queries.broken(cmd);
+    else if (word == "orphans")
+        queries.orphans(cmd);
     else if (word == "run")
     {
         requireWords(cmd, 2, 2, "run <file>");
@@ -181,20 +189,8 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
 //Commands built in later steps: the word is known, the arguments are checked, then "not available yet"
 bool Console::checkLaterCommand(const CommandLine& cmd) {
     std::string word = cmd.words.get(0);
-    bool needsDocument = false;
-    if (word == "backlinks")
-    {
+    if (word == "blocked")
         requireWords(cmd, 1, 1, word.c_str());
-        needsDocument = true;
-    }
-    else if (word == "broken" || word == "orphans" || word == "blocked")
-        requireWords(cmd, 1, 1, word.c_str());
-    else if (word == "related")
-    {
-        requireWords(cmd, 2, 2, "related <h>");
-        numberArgument(cmd, 1, "related <h>");
-        needsDocument = true;
-    }
     else if (word == "similar")
     {
         const char* usage = "similar <k> [percent]";
@@ -234,7 +230,5 @@ bool Console::checkLaterCommand(const CommandLine& cmd) {
     }
     else
         return false;
-    if (needsDocument)
-        engine.requireOpenDocument();
     throw CommandError("not available yet");
 }

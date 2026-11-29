@@ -1,0 +1,65 @@
+# PRD 5.8 counts: two links on one line give count 2, then 1, then 0 and the edge goes
+new recipes.txt
+new dessert.txt
+open dessert.txt
+as alice add "Try [[recipes.txt]] or [[recipes.txt]]."
+save
+open recipes.txt
+backlinks
+show
+open dessert.txt
+show
+# The graph follows the saved text, so a staged edit changes nothing yet
+as alice edit 1 "No links."
+open recipes.txt
+backlinks
+open dessert.txt
+discard
+as alice edit 1 "Try [[recipes.txt]]."
+save
+open recipes.txt
+backlinks
+open dessert.txt
+as alice delete 1
+save
+open recipes.txt
+backlinks
+show
+orphans
+# Two lines with one link each; the count survives the bin
+open dessert.txt
+as alice add "First [[recipes.txt]]."
+as alice add "Second [[recipes.txt]]."
+save
+rm recipes.txt
+broken
+show
+restore 1
+broken
+as alice delete 1
+save
+open recipes.txt
+backlinks
+open dessert.txt
+as alice delete 1
+save
+open recipes.txt
+backlinks
+# Pending references are counted too
+open dessert.txt
+as alice add "A [[ghost.txt]]."
+as alice add "B [[ghost.txt]]."
+save
+broken
+as alice delete 1
+save
+broken
+new ghost.txt
+broken
+open ghost.txt
+backlinks
+open dessert.txt
+as alice delete 1
+save
+open ghost.txt
+backlinks

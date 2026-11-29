@@ -7,40 +7,38 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 5b (index maintenance, commit filters, search) done; gate G5b passed and `step-5b` is merged
+- **Phase / step:** Step 5c (link graph, embed graph, cycle checks) done; gate G5c passed and `step-5c` is merged
   into `main`.
-- **Next step:** **Step 5c — Link graph, embed graph, cycle checks** (Plan.md §4), then 6a.
-- **Last step commits:** `Step 5b: search index and commit filters`, plus any `Fix:` commits from the gate/review.
+- **Next step:** **Step 6a — Blocklist, similarity, fptest** (Plan.md §4), then 6b.
+- **Last step commits:** `Step 5c: link and embed graphs`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 537 passed, 0 failed`, `0 live`; `scripts: 49 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 573 passed, 0 failed`, `0 live`; `scripts: 55 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2` to `step-5b` are merged and can be deleted.
+- **Branches:** `main` (gated work). `step-2` to `step-5c` are merged and can be deleted.
 
 ## 2. Last session summary
-- `Engine(int bplusOrder, std::ostream&)` owns `BPlusTree index`; main and the unit tests pass `defaultBplusOrder`.
-- `Engine::updateDerived` calls `indexOp` per saved op (save and merge): InsertLine adds the line to each distinct
-  token, DeleteLine removes it from each token of the old text, EditLine touches only tokens in one of the two texts.
-- `forkDocument` adds the new FileID's postings from the copied text; `emptyBin` collects every freed FileID and calls
-  `index.purgeFiles` once.
-- New `src/QueryCommands.h/.cpp` with `search` (removed from `Console::checkLaterCommand`): term check (word, or a
-  prefix of ≥ 1 letter/digit plus `*`), lowercased; word search tests the head filter of every live document first and
-  skips the tree when none passes; prefix search uses `prefixScan`. Binned documents and lines missing from the working
-  text are skipped; output in posting order with `displayName`, current line number, author and text. D74 settles the
-  summary's counts and plurals.
-- Tests: `testSearchIndex` (PRD 5.7.1 edit example on an m = 3 engine, fork postings, distinct tokens, edit keeping
-  shared tokens, delete, discard, merge, rm/restore/emptybin purge, fork after purge, tree check); scripts
-  `5b_search` (PRD 5.7.2 transcript plus more terms and absolute paths), `5b_errors`, `5b_bin`, `5b_staged`, and
-  from the review `5b_merge` (index after takes of every kind, a keep and a note; LineID order; `_restored` paths).
-  `2_usage`'s `search word` now prints `no matches`.
+- New `src/DocGraph.h/.cpp`: counted edges with mirrored out/in lists in creation order, pending entries by absolute
+  path (one per path), `removeVertex` (in-edges become pending at their sources), `resolvePending` (FileID order,
+  optional cycle check), iterative DFS `wouldCreateCycle` with a Stack and parent map (path v … u), `bfs` with the ring
+  queue; `isLinkTarget`, `scanLinks`, `scanEmbeds` (D36).
+- Engine owns `links` and `embeds`. `graphOp` runs per saved op from `updateDerived` (save and merge) with the net
+  count per target path. new/fork/restore add vertices and resolve pending entries; fork and restore rescan the text
+  (D38: an embed that would cycle stays pending); rm removes the vertices under the document's old path.
+- `findEmbedCycle` (save, merge) tries each target with a positive net change, adds it tentatively, and takes every
+  tentative edge back. `as … embed` checks length, line limit, name (D57), then the cycle. `show` expands embeds from
+  working text, 4 spaces per level, `[embed cycle skipped]`, 8 levels; the status line reads the link graph.
+- QueryCommands: `backlinks related broken orphans` (removed from `Console::checkLaterCommand`).
+- Decisions D75–D79 (missing embed targets, one pending entry per path, self-links, net-change check, show nesting).
+- Tests: scripts `5c_links`, `5c_counts`, `5c_heal`, `5c_paths`, `5c_embed`, `5c_embed_more`; unit tests
+  `testDocGraph`, `testEngineGraphs`; `3b_line_limit` now also checks an embed at the limit.
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read Memory.md §10 (the new search lines) before starting 5c.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 5c prompt from Plan.md §4.
-3. 5c: `DocGraph` links and embeds, `graphOp` from `updateDerived`, graph edges in `Engine::forkDocument`,
-   `findEmbedCycle` in save and merge, `backlinks related broken orphans` and `as … embed` (remove them from
-   `Console::checkLaterCommand` / `EditCommands::as`), and the `show` status line.
-4. Still open from earlier steps: warn once per line still present after a merge (6a, D23), the fuzzer's own
-   `AnswerSource` and `fuzzBplusOrder` engine (6c), `BPlusTree::collectAll` (6b).
+1. `git pull` on `main`. Read Memory.md §10 (the new graph lines) before starting 6a.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 6a prompt from Plan.md §4.
+3. 6a: blocklist with warnings (`Engine::warnBlocked`, `blockedLineCount`), once per line still present after a merge
+   (D23), embed lines are checked too; similarity and fptest; remove their words from `Console::checkLaterCommand`.
+4. Still open from earlier steps: the fuzzer's own `AnswerSource` and `fuzzBplusOrder` engine (6c),
+   `BPlusTree::collectAll` (6b), and the 6b graph check must accept D38 pending embeds (Memory.md §10).
 5. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -71,7 +69,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 537 passed, 0 failed`, `allocations: … 0 live` and `scripts: 49 passed, 0 failed` (as of step 5b).
+`unit tests: 573 passed, 0 failed`, `allocations: … 0 live` and `scripts: 55 passed, 0 failed` (as of step 5c).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

@@ -1,0 +1,43 @@
+# Absolute links, documents in other folders printed by path, text that only looks like a link
+mkdir university
+mkdir food
+cd university
+new notes.txt
+cd /food
+new menu.txt
+new recipes.txt
+open menu.txt
+as alice add "See [[/university/notes.txt]] and [[recipes.txt]]."
+as alice add "Not links: [[my notes]] [[../x.txt]] [recipes.txt] [[]] [[a/b.txt]] [[/]] [[/food/]] [[/food//menu.txt]]"
+as alice add "[[[recipes.txt]] and [[ghost.txt]] and [[/food]] and [[/university/notes.txt/x]]"
+save
+show
+related 1
+broken
+open /university/notes.txt
+backlinks
+as bob add "Back to [[/food/menu.txt]] and [[menu.txt]]."
+save
+show
+broken
+related 2
+orphans
+cd /
+new top.txt
+cd /university
+orphans
+# One target written two ways is one edge with count 2
+open /food/recipes.txt
+as carol add "[[menu.txt]] [[/food/menu.txt]]"
+save
+as carol edit 1 "[[menu.txt]]"
+save
+open menu.txt
+backlinks
+# Embeds by absolute path; the cycle line uses display names
+open /food/menu.txt
+as alice embed /university/notes.txt
+save
+show
+open /university/notes.txt
+as bob embed /food/menu.txt

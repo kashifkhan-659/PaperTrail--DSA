@@ -217,6 +217,20 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   (4b), and `kept` is always 0 until then. The 5,000-line check is already in `Merger::run`; 4b tests it.
 - `Merger::run` calls `warnBlocked` once per applied op; a line inserted and then edited by one merge would be warned
   twice. 6a must warn once per line still present (D23, final line numbers).
+- 5c: `Engine::linkPath(doc, target)` turns a link/embed target into an absolute path from the document's folder;
+  `liveDocumentAt(path)` gives its FileID or 0 (binned documents are not in the path table, folders give 0). Graph
+  updates go per op by net count per path (`countOpTargets` in Engine.cpp), so a link kept by an edit keeps its place.
+- `DocGraph::wouldCreateCycle` wants an empty `cyclePath`: `clear()` then `push` trips a false GCC `-Warray-bounds`
+  error under `-O2 -Werror`.
+- `findEmbedCycle` adds each tentative edge with `addReference` and takes it back with `removeReference`; the two must
+  stay exact mirrors (no merging of a pending entry into an edge), or the rollback leaves the graph changed.
+- D38 leaves a pending embed pointing at a live document. It only resolves when its path is resolved again (new, fork,
+  restore of a document at that path) or when the line changes; if the cycle goes away first it stays pending. The 6b
+  checker must allow a live-target pending embed whose source shows it was skipped, not demand "would still cycle".
+- `show` expands embeds from the working text by reading every embed line again (not the graph), so a staged
+  hand-typed embed shows up (and a staged self-embed prints `[embed cycle skipped]`).
+- `Console::checkLaterCommand` now only holds `blocked similar block unblock fptest check fuzz`.
+- `2_usage`'s `broken` (no documents) now prints nothing; `3b_errors`'s `as alice embed other.txt` now stages L6 (D75).
 - Python on Windows writes CRLF and reads cp1252 in text mode: open files with `newline='', encoding='utf-8'`.
 - The 4a stubs are gone (4b): `Merger::takeConflict` asks or uses the remembered answer, `Console::readAnswer` reads the
   current input. A `Console` built in a unit test has no input, so a conflict there aborts the merge.
@@ -254,7 +268,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
-| 5c graphs | pending | | |
+| 5c graphs | done | Step 5c: link and embed graphs | 573 unit tests (36 new: DocGraph lists, counts, pending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 55 script/keyboard/command-line tests pass, 0 live; D75–D79 |
 | 6a blocklist + similarity | pending | | |
 | 6b checker | pending | | |
 | 6c fuzzer | pending | | |
@@ -298,6 +312,12 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-30 | – | B+ order constants in BPlusTree.h; `collectAll` deferred to 6b | the tree owns its limits; nothing uses `collectAll` before the checker |
 | 2026-11-30 | – | `Engine(int bplusOrder, std::ostream&)`; the index is filled from the source's text on fork | Architecture §4.21; fork refuses staged sources, so that text is the saved text |
 | 2026-11-30 | D74 | search summary counts live documents, noun follows the total, documents counted once | PRD gives only the 2-of-3 example |
+| 2026-11-30 | D75 | `embed` of a missing/binned document or a folder is staged and saved as a pending embed | pending embeds exist anyway (D38, hand-typed ones) |
+| 2026-11-30 | D76 | one unresolved entry per path per document; `broken` prints each path once | the PRD shows one line for one link only |
+| 2026-11-30 | D77 | a self-link is an edge (own backlink, not an orphan) | nothing forbids it; simplest rule |
+| 2026-11-30 | D78 | save/merge embed check uses the net change per target over the whole commit | an embed added and deleted before saving leaves no edge |
+| 2026-11-30 | D79 | `[embed cycle skipped]` at the nested indent; level-8 lines print, their embeds do not expand | PRD gives only "stops at 8 levels" |
+| 2026-11-30 | – | `maxEmbedLevels = 8` in EditCommands.h; `DocGraph` keeps `highestId` for FileID-order scans | only `show` uses the limit; the graph does not know `nextFileId` |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

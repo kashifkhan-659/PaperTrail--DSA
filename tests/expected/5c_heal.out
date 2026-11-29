@@ -1,0 +1,91 @@
+root $ mkdir food
+root $ cd food
+root > food $ new notes.txt
+created notes.txt (F1)
+root > food $ new shopping.txt
+created shopping.txt (F2)
+root > food $ new market.txt
+created market.txt (F3)
+root > food $ open notes.txt
+root > food > notes.txt $ as frank add "Ask [[ghost.txt]]."
+staged InsertLine(L1)
+root > food > notes.txt $ save
+saved c4 (1 op)
+root > food > notes.txt $ open shopping.txt
+root > food > shopping.txt $ as carol add "Go to [[market.txt]]."
+staged InsertLine(L2)
+root > food > shopping.txt $ save
+saved c5 (1 op)
+root > food > shopping.txt $ broken
+notes.txt -> ghost.txt (link)
+root > food > shopping.txt $ new ghost.txt
+created ghost.txt (F4)
+root > food > shopping.txt $ broken
+root > food > shopping.txt $ open ghost.txt
+root > food > ghost.txt $ backlinks
+notes.txt
+root > food > ghost.txt $ show
+ghost.txt | head c6 | 0 lines | staged 0 | links out 0 | backlinks 1 | blocked 0
+root > food > ghost.txt $ rm market.txt
+moved market.txt to the recycle bin as item 1
+root > food > ghost.txt $ broken
+shopping.txt -> market.txt (link)
+root > food > ghost.txt $ open shopping.txt
+root > food > shopping.txt $ show
+1 [carol] Go to [[market.txt]].
+shopping.txt | head c5 | 1 line | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > food > shopping.txt $ restore 1
+restored /food/market.txt
+root > food > shopping.txt $ broken
+root > food > shopping.txt $ open market.txt
+root > food > market.txt $ backlinks
+shopping.txt
+root > food > market.txt $ orphans
+notes.txt
+shopping.txt
+root > food > market.txt $ rm market.txt
+moved market.txt to the recycle bin as item 2
+root > food $ new market.txt
+created market.txt (F5)
+root > food $ open market.txt
+root > food > market.txt $ backlinks
+shopping.txt
+root > food > market.txt $ restore 2
+restored /food/market_restored.txt (market.txt was taken)
+root > food > market.txt $ open market_restored.txt
+root > food > market_restored.txt $ backlinks
+root > food > market_restored.txt $ broken
+root > food > market_restored.txt $ rm notes.txt
+moved notes.txt to the recycle bin as item 3
+root > food > market_restored.txt $ open ghost.txt
+root > food > ghost.txt $ backlinks
+root > food > ghost.txt $ broken
+root > food > ghost.txt $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root > food > ghost.txt $ orphans
+shopping.txt
+market_restored.txt
+ghost.txt
+root > food > ghost.txt $ open shopping.txt
+root > food > shopping.txt $ as carol add "Then [[shop2.txt]]."
+staged InsertLine(L3)
+root > food > shopping.txt $ save
+saved c8 (1 op)
+root > food > shopping.txt $ broken
+shopping.txt -> shop2.txt (link)
+root > food > shopping.txt $ fork shopping.txt shop2.txt
+created shop2.txt (F6) as a fork of shopping.txt at c8
+root > food > shopping.txt $ broken
+root > food > shopping.txt $ open market.txt
+root > food > market.txt $ backlinks
+shopping.txt
+shop2.txt
+root > food > market.txt $ open shop2.txt
+root > food > shop2.txt $ backlinks
+shop2.txt
+shopping.txt
+root > food > shop2.txt $ show
+1 [carol] Go to [[market.txt]].
+2 [carol] Then [[shop2.txt]].
+shop2.txt | head c8 | 2 lines | staged 0 | links out 2 | backlinks 2 | blocked 0
+allocations: N made, N freed, 0 live

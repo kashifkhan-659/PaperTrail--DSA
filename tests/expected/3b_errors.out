@@ -68,7 +68,7 @@ root > e.txt $ show
 5 [alice] She said "hi".
 e.txt | head c1 | 5 lines | staged 5 | links out 0 | backlinks 0 | blocked 0
 root > e.txt $ as alice embed other.txt
-error: not available yet
+staged InsertLine(L6)
 root > e.txt $ new blank.txt
 created blank.txt (F2)
 root > e.txt $ open blank.txt
@@ -79,7 +79,7 @@ error: line 1 does not exist (the document has 0 lines)
 root > blank.txt $ as alice insert 2 "x"
 error: cannot insert at line 2 (the document has 0 lines; use 1 to 1)
 root > blank.txt $ as alice insert 1 "First."
-staged InsertLine(L6)
+staged InsertLine(L7)
 root > blank.txt $ show
 1 [alice] First.
 blank.txt | head c2 | 1 line | staged 1 | links out 0 | backlinks 0 | blocked 0

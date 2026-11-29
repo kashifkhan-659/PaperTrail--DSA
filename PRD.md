@@ -1153,6 +1153,11 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D72 | merge names | `merge` resolves the incoming path, then the target path; its errors, notes and report use plain document names (as `fork` and `common` do), and `share no common ancestor` names the incoming document first. A merge never fast-forwards: when only the target is behind it still replays and makes a merge commit |
 | D73 | waiting for an answer | the question is not printed again for skipped lines; a script answer is echoed as written, a keyboard answer is not (like commands); when input ends, a newline ends the question line before `merge aborted, nothing changed`; a take on edit vs delete that has to go to the end is not counted as noted. A merge that aborts or is refused uses no CommitID |
 | D74 | search summary | `(bloom: P of L documents passed)`: L counts the live documents (binned ones are not tested), and the noun follows L (`1 of 1 document passed`); a document with several matching lines counts once in `in N documents`. With no live document every filter rejects, so `no matches` |
+| D75 | embed target existence | `as … embed x` does not require x to exist: a missing or binned document, or a folder, is staged like any line and becomes a pending embed at save (listed by `broken`); only a live target is cycle-checked |
+| D76 | unresolved entries | one entry per target path per document (repeats add to its count), so `broken` prints each path once; a target that is a folder or runs through a document is unresolved; the target prints as a display path (D33) |
+| D77 | self-links | `[[a.txt]]` inside a.txt is an edge: a.txt is its own backlink and not an orphan, and it counts in `links out` and `backlinks`. A self-embed is always a cycle (D42) |
+| D78 | save/merge embed check | the check takes the net change of each embed target over all the commit's ops, targets in order of first appearance; an embed added and deleted before the save is never checked |
+| D79 | show nesting | `[embed cycle skipped]` is printed at the indentation the embedded lines would have; several embeds in one line expand in order; a line at level 8 (32 spaces) is printed but its embeds are not expanded |
 
 ---
 

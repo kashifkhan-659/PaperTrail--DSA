@@ -450,6 +450,12 @@ struct Vertex {
   for u; on success `cyclePath` = v … u (printed as `v -> … -> u -> v`).
 - `bfs(start, maxDepth, order, distance)` with `RingQueue`, neighbours in `out` order, start excluded.
 - Free functions: `scanLinks(text, targets)`, `scanEmbeds(text, targets)` — PRD §5.8 parsing; repeats kept.
+  `isLinkTarget(text)` (valid name or absolute path) is shared with `as … embed` (D57).
+- `vertex(id)` gives read access for the query commands and the `show` status line; `highestId` (largest id ever
+  added) bounds the FileID-order scans, since the graph does not know `nextFileId`.
+- Engine helpers (5c): `linkPath(doc, target)` (absolute path from the document's folder), `liveDocumentAt(path)`,
+  `addTextReferences(doc)` (fork, restore), `resolveReferencesTo(doc)` (new, fork, restore), `embedCycle(doc, target,
+  text)` (the embed command and `findEmbedCycle`).
 
 ### 4.20 Blocklist (layer 2)
 

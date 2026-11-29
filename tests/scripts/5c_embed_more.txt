@@ -1,0 +1,116 @@
+# Self-embed, bad targets, pending embeds and a hand-typed self-embed
+new a.txt
+open a.txt
+as alice embed a.txt
+as alice embed bad@name
+as alice embed ../a.txt
+as alice embed /x/
+as alice embed xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as alice embed xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as alice embed ghost.txt
+mkdir box
+as alice embed box
+as alice embed /box
+save
+broken
+as alice add "Me: {{embed:a.txt}}"
+show
+save
+discard
+# An embed added and deleted before the save never reaches the graph
+as alice add "{{embed:a.txt}}"
+as alice delete 4
+save
+# A chain of ten embeds: show stops after 8 levels
+new d1.txt
+new d2.txt
+new d3.txt
+new d4.txt
+new d5.txt
+new d6.txt
+new d7.txt
+new d8.txt
+new d9.txt
+new d10.txt
+open d1.txt
+as alice add "Level 1."
+as alice embed d2.txt
+save
+open d2.txt
+as alice add "Level 2."
+as alice embed d3.txt
+save
+open d3.txt
+as alice add "Level 3."
+as alice embed d4.txt
+save
+open d4.txt
+as alice add "Level 4."
+as alice embed d5.txt
+save
+open d5.txt
+as alice add "Level 5."
+as alice embed d6.txt
+save
+open d6.txt
+as alice add "Level 6."
+as alice embed d7.txt
+save
+open d7.txt
+as alice add "Level 7."
+as alice embed d8.txt
+save
+open d8.txt
+as alice add "Level 8."
+as alice embed d9.txt
+save
+open d9.txt
+as alice add "Level 9."
+as alice embed d10.txt
+save
+open d10.txt
+as alice add "Level 10."
+save
+as alice embed d1.txt
+open d1.txt
+show
+# A merge that would close an embed cycle is rejected and uses no commit ID
+new x.txt
+open x.txt
+as alice add "Base."
+save
+fork x.txt y.txt
+new z.txt
+open z.txt
+as carol embed x.txt
+save
+open y.txt
+as bob embed z.txt
+save
+merge y.txt into x.txt
+open x.txt
+show
+open z.txt
+as carol delete 1
+save
+merge y.txt into x.txt
+open x.txt
+show
+# D38: restoring p.txt would close a cycle, so q.txt's pending embed stays pending
+new p.txt
+new q.txt
+open p.txt
+as alice embed q.txt
+save
+rm p.txt
+open q.txt
+as bob embed p.txt
+save
+broken
+restore 1
+broken
+show
+as bob embed p.txt
+as bob delete 1
+save
+broken

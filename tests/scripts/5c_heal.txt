@@ -1,0 +1,54 @@
+# PRD 5.8 healing: new ghost.txt heals a link, rm market.txt breaks one, restore heals it again
+mkdir food
+cd food
+new notes.txt
+new shopping.txt
+new market.txt
+open notes.txt
+as frank add "Ask [[ghost.txt]]."
+save
+open shopping.txt
+as carol add "Go to [[market.txt]]."
+save
+broken
+new ghost.txt
+broken
+open ghost.txt
+backlinks
+show
+rm market.txt
+broken
+open shopping.txt
+show
+restore 1
+broken
+open market.txt
+backlinks
+orphans
+# A new document under the binned one's name takes its links; the restored one gets a new name
+rm market.txt
+new market.txt
+open market.txt
+backlinks
+restore 2
+open market_restored.txt
+backlinks
+broken
+rm notes.txt
+open ghost.txt
+backlinks
+broken
+emptybin
+orphans
+# A fork copies the links, and its name heals a pending link
+open shopping.txt
+as carol add "Then [[shop2.txt]]."
+save
+broken
+fork shopping.txt shop2.txt
+broken
+open market.txt
+backlinks
+open shop2.txt
+backlinks
+show
