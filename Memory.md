@@ -188,12 +188,12 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   text breaks it (two nodes, one map entry), so merge must skip an InsertLine whose ID exists before calling it.
 - `DeleteLine` keeps the line above in `anchorId` (prevLineID); its inverse is an InsertLine after that anchor. Discard
   must undo newest first, so every inverse sees the state right after its op.
-- Stubs left on purpose in 3b: `Engine::warnBlocked` and `blockedLineCount` (6a), `Engine::updateDerived` (5b index,
-  5c graphs); `show` prints `links out 0 | backlinks 0` as fixed text until 5c.
+- Stubs left on purpose in 3b: `Engine::warnBlocked` and `blockedLineCount` (6a), `Engine::updateDerived` (graphs
+  still a stub until 5c; the index is real since 5b); `show` prints `links out 0 | backlinks 0` as fixed text until 5c.
 - Every new document's root commit takes a CommitID, so a second document shifts every later `cN`. A PRD transcript
   that assumes a fresh run (its own `c2`) needs its own script (`3b_staging_close`, `3b_show_empty`).
-- Unit tests can drive whole commands: `std::ostream nullOut(nullptr); Engine engine(defaultBplusOrder, nullOut); Console console(engine,
-  nullOut, false); console.executeLine("...")`. A fresh Engine per case restarts the LineID counter (`stagedOp` helper).
+- Unit tests can drive whole commands: `std::ostream nullOut(nullptr); Engine engine(defaultBplusOrder, nullOut);
+  Console console(engine, nullOut, false); console.executeLine("...")`. A fresh Engine per case restarts the LineID counter (`stagedOp` helper).
 - `RingQueue` copies get room for their items only (4, doubled until it fits) and `clear()` goes back to 4 slots.
   Before this, every commit copied the staging queue's whole capacity (a one-op commit after a 4,100-line batch held
   8,192 slots, about 1.2 MB), and cleared slots kept old texts alive.
@@ -253,7 +253,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
-| 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 48 script/keyboard/command-line tests pass, 0 live; D74 |
+| 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
 | 5c graphs | pending | | |
 | 6a blocklist + similarity | pending | | |
 | 6b checker | pending | | |

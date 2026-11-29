@@ -12,7 +12,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - **Next step:** **Step 5c — Link graph, embed graph, cycle checks** (Plan.md §4), then 6a.
 - **Last step commits:** `Step 5b: search index and commit filters`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 537 passed, 0 failed`, `0 live`; `scripts: 48 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 537 passed, 0 failed`, `0 live`; `scripts: 49 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
 - **Branches:** `main` (gated work). `step-2` to `step-5b` are merged and can be deleted.
 
@@ -29,7 +29,8 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   summary's counts and plurals.
 - Tests: `testSearchIndex` (PRD 5.7.1 edit example on an m = 3 engine, fork postings, distinct tokens, edit keeping
   shared tokens, delete, discard, merge, rm/restore/emptybin purge, fork after purge, tree check); scripts
-  `5b_search` (PRD 5.7.2 transcript plus more terms and absolute paths), `5b_errors`, `5b_bin`, `5b_staged`.
+  `5b_search` (PRD 5.7.2 transcript plus more terms and absolute paths), `5b_errors`, `5b_bin`, `5b_staged`, and
+  from the review `5b_merge` (index after takes of every kind, a keep and a note; LineID order; `_restored` paths).
   `2_usage`'s `search word` now prints `no matches`.
 
 ## 3. Next actions (handover to the next team member)
@@ -70,7 +71,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 537 passed, 0 failed`, `allocations: … 0 live` and `scripts: 48 passed, 0 failed` (as of step 5b).
+`unit tests: 537 passed, 0 failed`, `allocations: … 0 live` and `scripts: 49 passed, 0 failed` (as of step 5b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

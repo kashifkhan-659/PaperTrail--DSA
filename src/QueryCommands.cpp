@@ -63,7 +63,8 @@ void QueryCommands::search(const CommandLine& cmd) {
         engine.out << "no matches\n";
         return;
     }
-    engine.out << matches << (matches == 1 ? " match" : " matches") << " in " << plural(documents, "document") << " (bloom: ";
+    engine.out << matches << (matches == 1 ? " match" : " matches") << " in " << plural(documents, "document")
+               << " (bloom: ";
     if (isPrefix)
         engine.out << "skipped for prefix queries)\n";
     else
