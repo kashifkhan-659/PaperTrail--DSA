@@ -5,7 +5,7 @@
 
 Console::Console(Engine& world, std::ostream& output, bool echoScripts)
     : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), files(world),
-      edits(world) {}
+      edits(world), history(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
@@ -119,6 +119,14 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         edits.save(cmd);
     else if (word == "discard")
         edits.discard(cmd);
+    else if (word == "log")
+        history.log(cmd);
+    else if (word == "view")
+        history.view(cmd);
+    else if (word == "fork")
+        history.fork(cmd);
+    else if (word == "common")
+        history.common(cmd);
     else if (word == "run")
     {
         requireWords(cmd, 2, 2, "run <file>");
@@ -137,27 +145,13 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
 bool Console::checkLaterCommand(const CommandLine& cmd) {
     std::string word = cmd.words.get(0);
     bool needsDocument = false;
-    if (word == "log" || word == "backlinks")
+    if (word == "backlinks")
     {
         requireWords(cmd, 1, 1, word.c_str());
         needsDocument = true;
     }
     else if (word == "broken" || word == "orphans" || word == "blocked")
         requireWords(cmd, 1, 1, word.c_str());
-    else if (word == "view")
-    {
-        const char* usage = "view <commit>";
-        requireWords(cmd, 2, 2, usage);
-        std::string commit = cmd.words.get(1);
-        long long id = 0;
-        if (commit.size() < 2 || commit[0] != 'c' || !parseCount(commit.substr(1), id))
-            throwUsage(usage);
-        needsDocument = true;
-    }
-    else if (word == "fork")
-        requireWords(cmd, 3, 3, "fork <doc> <new-name>");
-    else if (word == "common")
-        requireWords(cmd, 3, 3, "common <doc1> <doc2>");
     else if (word == "merge")
     {
         const char* usage = "merge <incoming> into <current>";

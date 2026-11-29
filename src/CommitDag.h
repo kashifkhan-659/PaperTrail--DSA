@@ -21,6 +21,8 @@ struct Commit {
     RingQueue<Op> ops;        //Immutable after creation, read with get(i)
     BloomFilter filter;
     int refCount;             //Child commits + document heads
+    unsigned int stampA;      //Per-traversal stamps for LCA
+    unsigned int stampB;
 };
 
 //Owns every commit. A commit lives while a child commit or a document head points at it.
@@ -39,6 +41,13 @@ public:
     //At 0 the commit is freed and its parents lose one reference each, cascading
     void release(Commit* commit);
 
+    //Deepest commit reachable from both heads, ties -> lowest id; nullptr when there is none.
+    //The ahead lists get the commits reachable from one head only, in no particular order.
+    Commit* lowestCommonAncestor(Commit* a, Commit* b, DynamicArray<Commit*>& aheadA,
+                                 DynamicArray<Commit*>& aheadB);
+    //True when x is head or can be reached from it through any parent
+    bool isAncestor(Commit* x, Commit* head);
+
     Commit* find(unsigned long long id) const;
     int commitCount() const;
 
@@ -46,8 +55,10 @@ public:
 
 private:
     HashMap<unsigned long long, Commit*> commits;
+    unsigned int traversal;   //A fresh number per traversal, so old stamps never need clearing
 
     Commit* remember(Commit* commit);
+    void stampAncestors(Commit* head, bool sideA, DynamicArray<Commit*>& visited);
 };
 
 #endif

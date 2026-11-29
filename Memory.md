@@ -199,6 +199,12 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `rm` now refuses a document (or a folder holding one) with staged changes; the check runs after the root and cwd checks.
 - The AVL check used by the unit tests (`verifySubtree` in UnitTests.cpp) is test-only; the 6b checker writes its own
   with the PRD detail format.
+- `lowestCommonAncestor` and `isAncestor` share `traversal` and the two stamps: each call takes a fresh number, so
+  never interleave two traversals. The ahead lists come back in visit order; `common` sorts them by id, newest first.
+- Bin item numbers are never reused, not even after `emptybin` (the next `rm` after emptying item 1 is item 2).
+- `fork` never calls `createDocument` (that makes a root commit); it shares the source's head through `setHead`.
+  Postings (5b) and graph edges (5c) still have to be added to `Engine::forkDocument`.
+- `2_usage`'s `fork a b` (under "the command arrives in a later step") now prints `a does not exist`.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
@@ -208,7 +214,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
 | 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
-| 3c history | pending | | |
+| 3c history | done | Step 3c: commit history, fork and common ancestor | 396 unit tests (43 new), 29 script/keyboard/command-line tests pass, 0 live; D71 |
 | 4a merge replay | pending | | |
 | 4b merge conflicts | pending | | |
 | 5a B+ tree | pending | | can run in parallel after G1-2 |
@@ -245,6 +251,8 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | – | `RingQueue` copy sized to its items, `clear()` shrinks to 4 | commits copied the staging queue's full capacity |
 | 2026-11-29 | – | `maxLines`, `maxLineLength` in Engine.h next to `maxDocuments` | merge (4a) and embed lines (5c) need the same limits |
 | 2026-11-29 | – | `rm`'s staged-changes refusal (PRD 5.2.5, D10) built in 3b | staging exists from 3b on; step 2 had nothing to check |
+| 2026-11-29 | D71 | `view c007` prints as `c7` in the header and the error | D63 lets the number have leading zeros; one spelling per commit |
+| 2026-11-29 | – | `forkDocument` is its own function, not `createDocument` + copy | `createDocument` makes a root commit, which would use a CommitID (D56) |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

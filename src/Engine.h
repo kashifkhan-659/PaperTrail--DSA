@@ -43,6 +43,8 @@ public:
     std::string displayPath(const std::string& path) const;
 
     Document* createDocument(FsNode* folder, const std::string& name);
+    //Same folder as the source, a copy of its text with the same LineIDs, and the same head (no new commit)
+    Document* forkDocument(Document* source, const std::string& name);
     int moveToBin(FsNode* node);
     RestoreResult restoreFromBin(int index);
     void emptyBin(int& itemsDeleted, int& documentsFreed);
@@ -54,6 +56,8 @@ public:
 
     //The only way a head changes: the new head gains a reference before the old one loses its own
     void setHead(Document* doc, Commit* commit);
+    //The saved text at a commit: its first-parent chain replayed oldest-first into an empty text
+    void replaySavedText(Commit* head, DocText& result) const;
     //Stub until steps 5b and 5c: the index and the graphs follow the saved ops
     void updateDerived(Document* doc, const RingQueue<Op>& ops);
 };

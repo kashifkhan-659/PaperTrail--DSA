@@ -1,0 +1,103 @@
+root $ new notes.txt
+created notes.txt (F1)
+root $ open notes.txt
+root > notes.txt $ as alice add "A."
+staged InsertLine(L1)
+root > notes.txt $ as alice add "B."
+staged InsertLine(L2)
+root > notes.txt $ as alice add "C."
+staged InsertLine(L3)
+root > notes.txt $ save
+saved c2 (3 ops)
+root > notes.txt $ new recipes.txt
+created recipes.txt (F2)
+root > notes.txt $ open recipes.txt
+root > recipes.txt $ as alice add "Hi."
+staged InsertLine(L4)
+root > recipes.txt $ fork notes.txt zed.txt
+created zed.txt (F3) as a fork of notes.txt at c2
+root > recipes.txt $ open zed.txt
+root > zed.txt $ as bob insert 1 "Z."
+staged InsertLine(L5)
+root > zed.txt $ show
+1 [bob] Z.
+2 [alice] A.
+3 [alice] B.
+4 [alice] C.
+zed.txt | head c2 | 4 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > zed.txt $ as bob edit 3 "B2."
+staged EditLine(L2)
+root > zed.txt $ show
+1 [bob] Z.
+2 [alice] A.
+3 [bob] B2.
+4 [alice] C.
+zed.txt | head c2 | 4 lines | staged 2 | links out 0 | backlinks 0 | blocked 0
+root > zed.txt $ open notes.txt
+root > notes.txt $ as carol edit 2 "B3."
+staged EditLine(L2)
+root > notes.txt $ show
+1 [alice] A.
+2 [carol] B3.
+3 [alice] C.
+notes.txt | head c2 | 3 lines | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > notes.txt $ props zed.txt
+name: zed.txt
+extension: .txt
+lines: 4
+size: 13 bytes
+last modified: t=10
+starred: no
+root > notes.txt $ log
+c2  t=6   depth 1  ops 3  authors alice
+c1  t=1   depth 0  root
+root > notes.txt $ discard
+discarded 1 staged op
+root > notes.txt $ open zed.txt
+root > zed.txt $ log
+c2  t=6   depth 1  ops 3  authors alice
+c1  t=1   depth 0  root
+root > zed.txt $ save
+saved c4 (2 ops)
+root > zed.txt $ log
+c4  t=24  depth 2  ops 2  authors bob
+c2  t=6   depth 1  ops 3  authors alice
+c1  t=1   depth 0  root
+root > zed.txt $ view c2
+view c2 (read-only, 3 lines)
+1 [alice] A.
+2 [alice] B.
+3 [alice] C.
+root > zed.txt $ view c4
+view c4 (read-only, 4 lines)
+1 [bob] Z.
+2 [alice] A.
+3 [bob] B2.
+4 [alice] C.
+root > zed.txt $ view c1
+view c1 (read-only, 0 lines)
+root > zed.txt $ common zed.txt notes.txt
+common ancestor: c2 (depth 1)
+zed.txt is 1 commit ahead (c4)
+notes.txt is 0 commits ahead
+root > zed.txt $ mkdir food
+root > zed.txt $ cd food
+root > food $ new menu.txt
+created menu.txt (F4)
+root > food $ cd ..
+root $ fork food/menu.txt menu2.txt
+created menu2.txt (F5) as a fork of menu.txt at c5
+root $ props menu2.txt
+error: menu2.txt does not exist
+root $ props food/menu2.txt
+name: menu2.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=34
+starred: no
+root $ fork food/menu.txt menu2.txt
+error: menu2.txt already exists in /food
+root $ pwd
+/
+allocations: N made, N freed, 0 live

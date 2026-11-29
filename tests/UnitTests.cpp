@@ -1307,6 +1307,223 @@ static void testEditCommands() {
     check(other->head->ops.size() == 1 && other->head->ops.capacity() == 4, "commit ops: a one-op commit has 4 slots");
 }
 
+static std::string commitIds(const DynamicArray<Commit*>& commits) {
+    //Sorted so the test does not depend on the visit order
+    DynamicArray<long long> ids;
+    for (int i = 0; i < commits.size(); i++)
+        ids.push((long long)commits.get(i)->id);
+    for (int i = 1; i < ids.size(); i++)
+    {
+        for (int j = i; j > 0 && ids.get(j - 1) > ids.get(j); j--)
+        {
+            long long held = ids.get(j);
+            ids.set(j, ids.get(j - 1));
+            ids.set(j - 1, held);
+        }
+    }
+    std::string result;
+    for (int i = 0; i < ids.size(); i++)
+        result += (i > 0 ? " c" : "c") + std::to_string(ids.get(i));
+    return result;
+}
+
+//Common ancestor of two heads as "cN | ahead A | ahead B", or "none | ..."
+static std::string ancestorOf(CommitDag& dag, Commit* a, Commit* b) {
+    DynamicArray<Commit*> aheadA;
+    DynamicArray<Commit*> aheadB;
+    Commit* ancestor = dag.lowestCommonAncestor(a, b, aheadA, aheadB);
+    std::string name = ancestor == nullptr ? "none" : "c" + std::to_string(ancestor->id);
+    return name + " | " + commitIds(aheadA) + " | " + commitIds(aheadB);
+}
+
+//A merge-shaped commit made by hand (merges arrive in step 4a)
+static Commit* mergeLike(CommitDag& dag, Commit* first, Commit* second) {
+    RingQueue<Op> none;
+    Commit* commit = dag.createCommit(first, none, 0);
+    commit->parent2 = second;
+    dag.addRef(second);
+    if (second->depth + 1 > commit->depth)
+        commit->depth = second->depth + 1;
+    return commit;
+}
+
+static void testCommonAncestor() {
+    CommitDag dag;
+    RingQueue<Op> none;
+    Commit* root = dag.createRoot(0);
+    Commit* a = dag.createCommit(root, none, 0);
+    Commit* b = dag.createCommit(root, none, 0);
+    dag.addRef(a);
+    dag.addRef(b);
+    checkText(ancestorOf(dag, a, b), "c1 | c2 | c3", "lca: two children of the root meet at c1");
+    checkText(ancestorOf(dag, a, a), "c2 |  | ", "lca: a head with itself");
+    checkText(ancestorOf(dag, root, a), "c1 |  | c2", "lca: an ancestor is its own lca");
+    checkText(ancestorOf(dag, a, root), "c1 | c2 | ", "lca: either order");
+
+    Commit* other = dag.createRoot(0);
+    dag.addRef(other);
+    checkText(ancestorOf(dag, a, other), "none | c1 c2 | c4", "lca: unrelated roots have none");
+    //Earlier stamps must not count in a later traversal
+    checkText(ancestorOf(dag, b, other), "none | c1 c3 | c4", "lca: old stamps are ignored");
+
+    //Criss-cross: c5 and c6 both reach c2 and c3 at depth 1, the lower id wins
+    Commit* x = mergeLike(dag, a, b);
+    Commit* y = mergeLike(dag, b, a);
+    dag.addRef(x);
+    dag.addRef(y);
+    check(x->depth == 2 && y->depth == 2, "lca: merge-shaped commits have depth 2");
+    checkText(ancestorOf(dag, x, y), "c2 | c5 | c6", "lca: equal depth, lowest id");
+    checkText(ancestorOf(dag, y, x), "c2 | c6 | c5", "lca: equal depth, lowest id either way");
+
+    //A deeper common commit beats a lower id
+    Commit* deep = dag.createCommit(b, none, 0);
+    Commit* p = mergeLike(dag, deep, a);
+    Commit* q = mergeLike(dag, deep, a);
+    dag.addRef(p);
+    dag.addRef(q);
+    checkText(ancestorOf(dag, p, q), "c7 | c8 | c9", "lca: the deepest common commit wins");
+    checkText(ancestorOf(dag, p, x), "c2 | c7 c8 | c5", "lca: second parents are followed");
+
+    check(dag.isAncestor(root, a) && dag.isAncestor(a, a), "isAncestor: root and itself");
+    check(!dag.isAncestor(a, b) && !dag.isAncestor(x, root), "isAncestor: siblings and descendants are not");
+    check(dag.isAncestor(b, x) && dag.isAncestor(a, p), "isAncestor: through the second parent");
+    check(!dag.isAncestor(other, p), "isAncestor: another root is not");
+
+    //Releasing every head frees everything, second parents included
+    dag.release(p);
+    dag.release(q);
+    dag.release(x);
+    dag.release(y);
+    dag.release(a);
+    dag.release(b);
+    checkEqual(dag.commitCount(), 1, "lca dag: only the unrelated root is left");
+    dag.release(other);
+    checkEqual(dag.commitCount(), 0, "lca dag: all freed");
+
+    //Long histories need no recursion
+    CommitDag chain;
+    Commit* top = chain.createRoot(0);
+    chain.addRef(top);
+    Commit* forkPoint = nullptr;
+    for (int i = 0; i < 3000; i++)
+    {
+        Commit* next = chain.createCommit(top, none, i);
+        chain.addRef(next);
+        chain.release(top);
+        top = next;
+        if (i == 9)
+            forkPoint = top;
+    }
+    Commit* branch = chain.createCommit(forkPoint, none, 0);
+    chain.addRef(branch);
+    DynamicArray<Commit*> aheadTop;
+    DynamicArray<Commit*> aheadBranch;
+    Commit* ancestor = chain.lowestCommonAncestor(top, branch, aheadTop, aheadBranch);
+    check(ancestor == forkPoint && aheadTop.size() == 2990 && aheadBranch.size() == 1,
+          "lca: a 3001-commit chain, fork after 10 commits");
+    check(chain.isAncestor(chain.find(1), top), "isAncestor: the root of a long chain");
+    chain.release(top);
+    chain.release(branch);
+    checkEqual(chain.commitCount(), 0, "lca: the long chain is freed");
+}
+
+static void testHistory() {
+    std::ostream nullOut(nullptr);
+    Engine engine(nullOut);
+    Console console(engine, nullOut, false);
+    Document* notes = abcDocument(console, engine);
+
+    //replaySavedText gives the text at any commit of the chain
+    DocText replayed;
+    engine.replaySavedText(notes->head, replayed);
+    checkText(fullText(replayed), fullText(notes->text), "replay: c2 equals the saved text");
+    console.executeLine("as bob edit 2 \"B2.\"");
+    console.executeLine("as bob delete 1");
+    console.executeLine("as bob insert 1 \"Top.\"");
+    console.executeLine("save");
+    engine.replaySavedText(notes->head, replayed);
+    checkText(fullText(replayed), "L4:Top.[bob] L2:B2.[bob] L3:C.[alice]", "replay: edit, delete and insert at c3");
+    check(treeProblem(replayed.lineTree()).empty() && replayed.find(1) == nullptr,
+          "replay: a valid tree without the deleted line");
+    engine.replaySavedText(engine.dag.find(1), replayed);
+    checkEqual(replayed.lineCount(), 0, "replay: the root is empty, the old text is cleared");
+    engine.replaySavedText(engine.dag.find(2), replayed);
+    checkText(fullText(replayed), "L1:A.[alice] L2:B.[alice] L3:C.[alice]", "replay: back to c2");
+
+    //Fork: same head, same LineIDs, its own nodes, no new commit
+    int commitsBefore = engine.dag.commitCount();
+    console.executeLine("fork notes.txt zed.txt");
+    Document* zed = *engine.documents.find(2);
+    check(zed->head == notes->head && notes->head->refCount == 2, "fork: shares the head, which has two refs");
+    checkEqual(engine.dag.commitCount(), commitsBefore, "fork: makes no commit");
+    checkEqual((long long)engine.dag.nextCommitId, 4, "fork: takes no CommitID");
+    checkText(fullText(zed->text), fullText(notes->text), "fork: same lines and LineIDs");
+    check(zed->text.find(4) != notes->text.find(4), "fork: the text is a deep copy");
+    check(treeProblem(zed->text.lineTree()).empty(), "fork: the copied tree is valid");
+    check(zed->lastModified == engine.now() && !zed->starred && zed->staged.size() == 0 && !zed->inBin,
+          "fork: modified at the fork tick, not starred, nothing staged");
+    check(engine.current == notes && zed->node->parent == notes->node->parent, "fork: same folder, still on notes");
+    console.executeLine("open zed.txt");
+    console.executeLine("as bob edit 1 \"Z.\"");
+    checkText(notes->text.first()->text, "Top.", "fork: editing the fork leaves the source alone");
+    console.executeLine("discard");
+
+    //A failed fork takes no FileID
+    console.executeLine("fork zed.txt notes.txt");
+    console.executeLine("fork zed.txt bad/x");
+    console.executeLine("new last.txt");
+    check(engine.documents.find(3) != nullptr && (*engine.documents.find(3))->name() == "last.txt",
+          "fork: failed forks take no FileID");
+
+    //PRD 5.5 reference counts from a fresh engine
+    Engine world(nullOut);
+    Console prompt(world, nullOut, false);
+    prompt.executeLine("new recipes.txt");
+    prompt.executeLine("open recipes.txt");
+    prompt.executeLine("as alice add \"Pancakes need eggs and flour.\"");
+    prompt.executeLine("as bob add \"Serve with honey.\"");
+    prompt.executeLine("as alice add \"Cook five minutes per side.\"");
+    prompt.executeLine("save");
+    prompt.executeLine("fork recipes.txt vegan.txt");
+    prompt.executeLine("open vegan.txt");
+    prompt.executeLine("as carol edit 2 \"Serve with maple syrup.\"");
+    prompt.executeLine("as carol insert 4 \"Top with berries.\"");
+    prompt.executeLine("save");
+    prompt.executeLine("open recipes.txt");
+    prompt.executeLine("as alice add \"Best served warm.\"");
+    prompt.executeLine("save");
+    Commit* c1 = world.dag.find(1);
+    Commit* c2 = world.dag.find(2);
+    Commit* c3 = world.dag.find(3);
+    Commit* c4 = world.dag.find(4);
+    check(c1->refCount == 1 && c2->refCount == 2 && c3->refCount == 1 && c4->refCount == 1,
+          "refcount: c1 = 1, c2 = 2, c3 = 1, c4 = 1");
+    check(c3->depth == 2 && c4->depth == 2 && c3->parent1 == c2 && c4->parent1 == c2, "refcount: the PRD 5.5 DAG");
+    check(c3->filter.mightContain("maple") && c3->filter.mightContain("berries") &&
+          !c4->filter.mightContain("maple"), "refcount: each branch has its own filter");
+    prompt.executeLine("rm recipes.txt");
+    checkEqual(world.dag.commitCount(), 4, "refcount: rm alone frees nothing");
+    prompt.executeLine("emptybin");
+    check(world.dag.commitCount() == 3 && world.dag.find(4) == nullptr && c2->refCount == 1,
+          "refcount: c4 freed, c2 down to 1");
+    prompt.executeLine("rm vegan.txt");
+    prompt.executeLine("emptybin");
+    checkEqual(world.dag.commitCount(), 0, "refcount: c3, c2 and c1 freed");
+    check(world.documentCount == 0 && world.current == nullptr, "refcount: no documents left");
+
+    //Binning the middle of fork-of-fork keeps the others' history
+    Engine chainWorld(nullOut);
+    Console chainPrompt(chainWorld, nullOut, false);
+    abcDocument(chainPrompt, chainWorld);
+    chainPrompt.executeLine("fork notes.txt mid.txt");
+    chainPrompt.executeLine("fork mid.txt end.txt");
+    chainPrompt.executeLine("rm mid.txt");
+    chainPrompt.executeLine("emptybin");
+    Document* end = *chainWorld.documents.find(3);
+    check(chainWorld.dag.commitCount() == 2 && end->head->id == 2 && end->head->refCount == 2,
+          "refcount: the forks still share c2");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -1326,6 +1543,8 @@ int main() {
     testBloomFilter();
     testCommitDag();
     testEditCommands();
+    testCommonAncestor();
+    testHistory();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

@@ -7,6 +7,7 @@
 #include "CommandLine.h"
 #include "FileCommands.h"
 #include "EditCommands.h"
+#include "HistoryCommands.h"
 
 const int maxScriptDepth = 16;
 
@@ -32,6 +33,7 @@ private:
     int scriptDepth;
     FileCommands files;
     EditCommands edits;
+    HistoryCommands history;
 
     void runScript(const std::string& path);
     void dispatch(const CommandLine& cmd, const std::string& line);

@@ -1,0 +1,41 @@
+# PRD 5.3.2: a fork keeps the LineIDs of its source
+new notes.txt
+open notes.txt
+as alice add "A."
+as alice add "B."
+as alice add "C."
+save
+new recipes.txt
+open recipes.txt
+as alice add "Hi."
+fork notes.txt zed.txt
+open zed.txt
+as bob insert 1 "Z."
+show
+# The same LineID is line 3 here and line 2 in notes.txt
+as bob edit 3 "B2."
+show
+open notes.txt
+as carol edit 2 "B3."
+show
+props zed.txt
+log
+discard
+open zed.txt
+log
+save
+log
+view c2
+view c4
+view c1
+common zed.txt notes.txt
+# A fork goes into the source's folder, not the current one
+mkdir food
+cd food
+new menu.txt
+cd ..
+fork food/menu.txt menu2.txt
+props menu2.txt
+props food/menu2.txt
+fork food/menu.txt menu2.txt
+pwd

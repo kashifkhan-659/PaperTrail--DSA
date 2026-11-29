@@ -215,7 +215,7 @@ error: no document is open
 root $ search word
 error: not available yet
 root $ fork a b
-error: not available yet
+error: a does not exist
 root $ merge a into b
 error: not available yet
 root $ similar 3

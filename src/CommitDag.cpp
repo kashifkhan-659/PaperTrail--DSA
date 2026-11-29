@@ -3,13 +3,13 @@
 
 Commit::Commit(unsigned long long commitId, long long createdAt)
     : id(commitId), parent1(nullptr), parent2(nullptr), tick(createdAt), depth(0),
-      filter(commitBloomBits, commitBloomHashes), refCount(0) {}
+      filter(commitBloomBits, commitBloomHashes), refCount(0), stampA(0), stampB(0) {}
 
 Commit::Commit(unsigned long long commitId, long long createdAt, const BloomFilter& startFilter)
     : id(commitId), parent1(nullptr), parent2(nullptr), tick(createdAt), depth(0), filter(startFilter),
-      refCount(0) {}
+      refCount(0), stampA(0), stampB(0) {}
 
-CommitDag::CommitDag() : nextCommitId(1) {}
+CommitDag::CommitDag() : nextCommitId(1), traversal(0) {}
 
 CommitDag::~CommitDag() {
     DynamicArray<unsigned long long> ids;
@@ -70,6 +70,56 @@ void CommitDag::release(Commit* commit) {
         commits.remove(top->id);
         delete top;
     }
+}
+
+void CommitDag::stampAncestors(Commit* head, bool sideA, DynamicArray<Commit*>& visited) {
+    Stack<Commit*> pending;
+    pending.push(head);
+    while (!pending.isEmpty())
+    {
+        Commit* top = pending.pop();
+        unsigned int& stamp = sideA ? top->stampA : top->stampB;
+        if (stamp == traversal)
+            continue;
+        stamp = traversal;
+        visited.push(top);
+        if (top->parent1 != nullptr)
+            pending.push(top->parent1);
+        if (top->parent2 != nullptr)
+            pending.push(top->parent2);
+    }
+}
+
+Commit* CommitDag::lowestCommonAncestor(Commit* a, Commit* b, DynamicArray<Commit*>& aheadA,
+                                        DynamicArray<Commit*>& aheadB) {
+    traversal++;
+    DynamicArray<Commit*> visitedA;
+    DynamicArray<Commit*> visitedB;
+    stampAncestors(a, true, visitedA);
+    stampAncestors(b, false, visitedB);
+    Commit* best = nullptr;
+    for (int i = 0; i < visitedA.size(); i++)
+    {
+        Commit* commit = visitedA.get(i);
+        if (commit->stampB != traversal)
+            aheadA.push(commit);
+        else if (best == nullptr || commit->depth > best->depth ||
+                 (commit->depth == best->depth && commit->id < best->id))
+            best = commit;
+    }
+    for (int i = 0; i < visitedB.size(); i++)
+    {
+        if (visitedB.get(i)->stampA != traversal)
+            aheadB.push(visitedB.get(i));
+    }
+    return best;
+}
+
+bool CommitDag::isAncestor(Commit* x, Commit* head) {
+    traversal++;
+    DynamicArray<Commit*> visited;
+    stampAncestors(head, true, visited);
+    return x->stampA == traversal;
 }
 
 Commit* CommitDag::find(unsigned long long id) const {

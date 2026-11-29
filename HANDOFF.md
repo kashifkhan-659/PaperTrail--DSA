@@ -7,51 +7,40 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 3b (editing, staging, save and discard) done; gate G3b passed and `step-3b` is merged into
-  `main`.
-- **Next step:** **Step 3c — History: log, view, fork, common, reference counts** (Plan.md §4). Step 5a (B+ tree) may
-  still start in parallel on `step-5a`.
-- **Last step commits:** `Step 3b: editing, staging, save and discard`, then two `Fix:` commits (review findings).
+- **Phase / step:** Step 3c (history: log, view, fork, common, reference counts) done on branch `step-3c`; gate G3c
+  run.
+- **Next step:** **Step 4a — Merge: set-up, replay without conflicts, merge commit** (Plan.md §4). Step 5a (B+ tree)
+  may still start in parallel on `step-5a`.
+- **Last step commit:** `Step 3c: commit history, fork and common ancestor`.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 353 passed, 0 failed`, `0 live`; `scripts: 24 passed, 0 failed` (11 step-2 scripts, 10 new
-  3b scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has zero warnings;
-  the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2`, `step-3a` and `step-3b` are merged and can be deleted.
+- **Tests:** `unit tests: 396 passed, 0 failed`, `0 live`; `scripts: 29 passed, 0 failed` (11 step-2 scripts, 10 3b
+  scripts, 5 new 3c scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has
+  zero warnings; the banned-code check prints nothing.
+- **Branches:** `main` (gated work). `step-2`, `step-3a`, `step-3b` and `step-3c` are merged and can be deleted.
 
 ## 2. Last session summary
-- New in `src/`: `Bloom` (`BloomFilter`: m bits, k double-hashed positions, deep copy, `orWith`), `CommitDag`
-  (`Commit`, `createRoot`, `createCommit` = parent's filter + tokens of inserted/edited text, `addRef`, `release` with an
-  iterative cascade on a `Stack`, `find`, `commitCount`), `EditCommands` (`as … add/insert/edit/delete`, `show`,
-  `authors`, `save`, `discard`; `as … embed` still `not available yet`).
-- `Document` now holds `DocText text`, `RingQueue<Op> staged` and `Commit* head`; `lineCount`/`sizeBytes` are real, so
-  `ls` and `props` show working-text values (D60). `Engine` gained `dag`, `takeLineId`, `setHead` (the only way a head
-  changes), a root commit in `createDocument`, head releases in `emptyBin` and `~Engine`, and three marked stubs:
-  `warnBlocked`, `blockedLineCount` (6a) and `updateDerived` (5b/5c).
-- `rm` refuses a document, or a folder holding one, with staged changes (PRD 5.2.5, D10).
-- Tests: 66 new unit tests (Bloom positions/OR/copies, DAG ref counts and cascades incl. a 2,001-commit chain, every PRD
-  5.3.3 row through the real commands from a fresh engine, D56 IDs, emptybin freeing commits) and 10 scripts:
-  `3b_food`, `3b_ticks`, `3b_ops`, `3b_errors`, `3b_line_limit`, `3b_show`, `3b_show_empty`, `3b_staging`,
-  `3b_staging_close`, `3b_props_ls`. `2_navigation`'s last line now stages (`staged InsertLine(L1)`).
-- Independent review: no PRD mismatches or bugs. Fixed from its notes: the author is now checked before the embed stub
-  (D17), the step-2 comment in `Document.h` is back, `maxLines`/`maxLineLength` moved to `Engine.h`, a commit's filter
-  is built directly as a copy of its parent's (one 4 KB allocation, not two), and D70 records that `rm <folder>` names
-  the first staged document in children order. New script lines cover usage errors with a document open, D63 inside
-  `as`, emptybin followed by new IDs, and the D70 order.
-- A second independent review found one real problem: `RingQueue::operator=` copied the other queue's whole capacity
-  and `clear()` kept it, so every commit after a large staging batch held a huge empty op array. Copies are now sized
-  to their items and `clear()` shrinks to 4; 7 unit tests cover it (4 of them fail on the old queue). Its other notes:
-  the `ls` columns drift once the lines field is longer than 7 characters (`5000 lines`) or the size has 7+ digits. That
-  follows Architecture §8.2 literally and the PRD has no example, so it was left alone. The 200-character limit counts
-  bytes.
-- Two deliberate bugs were tried and caught: discarding oldest-first (`3b_staging` fails) and an insert anchored one line
-  late (`3b_ops` fails, unit tests crash).
+- `CommitDag` gained `stampA`/`stampB` on every commit, a `traversal` counter, `stampAncestors` (iterative DFS through
+  both parents on a `Stack`), `lowestCommonAncestor(a, b, aheadA, aheadB)` (deepest commit stamped by both, ties →
+  lowest id, nullptr if none) and `isAncestor(x, head)` (not used by a command yet; merge needs it in 4a).
+- `Engine` gained `replaySavedText(head, out)` (first-parent chain on a `Stack`, replayed oldest-first into a cleared
+  `DocText`) and `forkDocument(src, name)` (same folder, `text.copyFrom`, `setHead(new, src->head)`, no new commit).
+- New `HistoryCommands` (`log`, `view`, `fork`, `common`). `Console` dispatches to it; `log view fork common` are gone
+  from `checkLaterCommand` (`merge` is still a stub there).
+- `log` follows Architecture §8.4 and already prints `merges cX` for a commit with a second parent. `common` sorts the
+  ahead lists by commit id, newest first (D27). Fork checks follow D55.
+- D71: `view c007` prints as `c7`.
+- Tests: 43 new unit tests (LCA on siblings, self, ancestor, unrelated roots, stale stamps, criss-cross tie → lowest id,
+  deeper beats lower id, second parents, a 3,001-commit chain; `isAncestor`; `replaySavedText` at every commit; fork
+  internals; the PRD 5.5 reference counts through two emptybins) and 5 scripts: `3c_history` (PRD 5.5 exactly),
+  `3c_forkids` (PRD 5.3.2), `3c_errors`, `3c_refcount`, `3c_common_many`. `2_usage`'s `fork a b` now prints
+  `a does not exist`.
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read `src/CommitDag`, `src/EditCommands` and Memory.md §10 before building on them.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3c prompt from Plan.md §4.
-3. 3c adds `stampA/stampB`, stamping, `lowestCommonAncestor` and `isAncestor` to `CommitDag`, `Engine::replaySavedText`,
-   `Engine::forkDocument` (copy text with `copyFrom`, then `setHead(new, src->head)`), and `HistoryCommands`. Remove
-   `log view` and `fork common` from `Console::checkLaterCommand`. `fork` must refuse a source with staged changes.
+1. `git pull` on `main`. Read `src/CommitDag`, `src/HistoryCommands` and Memory.md §10 before building on them.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 4a prompt from Plan.md §4.
+3. 4a adds `createMerge` to `CommitDag` (filter = p1 OR p2 + tokens of applied ops), the `Merger` and
+   `HistoryCommands::merge`; remove `merge` from `Console::checkLaterCommand`. Use `isAncestor` for "already up to
+   date" and `lowestCommonAncestor` for the base. Merge reads commit op queues with `get(i)`, never pops them.
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -82,7 +71,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 353 passed, 0 failed`, `allocations: … 0 live` and `scripts: 24 passed, 0 failed` (as of step 3b).
+`unit tests: 396 passed, 0 failed`, `allocations: … 0 live` and `scripts: 29 passed, 0 failed` (as of step 3c).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

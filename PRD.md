@@ -1149,6 +1149,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D68 | end of input | at the end of keyboard input a newline is printed after the last prompt, so the allocation report starts on its own line |
 | D69 | long restored names | a `_restored` name may go past 32 characters; the limit applies to names people type, and cutting it could clash again |
 | D70 | rm staged order | the staged document named by `rm <folder>` is the first in the folder's children order, depth first (restored items are at the end, D14) |
+| D71 | view commit form | `view c007` is `view c7` (D63); the header and the `is not in the first-parent history` error print the ID without leading zeros |
 
 ---
 
