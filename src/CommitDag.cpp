@@ -5,6 +5,10 @@ Commit::Commit(unsigned long long commitId, long long createdAt)
     : id(commitId), parent1(nullptr), parent2(nullptr), tick(createdAt), depth(0),
       filter(commitBloomBits, commitBloomHashes), refCount(0) {}
 
+Commit::Commit(unsigned long long commitId, long long createdAt, const BloomFilter& startFilter)
+    : id(commitId), parent1(nullptr), parent2(nullptr), tick(createdAt), depth(0), filter(startFilter),
+      refCount(0) {}
+
 CommitDag::CommitDag() : nextCommitId(1) {}
 
 CommitDag::~CommitDag() {
@@ -14,23 +18,21 @@ CommitDag::~CommitDag() {
         delete *commits.find(ids.get(i));
 }
 
-Commit* CommitDag::makeCommit(long long tick) {
-    Commit* commit = new Commit(nextCommitId, tick);
-    commits.put(nextCommitId, commit);
+Commit* CommitDag::remember(Commit* commit) {
+    commits.put(commit->id, commit);
     nextCommitId++;
     return commit;
 }
 
 Commit* CommitDag::createRoot(long long tick) {
-    return makeCommit(tick);
+    return remember(new Commit(nextCommitId, tick));
 }
 
 Commit* CommitDag::createCommit(Commit* parent, const RingQueue<Op>& ops, long long tick) {
-    Commit* commit = makeCommit(tick);
+    Commit* commit = remember(new Commit(nextCommitId, tick, parent->filter));
     commit->parent1 = parent;
     commit->depth = parent->depth + 1;
     commit->ops = ops;
-    commit->filter = parent->filter;
     for (int i = 0; i < ops.size(); i++)
     {
         const Op& op = ops.get(i);

@@ -9,6 +9,8 @@
 #include "HashMap.h"
 
 const int maxDocuments = 50;
+const int maxLines = 5000;
+const int maxLineLength = 200;
 
 //The world: every structure, the counters and the tick. Command classes are its controllers.
 class Engine {

@@ -238,6 +238,8 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | – | `Engine(std::ostream&)` and `Console(Engine&, out, echo)` for now | `bplusOrder` (5b) and `toolOut` (6b/6c) added when first used, so no unused parameters |
 | 2026-11-29 | – | `HashMap::swapWith` (O(1) pointer swap) added to the step-1 template | `DocText::swapWith` must swap the LineID map too; rebuilding it would be O(N) |
 | 2026-11-29 | – | 3b tests split: the 5,001st line in `3b_line_limit`, PRD 5.4's second transcript in `3b_staging_close`, the empty document in `3b_show_empty` | each needs a fresh run to match the PRD's IDs, and the 5,000-line script would bury `3b_errors` |
+| 2026-11-29 | D70 | `rm <folder>` names the first staged document in children order (restored items last) | same walk as `collectFiles`; "creation order" in D10 read as the folder's child order |
+| 2026-11-29 | – | `maxLines`, `maxLineLength` in Engine.h next to `maxDocuments` | merge (4a) and embed lines (5c) need the same limits |
 | 2026-11-29 | – | `rm`'s staged-changes refusal (PRD 5.2.5, D10) built in 3b | staging exists from 3b on; step 2 had nothing to check |
 
 ## 13. Questions we might ask on Google Classroom

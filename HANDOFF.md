@@ -31,6 +31,11 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   5.3.3 row through the real commands from a fresh engine, D56 IDs, emptybin freeing commits) and 10 scripts:
   `3b_food`, `3b_ticks`, `3b_ops`, `3b_errors`, `3b_line_limit`, `3b_show`, `3b_show_empty`, `3b_staging`,
   `3b_staging_close`, `3b_props_ls`. `2_navigation`'s last line now stages (`staged InsertLine(L1)`).
+- Independent review: no PRD mismatches or bugs. Fixed from its notes: the author is now checked before the embed stub
+  (D17), the step-2 comment in `Document.h` is back, `maxLines`/`maxLineLength` moved to `Engine.h`, a commit's filter
+  is built directly as a copy of its parent's (one 4 KB allocation, not two), and D70 records that `rm <folder>` names
+  the first staged document in children order. New script lines cover usage errors with a document open, D63 inside
+  `as`, emptybin followed by new IDs, and the D70 order.
 - Two deliberate bugs were tried and caught: discarding oldest-first (`3b_staging` fails) and an insert anchored one line
   late (`3b_ops` fails, unit tests crash).
 

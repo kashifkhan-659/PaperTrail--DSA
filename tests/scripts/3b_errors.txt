@@ -44,3 +44,12 @@ as alice insert 2 "x"
 # None of the failed commands used a LineID, FileID or CommitID (D56)
 as alice insert 1 "First."
 show
+# Usage errors with a document open; numbers above 999,999,999 are usage errors (D63)
+as alice edit 1000000000 "x"
+as alice add "x" y
+as alice add "x" "y"
+as alice insert 1 2 "x"
+as alice delete 1 2
+# The author is checked before the embed stub (D17)
+as bob-1 embed x.txt
+show

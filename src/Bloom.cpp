@@ -13,8 +13,8 @@ BloomFilter::BloomFilter(const BloomFilter& other) : bytes(nullptr), bits(other.
 BloomFilter& BloomFilter::operator=(const BloomFilter& other) {
     if (this == &other)
         return *this;
-    unsigned char* copy = new unsigned char[(other.bits + 7) / 8];
-    for (int i = 0; i < (other.bits + 7) / 8; i++)
+    unsigned char* copy = new unsigned char[other.byteCount()];
+    for (int i = 0; i < other.byteCount(); i++)
         copy[i] = other.bytes[i];
     delete[] bytes;
     bytes = copy;

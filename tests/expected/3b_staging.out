@@ -104,4 +104,30 @@ root $ rm sub
 moved sub/ to the recycle bin as item 1
 root $ rm other.txt
 moved other.txt to the recycle bin as item 2
+root $ emptybin
+emptied the bin: 2 items deleted permanently, 2 documents freed
+root $ new fresh.txt
+created fresh.txt (F4)
+root $ open fresh.txt
+root > fresh.txt $ show
+fresh.txt | head c6 | 0 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > fresh.txt $ mkdir box
+root > fresh.txt $ cd box
+root > box $ new a.txt
+created a.txt (F5)
+root > box $ new b.txt
+created b.txt (F6)
+root > box $ rm a.txt
+moved a.txt to the recycle bin as item 3
+root > box $ restore 3
+restored /box/a.txt
+root > box $ open a.txt
+root > box > a.txt $ as x add "A."
+staged InsertLine(L10)
+root > box > a.txt $ open b.txt
+root > box > b.txt $ as x add "B."
+staged InsertLine(L11)
+root > box > b.txt $ cd /
+root $ rm box
+error: b.txt has staged changes; save or discard first
 allocations: N made, N freed, 0 live

@@ -2,9 +2,6 @@
 #include "CommandError.h"
 #include "TextUtils.h"
 
-const int maxLineLength = 200;
-const int maxLines = 5000;
-
 EditCommands::EditCommands(Engine& world) : engine(world) {}
 
 void EditCommands::checkAsUsage(const CommandLine& cmd) {
@@ -84,12 +81,12 @@ void EditCommands::as(const CommandLine& cmd) {
     checkAsUsage(cmd);
     Document* doc = engine.requireOpenDocument();
     std::string action = cmd.words.get(2);
-    //Embeds need the embed graph for the cycle check (step 5c)
-    if (action == "embed")
-        throw CommandError("not available yet");
     std::string author = cmd.words.get(1);
     if (!isValidAuthor(author))
         throw CommandError("invalid author \"" + author + "\"");
+    //Embeds need the embed graph for the cycle check (step 5c)
+    if (action == "embed")
+        throw CommandError("not available yet");
     //The usage check already made sure the number is digits only
     long long number = 0;
     if (action != "add")

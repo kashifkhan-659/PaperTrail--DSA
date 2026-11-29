@@ -83,4 +83,19 @@ staged InsertLine(L6)
 root > blank.txt $ show
 1 [alice] First.
 blank.txt | head c2 | 1 line | staged 1 | links out 0 | backlinks 0 | blocked 0
+root > blank.txt $ as alice edit 1000000000 "x"
+error: usage: as <author> edit <n> "text"
+root > blank.txt $ as alice add "x" y
+error: usage: as <author> add "text"
+root > blank.txt $ as alice add "x" "y"
+error: usage: as <author> add "text"
+root > blank.txt $ as alice insert 1 2 "x"
+error: usage: as <author> insert <n> "text"
+root > blank.txt $ as alice delete 1 2
+error: usage: as <author> delete <n>
+root > blank.txt $ as bob-1 embed x.txt
+error: invalid author "bob-1"
+root > blank.txt $ show
+1 [alice] First.
+blank.txt | head c2 | 1 line | staged 1 | links out 0 | backlinks 0 | blocked 0
 allocations: N made, N freed, 0 live

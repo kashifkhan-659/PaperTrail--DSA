@@ -49,3 +49,21 @@ discard
 cd /
 rm sub
 rm other.txt
+# emptybin frees the binned documents and their commits; IDs are never reused
+emptybin
+new fresh.txt
+open fresh.txt
+show
+# rm on a folder names the first staged document in children order; a restored file is last (D70)
+mkdir box
+cd box
+new a.txt
+new b.txt
+rm a.txt
+restore 3
+open a.txt
+as x add "A."
+open b.txt
+as x add "B."
+cd /
+rm box

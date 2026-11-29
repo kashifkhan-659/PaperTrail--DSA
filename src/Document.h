@@ -7,6 +7,7 @@
 #include "CommitDag.h"
 #include "Explorer.h"
 
+//Stub until step 3b adds the text, the staging queue and the head commit
 class Document {
 public:
     Document(unsigned long long id, FsNode* fileNode, long long createdAt);

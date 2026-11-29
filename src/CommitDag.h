@@ -9,6 +9,7 @@
 
 struct Commit {
     Commit(unsigned long long commitId, long long createdAt);
+    Commit(unsigned long long commitId, long long createdAt, const BloomFilter& startFilter);
     Commit(const Commit&) = delete;
     Commit& operator=(const Commit&) = delete;
 
@@ -46,7 +47,7 @@ public:
 private:
     HashMap<unsigned long long, Commit*> commits;
 
-    Commit* makeCommit(long long tick);
+    Commit* remember(Commit* commit);
 };
 
 #endif
