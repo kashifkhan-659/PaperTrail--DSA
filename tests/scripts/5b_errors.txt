@@ -1,0 +1,27 @@
+# Bad terms, then no matches when every filter rejects and when filters pass but no posting is left
+new a.txt
+open a.txt
+as alice add "Plain words here."
+as alice add "Delete me."
+save
+search *
+search **
+search pa*n
+search *pan
+search pan**
+search a-b
+search café
+search "plain"
+search plain extra
+search
+search zebra
+search zz*
+as bob delete 2
+as bob edit 1 "Other text."
+save
+# The filter keeps the bits of deleted and edited words, the tree does not
+search delete
+search plain
+search other
+search me*
+search 101

@@ -1,0 +1,23 @@
+# The index follows the saved text: a staged delete is skipped, a staged edit prints the current text
+new a.txt
+open a.txt
+as alice add "Eggs and flour."
+as alice add "Serve with honey."
+as alice add "Cook it warm."
+save
+as bob delete 1
+search eggs
+search honey
+as bob edit 1 "Serve with maple."
+search honey
+search maple
+as bob insert 1 "Fresh honey line."
+search honey
+search fre*
+save
+search honey
+search maple
+search eggs
+as carol delete 1
+discard
+search honey

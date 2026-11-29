@@ -1,0 +1,125 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice add "honey one"
+staged InsertLine(L1)
+root > a.txt $ as alice add "berry two"
+staged InsertLine(L2)
+root > a.txt $ as alice add "cherry three"
+staged InsertLine(L3)
+root > a.txt $ as alice add "date four"
+staged InsertLine(L4)
+root > a.txt $ save
+saved c2 (4 ops)
+root > a.txt $ fork a.txt b.txt
+created b.txt (F2) as a fork of a.txt at c2
+root > a.txt $ open b.txt
+root > b.txt $ as bob edit 1 "maple one"
+staged EditLine(L1)
+root > b.txt $ as bob delete 2
+staged DeleteLine(L2)
+root > b.txt $ as bob edit 2 "cherry pie"
+staged EditLine(L3)
+root > b.txt $ as bob edit 3 "date jam"
+staged EditLine(L4)
+root > b.txt $ as bob add "fig five"
+staged InsertLine(L5)
+root > b.txt $ save
+saved c3 (5 ops)
+root > b.txt $ open a.txt
+root > a.txt $ as alice edit 1 "syrup one"
+staged EditLine(L1)
+root > a.txt $ as alice edit 2 "kiwi two"
+staged EditLine(L2)
+root > a.txt $ as alice delete 3
+staged DeleteLine(L3)
+root > a.txt $ as alice delete 3
+staged DeleteLine(L4)
+root > a.txt $ save
+saved c4 (4 ops)
+root > a.txt $ merge b.txt into a.txt
+conflict on L1 (edit vs edit)
+  current : "syrup one"
+  incoming: "maple one"
+choose keep or take (or abort): take
+conflict on L2 (delete vs edit)
+  current : "kiwi two"
+  incoming: (deleted)
+choose keep or take (or abort): take
+conflict on L3 (edit vs delete)
+  current : (deleted)
+  incoming: "cherry pie"
+choose keep or take (or abort): take
+conflict on L4 (edit vs delete)
+  current : (deleted)
+  incoming: "date jam"
+choose keep or take (or abort): keep
+note: L5 appended at the end because its anchor L4 no longer exists
+merged b.txt into a.txt as c5: 4 applied, 0 skipped, 1 kept, 1 noted
+root > a.txt $ search syrup
+no matches
+root > a.txt $ search kiwi
+no matches
+root > a.txt $ search maple
+a.txt:1 [bob] maple one
+b.txt:1 [bob] maple one
+2 matches in 2 documents (bloom: 2 of 2 documents passed)
+root > a.txt $ search cherry
+a.txt:2 [bob] cherry pie
+b.txt:2 [bob] cherry pie
+2 matches in 2 documents (bloom: 2 of 2 documents passed)
+root > a.txt $ search fig
+a.txt:3 [bob] fig five
+b.txt:4 [bob] fig five
+2 matches in 2 documents (bloom: 2 of 2 documents passed)
+root > a.txt $ search date
+b.txt:3 [bob] date jam
+1 match in 1 document (bloom: 2 of 2 documents passed)
+root > a.txt $ search jam
+b.txt:3 [bob] date jam
+1 match in 1 document (bloom: 2 of 2 documents passed)
+root > a.txt $ search honey
+no matches
+root > a.txt $ search f*
+a.txt:3 [bob] fig five
+b.txt:4 [bob] fig five
+2 matches in 2 documents (bloom: skipped for prefix queries)
+root > a.txt $ as carol insert 1 "top one"
+staged InsertLine(L6)
+root > a.txt $ save
+saved c6 (1 op)
+root > a.txt $ search one
+a.txt:2 [bob] maple one
+a.txt:1 [carol] top one
+b.txt:1 [bob] maple one
+3 matches in 2 documents (bloom: 2 of 2 documents passed)
+root > a.txt $ mkdir x
+root > a.txt $ mkdir box
+root > a.txt $ cd box
+root > box $ new c.txt
+created c.txt (F3)
+root > box $ open c.txt
+root > box > c.txt $ as dan add "one more"
+staged InsertLine(L7)
+root > box > c.txt $ save
+saved c8 (1 op)
+root > box > c.txt $ cd /x
+root > x $ search one
+/a.txt:2 [bob] maple one
+/a.txt:1 [carol] top one
+/b.txt:1 [bob] maple one
+/box/c.txt:1 [dan] one more
+4 matches in 3 documents (bloom: 3 of 3 documents passed)
+root > x $ cd /
+root $ rm box
+moved box/ to the recycle bin as item 1
+root $ mkdir box
+root $ restore 1
+restored /box_restored (box was taken)
+root $ search one
+a.txt:2 [bob] maple one
+a.txt:1 [carol] top one
+b.txt:1 [bob] maple one
+/box_restored/c.txt:1 [dan] one more
+4 matches in 3 documents (bloom: 3 of 3 documents passed)
+allocations: N made, N freed, 0 live

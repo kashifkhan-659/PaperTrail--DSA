@@ -5,7 +5,7 @@
 
 Console::Console(Engine& world, std::ostream& output, bool echoScripts)
     : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), input(nullptr),
-      files(world), edits(world), history(world) {}
+      files(world), edits(world), history(world), queries(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
@@ -162,6 +162,8 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         history.common(cmd);
     else if (word == "merge")
         history.merge(cmd, *this);
+    else if (word == "search")
+        queries.search(cmd);
     else if (word == "run")
     {
         requireWords(cmd, 2, 2, "run <file>");
@@ -187,8 +189,6 @@ bool Console::checkLaterCommand(const CommandLine& cmd) {
     }
     else if (word == "broken" || word == "orphans" || word == "blocked")
         requireWords(cmd, 1, 1, word.c_str());
-    else if (word == "search")
-        requireWords(cmd, 2, 2, "search <word> or search <prefix>*");
     else if (word == "related")
     {
         requireWords(cmd, 2, 2, "related <h>");

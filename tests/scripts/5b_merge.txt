@@ -1,0 +1,55 @@
+# The index after a merge with every kind of take, a keep and a note, then display names
+new a.txt
+open a.txt
+as alice add "honey one"
+as alice add "berry two"
+as alice add "cherry three"
+as alice add "date four"
+save
+fork a.txt b.txt
+open b.txt
+as bob edit 1 "maple one"
+as bob delete 2
+as bob edit 2 "cherry pie"
+as bob edit 3 "date jam"
+as bob add "fig five"
+save
+open a.txt
+as alice edit 1 "syrup one"
+as alice edit 2 "kiwi two"
+as alice delete 3
+as alice delete 3
+save
+merge b.txt into a.txt
+take
+take
+take
+keep
+# Taken lines are indexed on a.txt, replaced and kept-out words are not
+search syrup
+search kiwi
+search maple
+search cherry
+search fig
+search date
+search jam
+search honey
+search f*
+# A newer LineID above an older line prints after it
+as carol insert 1 "top one"
+save
+search one
+mkdir x
+mkdir box
+cd box
+new c.txt
+open c.txt
+as dan add "one more"
+save
+cd /x
+search one
+cd /
+rm box
+mkdir box
+restore 1
+search one

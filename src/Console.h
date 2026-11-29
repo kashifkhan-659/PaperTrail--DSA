@@ -8,6 +8,7 @@
 #include "FileCommands.h"
 #include "EditCommands.h"
 #include "HistoryCommands.h"
+#include "QueryCommands.h"
 #include "Merger.h"
 
 const int maxScriptDepth = 16;
@@ -38,6 +39,7 @@ private:
     FileCommands files;
     EditCommands edits;
     HistoryCommands history;
+    QueryCommands queries;
 
     void runScript(const std::string& path);
     void dispatch(const CommandLine& cmd, const std::string& line);

@@ -1,0 +1,51 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice add "Plain words here."
+staged InsertLine(L1)
+root > a.txt $ as alice add "Delete me."
+staged InsertLine(L2)
+root > a.txt $ save
+saved c2 (2 ops)
+root > a.txt $ search *
+error: search takes one word or a prefix ending in *
+root > a.txt $ search **
+error: search takes one word or a prefix ending in *
+root > a.txt $ search pa*n
+error: search takes one word or a prefix ending in *
+root > a.txt $ search *pan
+error: search takes one word or a prefix ending in *
+root > a.txt $ search pan**
+error: search takes one word or a prefix ending in *
+root > a.txt $ search a-b
+error: search takes one word or a prefix ending in *
+root > a.txt $ search café
+error: search takes one word or a prefix ending in *
+root > a.txt $ search "plain"
+error: usage: search <word> or search <prefix>*
+root > a.txt $ search plain extra
+error: usage: search <word> or search <prefix>*
+root > a.txt $ search
+error: usage: search <word> or search <prefix>*
+root > a.txt $ search zebra
+no matches
+root > a.txt $ search zz*
+no matches
+root > a.txt $ as bob delete 2
+staged DeleteLine(L2)
+root > a.txt $ as bob edit 1 "Other text."
+staged EditLine(L1)
+root > a.txt $ save
+saved c3 (2 ops)
+root > a.txt $ search delete
+no matches
+root > a.txt $ search plain
+no matches
+root > a.txt $ search other
+a.txt:1 [bob] Other text.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root > a.txt $ search me*
+no matches
+root > a.txt $ search 101
+no matches
+allocations: N made, N freed, 0 live

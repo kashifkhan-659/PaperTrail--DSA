@@ -6,6 +6,7 @@
 #include "Explorer.h"
 #include "Document.h"
 #include "CommitDag.h"
+#include "BPlusTree.h"
 #include "HashMap.h"
 
 const int maxDocuments = 50;
@@ -15,7 +16,7 @@ const int maxLineLength = 200;
 //The world: every structure, the counters and the tick. Command classes are its controllers.
 class Engine {
 public:
-    Engine(std::ostream& output);
+    Engine(int bplusOrder, std::ostream& output);
     ~Engine();
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
@@ -23,6 +24,7 @@ public:
     std::ostream& out;
     Explorer explorer;
     CommitDag dag;
+    BPlusTree index;                  //Follows the saved text of every live and binned document
     HashMap<unsigned long long, Document*> documents;   //Live and binned
     int documentCount;                //Live + binned (limit 50)
     unsigned long long nextFileId;
@@ -58,8 +60,9 @@ public:
     void setHead(Document* doc, Commit* commit);
     //The saved text at a commit: its first-parent chain replayed oldest-first into an empty text
     void replaySavedText(Commit* head, DocText& result) const;
-    //Stub until steps 5b and 5c: the index and the graphs follow the saved ops
+    //The index (and from 5c the graphs) follow the saved ops
     void updateDerived(Document* doc, const RingQueue<Op>& ops);
+    void indexOp(const Document* doc, const Op& op);
 };
 
 #endif

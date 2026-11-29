@@ -1,0 +1,81 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice add "Shared honey line."
+staged InsertLine(L1)
+root > a.txt $ save
+saved c2 (1 op)
+root > a.txt $ new b.txt
+created b.txt (F2)
+root > a.txt $ open b.txt
+root > b.txt $ as bob add "Honey in b."
+staged InsertLine(L2)
+root > b.txt $ save
+saved c4 (1 op)
+root > b.txt $ mkdir box
+root > b.txt $ cd box
+root > box $ new c.txt
+created c.txt (F3)
+root > box $ open c.txt
+root > box > c.txt $ as carol add "Honey from the box."
+staged InsertLine(L3)
+root > box > c.txt $ save
+saved c6 (1 op)
+root > box > c.txt $ cd /
+root $ search honey
+a.txt:1 [alice] Shared honey line.
+b.txt:1 [bob] Honey in b.
+/box/c.txt:1 [carol] Honey from the box.
+3 matches in 3 documents (bloom: 3 of 3 documents passed)
+root $ rm a.txt
+moved a.txt to the recycle bin as item 1
+root $ search honey
+b.txt:1 [bob] Honey in b.
+/box/c.txt:1 [carol] Honey from the box.
+2 matches in 2 documents (bloom: 2 of 2 documents passed)
+root $ search hon*
+b.txt:1 [bob] Honey in b.
+/box/c.txt:1 [carol] Honey from the box.
+2 matches in 2 documents (bloom: skipped for prefix queries)
+root $ search shared
+no matches
+root $ restore 1
+restored /a.txt
+root $ search honey
+a.txt:1 [alice] Shared honey line.
+b.txt:1 [bob] Honey in b.
+/box/c.txt:1 [carol] Honey from the box.
+3 matches in 3 documents (bloom: 3 of 3 documents passed)
+root $ rm a.txt
+moved a.txt to the recycle bin as item 2
+root $ rm box
+moved box/ to the recycle bin as item 3
+root $ search honey
+b.txt:1 [bob] Honey in b.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root $ emptybin
+emptied the bin: 2 items deleted permanently, 2 documents freed
+root $ search honey
+b.txt:1 [bob] Honey in b.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root $ search hon*
+b.txt:1 [bob] Honey in b.
+1 match in 1 document (bloom: skipped for prefix queries)
+root $ new a.txt
+created a.txt (F4)
+root $ open a.txt
+root > a.txt $ as dave add "Shared honey again."
+staged InsertLine(L4)
+root > a.txt $ save
+saved c8 (1 op)
+root > a.txt $ search honey
+b.txt:1 [bob] Honey in b.
+a.txt:1 [dave] Shared honey again.
+2 matches in 2 documents (bloom: 2 of 2 documents passed)
+root > a.txt $ search shared
+a.txt:1 [dave] Shared honey again.
+1 match in 1 document (bloom: 1 of 2 documents passed)
+root > a.txt $ search sha*
+a.txt:1 [dave] Shared honey again.
+1 match in 1 document (bloom: skipped for prefix queries)
+allocations: N made, N freed, 0 live

@@ -1152,6 +1152,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D71 | view commit form | `view c007` is `view c7` (D63); the header and the `is not in the first-parent history` error print the ID without leading zeros |
 | D72 | merge names | `merge` resolves the incoming path, then the target path; its errors, notes and report use plain document names (as `fork` and `common` do), and `share no common ancestor` names the incoming document first. A merge never fast-forwards: when only the target is behind it still replays and makes a merge commit |
 | D73 | waiting for an answer | the question is not printed again for skipped lines; a script answer is echoed as written, a keyboard answer is not (like commands); when input ends, a newline ends the question line before `merge aborted, nothing changed`; a take on edit vs delete that has to go to the end is not counted as noted. A merge that aborts or is refused uses no CommitID |
+| D74 | search summary | `(bloom: P of L documents passed)`: L counts the live documents (binned ones are not tested), and the noun follows L (`1 of 1 document passed`); a document with several matching lines counts once in `in N documents`. With no live document every filter rejects, so `no matches` |
 
 ---
 

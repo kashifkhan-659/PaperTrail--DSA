@@ -1,0 +1,50 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice add "Eggs and flour."
+staged InsertLine(L1)
+root > a.txt $ as alice add "Serve with honey."
+staged InsertLine(L2)
+root > a.txt $ as alice add "Cook it warm."
+staged InsertLine(L3)
+root > a.txt $ save
+saved c2 (3 ops)
+root > a.txt $ as bob delete 1
+staged DeleteLine(L1)
+root > a.txt $ search eggs
+no matches
+root > a.txt $ search honey
+a.txt:1 [alice] Serve with honey.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root > a.txt $ as bob edit 1 "Serve with maple."
+staged EditLine(L2)
+root > a.txt $ search honey
+a.txt:1 [bob] Serve with maple.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root > a.txt $ search maple
+no matches
+root > a.txt $ as bob insert 1 "Fresh honey line."
+staged InsertLine(L4)
+root > a.txt $ search honey
+a.txt:2 [bob] Serve with maple.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root > a.txt $ search fre*
+no matches
+root > a.txt $ save
+saved c3 (3 ops)
+root > a.txt $ search honey
+a.txt:1 [bob] Fresh honey line.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root > a.txt $ search maple
+a.txt:2 [bob] Serve with maple.
+1 match in 1 document (bloom: 1 of 1 document passed)
+root > a.txt $ search eggs
+no matches
+root > a.txt $ as carol delete 1
+staged DeleteLine(L4)
+root > a.txt $ discard
+discarded 1 staged op
+root > a.txt $ search honey
+a.txt:1 [bob] Fresh honey line.
+1 match in 1 document (bloom: 1 of 1 document passed)
+allocations: N made, N freed, 0 live
