@@ -49,6 +49,8 @@ public:
              DynamicArray<int>& distance) const;
 
     const Vertex* vertex(unsigned long long id) const;
+    int edgeCount(unsigned long long source, unsigned long long target) const;
+    int pendingCount(unsigned long long source, const std::string& path) const;
 
 private:
     HashMap<unsigned long long, Vertex*> vertices;

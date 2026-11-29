@@ -230,6 +230,9 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - A D38 pending entry and an edge for the same path could sit side by side (review of 5c): `graphOp` now calls
   `DocGraph::joinPending` after adding a live-target reference, which moves the pending count into the edge.
   `findEmbedCycle` does not call it, so its rollback stays exact. Test: `5c_review`.
+- Net change alone is not enough for the embed check (second 5c review): deleting a D38 pending embed and adding it
+  again nets 0 but makes an edge. `findEmbedCycle` replays each op on the edge and pending counts the way `graphOp`
+  does and checks every target that ends with a new edge. Tests: `5c_cycles` (save and merge).
 - `show` output can grow fast (about 13 embeds per 200-character line, 8 levels deep). The 6c fuzzer should keep
   embeds per line low, or `fuzz 42 5000` may get slow.
 - Graph edge order is creation order and depends on history (rm/restore, a count dropping to 0 and coming back), so
@@ -275,7 +278,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
-| 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 56 script/keyboard/command-line tests pass, 0 live; D75–D79; one Fix commit (review: D38 pending joins the edge, C5) |
+| 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
 | 6a blocklist + similarity | pending | | |
 | 6b checker | pending | | |
 | 6c fuzzer | pending | | |

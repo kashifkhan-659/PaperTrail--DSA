@@ -359,28 +359,63 @@ bool Engine::embedCycle(const Document* doc, unsigned long long target, std::str
 }
 
 bool Engine::findEmbedCycle(const Document* doc, const RingQueue<Op>& ops, std::string& cycleText) {
+    //Replays the counts the way graphOp will change them (D78)
+    //A removal takes from the edge first, an addition goes to the edge and the pending entry joins it
     DynamicArray<std::string> paths;
-    DynamicArray<int> deltas;
+    DynamicArray<unsigned long long> targets;
+    DynamicArray<int> edgeCounts;
+    DynamicArray<int> pendingCounts;
     for (int i = 0; i < ops.size(); i++)
-        countOpTargets(*this, doc, ops.get(i), scanEmbeds, paths, deltas);
+    {
+        DynamicArray<std::string> opPaths;
+        DynamicArray<int> opDeltas;
+        countOpTargets(*this, doc, ops.get(i), scanEmbeds, opPaths, opDeltas);
+        for (int j = 0; j < opPaths.size(); j++)
+        {
+            int slot = 0;
+            while (slot < paths.size() && paths.get(slot) != opPaths.get(j))
+                slot++;
+            if (slot == paths.size())
+            {
+                unsigned long long target = liveDocumentAt(opPaths.get(j));
+                paths.push(opPaths.get(j));
+                targets.push(target);
+                edgeCounts.push(target == 0 ? 0 : embeds.edgeCount(doc->fileId, target));
+                pendingCounts.push(embeds.pendingCount(doc->fileId, opPaths.get(j)));
+            }
+            int delta = opDeltas.get(j);
+            if (targets.get(slot) == 0 || delta == 0)
+                continue;
+            if (delta > 0)
+            {
+                edgeCounts.get(slot) += delta + pendingCounts.get(slot);
+                pendingCounts.get(slot) = 0;
+                continue;
+            }
+            int fromEdge = -delta < edgeCounts.get(slot) ? -delta : edgeCounts.get(slot);
+            edgeCounts.get(slot) -= fromEdge;
+            pendingCounts.get(slot) -= -delta - fromEdge;
+        }
+    }
+    //Only a target that ends up with an edge it does not have yet can close a cycle
     DynamicArray<int> tried;
     bool found = false;
     for (int i = 0; i < paths.size() && !found; i++)
     {
-        unsigned long long target = liveDocumentAt(paths.get(i));
-        if (deltas.get(i) <= 0 || target == 0)
+        unsigned long long target = targets.get(i);
+        if (target == 0 || edgeCounts.get(i) <= 0 || embeds.edgeCount(doc->fileId, target) > 0)
             continue;
         found = embedCycle(doc, target, cycleText);
         if (!found)
         {
-            embeds.addReference(doc->fileId, target, paths.get(i), deltas.get(i));
+            embeds.addReference(doc->fileId, target, paths.get(i), edgeCounts.get(i));
             tried.push(i);
         }
     }
     for (int i = 0; i < tried.size(); i++)
     {
         int slot = tried.get(i);
-        embeds.removeReference(doc->fileId, liveDocumentAt(paths.get(slot)), paths.get(slot), deltas.get(slot));
+        embeds.removeReference(doc->fileId, targets.get(slot), paths.get(slot), edgeCounts.get(slot));
     }
     return found;
 }

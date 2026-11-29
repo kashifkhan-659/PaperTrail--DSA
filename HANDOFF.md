@@ -12,7 +12,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - **Next step:** **Step 6a — Blocklist, similarity, fptest** (Plan.md §4), then 6b.
 - **Last step commits:** `Step 5c: link and embed graphs`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 575 passed, 0 failed`, `0 live`; `scripts: 56 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 575 passed, 0 failed`, `0 live`; `scripts: 57 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
 - **Branches:** `main` (gated work). `step-2` to `step-5c` are merged and can be deleted.
 
@@ -24,13 +24,17 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - Engine owns `links` and `embeds`. `graphOp` runs per saved op from `updateDerived` (save and merge) with the net
   count per target path. new/fork/restore add vertices and resolve pending entries; fork and restore rescan the text
   (D38: an embed that would cycle stays pending); rm removes the vertices under the document's old path.
-- `findEmbedCycle` (save, merge) tries each target with a positive net change, adds it tentatively, and takes every
-  tentative edge back. `as … embed` checks length, line limit, name (D57), then the cycle. `show` expands embeds from
-  working text, 4 spaces per level, `[embed cycle skipped]`, 8 levels; the status line reads the link graph.
+- `findEmbedCycle` (save, merge) replays the ops on the edge and pending counts, checks each target that would get
+  a new edge, adds it tentatively, and takes every tentative edge back. `as … embed` checks length, line limit, name
+  (D57), then the cycle. `show` expands embeds from working text, 4 spaces per level, `[embed cycle skipped]`,
+  8 levels; the status line reads the link graph.
 - QueryCommands: `backlinks related broken orphans` (removed from `Console::checkLaterCommand`).
 - Decisions D75–D79 (missing embed targets, one pending entry per path, self-links, net-change check, show nesting).
-- Tests: scripts `5c_links`, `5c_counts`, `5c_heal`, `5c_paths`, `5c_embed`, `5c_embed_more`, and from the review `5c_review` (a D38 pending embed joins the edge; self-links; two embeds on one line; restore into another folder); unit tests
-  `testDocGraph`, `testEngineGraphs`; `3b_line_limit` now also checks an embed at the limit.
+- Tests: scripts `5c_links`, `5c_counts`, `5c_heal`, `5c_paths`, `5c_embed`, `5c_embed_more`; from the two reviews
+  `5c_review` (a D38 pending embed joins the edge, self-links, two embeds on one line, restore into another folder)
+  and `5c_cycles` (delete and re-add of a pending embed through save and merge, merges changing links and embeds,
+  `related` through cycles and folders, `broken` after `emptybin`); unit tests `testDocGraph`, `testEngineGraphs`;
+  `3b_line_limit` now also checks an embed at the limit.
 
 ## 3. Next actions (handover to the next team member)
 1. `git pull` on `main`. Read Memory.md §10 (the new graph lines) before starting 6a.
@@ -69,7 +73,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 575 passed, 0 failed`, `allocations: … 0 live` and `scripts: 56 passed, 0 failed` (as of step 5c).
+`unit tests: 575 passed, 0 failed`, `allocations: … 0 live` and `scripts: 57 passed, 0 failed` (as of step 5c).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

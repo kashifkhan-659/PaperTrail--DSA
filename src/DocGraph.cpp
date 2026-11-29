@@ -51,6 +51,18 @@ static int pendingIndex(const DynamicArray<PendingRef>& list, const std::string&
     return -1;
 }
 
+int DocGraph::edgeCount(unsigned long long source, unsigned long long target) const {
+    const Vertex* from = vertexFor(source);
+    int index = edgeIndex(from->out, target);
+    return index < 0 ? 0 : from->out.get(index).count;
+}
+
+int DocGraph::pendingCount(unsigned long long source, const std::string& path) const {
+    const Vertex* from = vertexFor(source);
+    int index = pendingIndex(from->unresolved, path);
+    return index < 0 ? 0 : from->unresolved.get(index).count;
+}
+
 void DocGraph::removeVertex(unsigned long long id, const std::string& pathOfRemoved) {
     Vertex* removed = vertexFor(id);
     for (int i = 0; i < removed->out.size(); i++)

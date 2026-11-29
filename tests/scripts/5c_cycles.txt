@@ -1,0 +1,80 @@
+# A save that deletes a D38 pending embed and adds it again would close a cycle, so it is rejected
+new p.txt
+new q.txt
+open p.txt
+as alice add "P line."
+as alice embed q.txt
+save
+rm p.txt
+open q.txt
+as bob add "Q line."
+as bob embed p.txt
+save
+restore 1
+broken
+as bob delete 2
+as bob add "{{embed:p.txt}}"
+save
+discard
+# The same through a merge
+fork q.txt r.txt
+open r.txt
+as bob delete 2
+as bob add "{{embed:p.txt}}"
+save
+merge r.txt into q.txt
+# Once the cycle is gone, a later save turns the pending embed into an edge
+open p.txt
+as alice delete 2
+save
+open q.txt
+as bob add "{{embed:p.txt}}"
+save
+broken
+as bob delete 3
+save
+open p.txt
+as alice embed q.txt
+# A merge that removes a link and adds an embed
+new s.txt
+new t.txt
+open s.txt
+as carol add "See [[t.txt]]."
+save
+fork s.txt s2.txt
+open s2.txt
+as carol edit 1 "No link."
+as carol embed t.txt
+save
+open t.txt
+backlinks
+merge s2.txt into s.txt
+backlinks
+as dave embed s.txt
+open s.txt
+show
+# related through a link cycle and a self-link, then from another folder after a fork made there
+new a.txt
+new b.txt
+open a.txt
+as e add "[[a.txt]] [[b.txt]]"
+save
+open b.txt
+as e add "[[a.txt]]"
+save
+open a.txt
+related 5
+mkdir far
+cd far
+fork /a.txt a2.txt
+new f.txt
+open f.txt
+as e add "[[/a2.txt]]"
+save
+related 3
+# Links to a purged document stay broken
+rm /b.txt
+emptybin
+broken
+related 002
+related 1000000000

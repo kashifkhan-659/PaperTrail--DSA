@@ -88,6 +88,7 @@ void EditCommands::as(const CommandLine& cmd) {
     std::string author = cmd.words.get(1);
     if (!isValidAuthor(author))
         throw CommandError("invalid author \"" + author + "\"");
+    //Embeds need the embed graph for the cycle check (step 5c)
     if (action == "embed")
     {
         embed(doc, author, cmd.words.get(3));
@@ -189,6 +190,7 @@ void EditCommands::show(const CommandLine& cmd) {
         expandEmbeds(doc, line->text, 0, expanding);
         number++;
     }
+    //Links out and backlinks stay 0 until the link graph (step 5c)
     const Vertex* vertex = engine.links.vertex(doc->fileId);
     engine.out << doc->name() << " | head c" << doc->head->id << " | " << plural(doc->lineCount(), "line")
                << " | staged " << doc->staged.size() << " | links out " << vertex->out.size() << " | backlinks "

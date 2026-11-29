@@ -1,0 +1,141 @@
+root $ new p.txt
+created p.txt (F1)
+root $ new q.txt
+created q.txt (F2)
+root $ open p.txt
+root > p.txt $ as alice add "P line."
+staged InsertLine(L1)
+root > p.txt $ as alice embed q.txt
+staged InsertLine(L2)
+root > p.txt $ save
+saved c3 (2 ops)
+root > p.txt $ rm p.txt
+moved p.txt to the recycle bin as item 1
+root $ open q.txt
+root > q.txt $ as bob add "Q line."
+staged InsertLine(L3)
+root > q.txt $ as bob embed p.txt
+staged InsertLine(L4)
+root > q.txt $ save
+saved c4 (2 ops)
+root > q.txt $ restore 1
+restored /p.txt
+root > q.txt $ broken
+q.txt -> p.txt (embed)
+root > q.txt $ as bob delete 2
+staged DeleteLine(L4)
+root > q.txt $ as bob add "{{embed:p.txt}}"
+staged InsertLine(L5)
+root > q.txt $ save
+error: save rejected, it would create an embed cycle
+  p.txt -> q.txt -> p.txt
+root > q.txt $ discard
+discarded 2 staged ops
+root > q.txt $ fork q.txt r.txt
+created r.txt (F3) as a fork of q.txt at c4
+root > q.txt $ open r.txt
+root > r.txt $ as bob delete 2
+staged DeleteLine(L4)
+root > r.txt $ as bob add "{{embed:p.txt}}"
+staged InsertLine(L6)
+root > r.txt $ save
+saved c5 (2 ops)
+root > r.txt $ merge r.txt into q.txt
+error: merge rejected, it would create an embed cycle
+  p.txt -> q.txt -> p.txt
+root > r.txt $ open p.txt
+root > p.txt $ as alice delete 2
+staged DeleteLine(L2)
+root > p.txt $ save
+saved c6 (1 op)
+root > p.txt $ open q.txt
+root > q.txt $ as bob add "{{embed:p.txt}}"
+staged InsertLine(L7)
+root > q.txt $ save
+saved c7 (1 op)
+root > q.txt $ broken
+root > q.txt $ as bob delete 3
+staged DeleteLine(L7)
+root > q.txt $ save
+saved c8 (1 op)
+root > q.txt $ open p.txt
+root > p.txt $ as alice embed q.txt
+error: embed rejected, it would create a cycle
+  q.txt -> p.txt -> q.txt
+root > p.txt $ new s.txt
+created s.txt (F4)
+root > p.txt $ new t.txt
+created t.txt (F5)
+root > p.txt $ open s.txt
+root > s.txt $ as carol add "See [[t.txt]]."
+staged InsertLine(L8)
+root > s.txt $ save
+saved c11 (1 op)
+root > s.txt $ fork s.txt s2.txt
+created s2.txt (F6) as a fork of s.txt at c11
+root > s.txt $ open s2.txt
+root > s2.txt $ as carol edit 1 "No link."
+staged EditLine(L8)
+root > s2.txt $ as carol embed t.txt
+staged InsertLine(L9)
+root > s2.txt $ save
+saved c12 (2 ops)
+root > s2.txt $ open t.txt
+root > t.txt $ backlinks
+s.txt
+root > t.txt $ merge s2.txt into s.txt
+merged s2.txt into s.txt as c13: 2 applied, 0 skipped, 0 kept, 0 noted
+root > t.txt $ backlinks
+root > t.txt $ as dave embed s.txt
+error: embed rejected, it would create a cycle
+  s.txt -> t.txt -> s.txt
+root > t.txt $ open s.txt
+root > s.txt $ show
+1 [carol] No link.
+2 [carol] {{embed:t.txt}}
+s.txt | head c13 | 2 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > s.txt $ new a.txt
+created a.txt (F7)
+root > s.txt $ new b.txt
+created b.txt (F8)
+root > s.txt $ open a.txt
+root > a.txt $ as e add "[[a.txt]] [[b.txt]]"
+staged InsertLine(L10)
+root > a.txt $ save
+saved c16 (1 op)
+root > a.txt $ open b.txt
+root > b.txt $ as e add "[[a.txt]]"
+staged InsertLine(L11)
+root > b.txt $ save
+saved c17 (1 op)
+root > b.txt $ open a.txt
+root > a.txt $ related 5
+1 b.txt
+root > a.txt $ mkdir far
+root > a.txt $ cd far
+root > far $ fork /a.txt a2.txt
+created a2.txt (F9) as a fork of a.txt at c16
+root > far $ new f.txt
+created f.txt (F10)
+root > far $ open f.txt
+root > far > f.txt $ as e add "[[/a2.txt]]"
+staged InsertLine(L12)
+root > far > f.txt $ save
+saved c19 (1 op)
+root > far > f.txt $ related 3
+1 /a2.txt
+2 /a.txt
+2 /b.txt
+root > far > f.txt $ rm /b.txt
+moved b.txt to the recycle bin as item 2
+root > far > f.txt $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root > far > f.txt $ broken
+/a.txt -> /b.txt (link)
+/a2.txt -> /b.txt (link)
+root > far > f.txt $ related 002
+1 /a2.txt
+2 /a.txt
+root > far > f.txt $ related 1000000000
+error: usage: related <h>
+allocations: N made, N freed, 0 live

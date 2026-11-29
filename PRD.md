@@ -1156,7 +1156,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D75 | embed target existence | `as … embed x` does not require x to exist: a missing or binned document, or a folder, is staged like any line and becomes a pending embed at save (listed by `broken`); only a live target is cycle-checked |
 | D76 | unresolved entries | one entry per target path per document (repeats add to its count), so `broken` prints each path once; a target that is a folder or runs through a document is unresolved; the target prints as a display path (D33) |
 | D77 | self-links | `[[a.txt]]` inside a.txt is an edge: a.txt is its own backlink and not an orphan, and it counts in `links out` and `backlinks`. A self-embed is always a cycle (D42) |
-| D78 | save/merge embed check | the check takes the net change of each embed target over all the commit's ops, targets in order of first appearance; an embed added and deleted before the save is never checked |
+| D78 | save/merge embed check | the commit's ops are replayed on the counts (a removal takes from the edge first, then from a pending entry; an addition to a live target makes or grows the edge and takes the pending count with it); every live target that ends with an edge it did not have before is checked, in order of first appearance. An embed added and deleted before the save is never checked; deleting a D38 pending embed and adding it again is |
 | D79 | show nesting | `[embed cycle skipped]` is printed at the indentation the embedded lines would have; several embeds in one line expand in order; a line at level 8 (32 spaces) is printed but its embeds are not expanded |
 
 ---
