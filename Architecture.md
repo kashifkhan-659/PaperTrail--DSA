@@ -19,7 +19,7 @@ printed as `error: <message>`.
  layer 5   FileCommands  EditCommands  HistoryCommands  QueryCommands  Merger  Similarity  Checker
  layer 4   Engine  (owns every structure below + counters + tick)
  layer 3   Explorer   Document   CommitDag
- layer 2   LineTree(+DocText)  Operation  Bloom  BPlusTree  DocGraph  Blocklist
+ layer 2   LineTree(+DocText)  Operation  Bloom  BPlusTree  DocGraph  Blocklist  CommandLine
  layer 1   DynamicArray  RingQueue  Stack  HashMap(+HashSet)  MinHeap  Sort        (templates, header-only)
  layer 0   Tracker  CommandError  Hashing  TextUtils
 ```
@@ -69,7 +69,8 @@ other module is exactly one `.h` and one `.cpp`.
 | 11 | `Explorer.h/.cpp` | `FsNode`, `BinItem`, `Explorer` (N-ary tree, path table, cwd, bin, breadcrumb) | 2 |
 | 12 | `Document.h/.cpp` | `Document` (stub in step 2; text, staging and head commit in 3b) | 2 |
 | 13 | `Engine.h/.cpp` | world state, counters, tick, shared model operations | 2 (grows) |
-| 14 | `Console.h/.cpp` | line parsing, dispatch, scripts, prompt, ticks, answers, checker hook | 2 |
+| 14 | `Console.h/.cpp` | dispatch, scripts, prompt, ticks, answers, checker hook | 2 |
+| 14b | `CommandLine.h/.cpp` | `CommandLine`, `parseCommandLine`, skipped-line test, `\r` strip, shared usage checks (`requireWords`, `numberArgument`) | 2 |
 | 15 | `FileCommands.h/.cpp` | `pwd cd ls mkdir new open star unstar props rm bin restore emptybin` | 2 |
 | 16 | `main.cpp` | entry point, allocation report, exit status | 2 |
 | 17 | `Operation.h/.cpp` | `OpType`, `Op`, op builders, `inverseOf`, `describeOp` | 3a |
@@ -87,7 +88,7 @@ other module is exactly one `.h` and one `.cpp`.
 | 29 | `Checker.h/.cpp` | `InvariantChecker` (+ saved-text snapshot cache) | 6b |
 | 30 | `Fuzzer.h/.cpp` | `Fuzzer` (seeded generator, command generation, fuzz file) | 6c |
 
-Totals: 22 `.h/.cpp` pairs, 7 header-only files, `main.cpp`.
+Totals: 23 `.h/.cpp` pairs, 7 header-only files, `main.cpp`.
 
 ### 2.2 Other files
 
@@ -507,7 +508,11 @@ public:
 remembered answers in `HashMap<unsigned long long, int>`; working copy `DocText`; applied ops `RingQueue<Op>`;
 counters applied/skipped/kept/noted. Algorithm in §5.3.
 
-### 4.24 Console (layer 6)
+### 4.24 Console (layer 6) and CommandLine (layer 2)
+
+The command classes (layer 5) take a `CommandLine`, so the struct and the parser live in `CommandLine.h/.cpp` (layer
+2), not in Console. `requireWords(cmd, fewest, most, usage)` throws `usage: …` for a wrong word count or any quote;
+`numberArgument` throws it for a non-number.
 
 ```cpp
 struct CommandLine {
@@ -673,7 +678,9 @@ otherwise `root > ... > ` + as many trailing segments as fit in 40 characters to
 Prompt = breadcrumb + ` $ `.
 
 ### 8.2 ls
-- File: `(starred ? "* " : "  ") + padRight(name, 17) + padRight(plural(lines, "line"), 7) + padLeft(size, 6) + " B" + "  t=" + tick`
+- File: `(starred ? "* " : "  ") + padRight(name, 17) + lines + padLeft(size, 6) + " B" + "  t=" + tick`, where `lines` is
+  `plural(lines, "line")` padded with spaces to 7 **without** `padRight`'s extra space when already full (the transcript
+  has `3 lines    36 B`); if the size fills all 6 columns a single space goes before it.
 - Folder: `"  " + name + "/"`
 - Order: starred files (active sort), folders (A–Z, case-insensitive), other files (active sort).
 
@@ -725,7 +732,8 @@ Blocklist.h      -> Bloom.h HashMap.h DynamicArray.h
 Explorer.h       -> DynamicArray.h HashMap.h
 Document.h       -> LineTree.h RingQueue.h CommitDag.h Explorer.h
 Engine.h         -> Explorer.h Document.h CommitDag.h BPlusTree.h DocGraph.h Blocklist.h <iostream>
-*Commands.h, Merger.h, Similarity.h, Checker.h -> Engine.h CommandError.h
+CommandLine.h    -> DynamicArray.h <string>; CommandLine.cpp -> CommandError.h TextUtils.h
+*Commands.h, Merger.h, Similarity.h, Checker.h -> Engine.h CommandError.h (command classes also CommandLine.h)
 Console.h        -> Engine.h Merger.h Checker.h *Commands.h <iostream> <fstream>
 Fuzzer.h         -> Merger.h (AnswerSource), forward-declares Console and Engine; Fuzzer.cpp -> Console.h <fstream>
 main.cpp         -> Console.h Engine.h Tracker.h

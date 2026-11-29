@@ -1,0 +1,144 @@
+root $ mkdir university
+root $ cd university
+root > university $ mkdir assignments
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ new report.md
+created report.md (F2)
+root > university $ new data.csv
+created data.csv (F3)
+root > university $ new todo.txt
+created todo.txt (F4)
+root > university $ new ideas.txt
+created ideas.txt (F5)
+root > university $ star notes.txt
+root > university $ ls
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  data.csv         0 lines     0 B  t=6
+  ideas.txt        0 lines     0 B  t=8
+  report.md        0 lines     0 B  t=5
+  todo.txt         0 lines     0 B  t=7
+root > university $ ls name
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  data.csv         0 lines     0 B  t=6
+  ideas.txt        0 lines     0 B  t=8
+  report.md        0 lines     0 B  t=5
+  todo.txt         0 lines     0 B  t=7
+root > university $ ls name desc
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  todo.txt         0 lines     0 B  t=7
+  report.md        0 lines     0 B  t=5
+  ideas.txt        0 lines     0 B  t=8
+  data.csv         0 lines     0 B  t=6
+root > university $ ls modified
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  report.md        0 lines     0 B  t=5
+  data.csv         0 lines     0 B  t=6
+  todo.txt         0 lines     0 B  t=7
+  ideas.txt        0 lines     0 B  t=8
+root > university $ ls modified desc
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  ideas.txt        0 lines     0 B  t=8
+  todo.txt         0 lines     0 B  t=7
+  data.csv         0 lines     0 B  t=6
+  report.md        0 lines     0 B  t=5
+root > university $ ls size desc
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  report.md        0 lines     0 B  t=5
+  data.csv         0 lines     0 B  t=6
+  todo.txt         0 lines     0 B  t=7
+  ideas.txt        0 lines     0 B  t=8
+root > university $ ls size
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  report.md        0 lines     0 B  t=5
+  data.csv         0 lines     0 B  t=6
+  todo.txt         0 lines     0 B  t=7
+  ideas.txt        0 lines     0 B  t=8
+root > university $ ls ext
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  data.csv         0 lines     0 B  t=6
+  report.md        0 lines     0 B  t=5
+  todo.txt         0 lines     0 B  t=7
+  ideas.txt        0 lines     0 B  t=8
+root > university $ ls ext asc
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  data.csv         0 lines     0 B  t=6
+  report.md        0 lines     0 B  t=5
+  todo.txt         0 lines     0 B  t=7
+  ideas.txt        0 lines     0 B  t=8
+root > university $ ls ext desc
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  todo.txt         0 lines     0 B  t=7
+  ideas.txt        0 lines     0 B  t=8
+  report.md        0 lines     0 B  t=5
+  data.csv         0 lines     0 B  t=6
+root > university $ star todo.txt
+root > university $ ls name desc
+* todo.txt         0 lines     0 B  t=7
+* notes.txt        0 lines     0 B  t=4
+  assignments/
+  report.md        0 lines     0 B  t=5
+  ideas.txt        0 lines     0 B  t=8
+  data.csv         0 lines     0 B  t=6
+root > university $ mkdir Zeta
+root > university $ mkdir alpha
+root > university $ mkdir Beta
+root > university $ ls modified desc
+* todo.txt         0 lines     0 B  t=7
+* notes.txt        0 lines     0 B  t=4
+  alpha/
+  assignments/
+  Beta/
+  Zeta/
+  ideas.txt        0 lines     0 B  t=8
+  data.csv         0 lines     0 B  t=6
+  report.md        0 lines     0 B  t=5
+root > university $ ls size up
+error: usage: ls [name|modified|size|ext] [asc|desc]
+root > university $ ls asc
+error: usage: ls [name|modified|size|ext] [asc|desc]
+root > university $ ls name asc extra
+error: usage: ls [name|modified|size|ext] [asc|desc]
+root > university $ ls "x"
+error: usage: ls [name|modified|size|ext] [asc|desc]
+root > university $ mkdir empty
+root > university $ cd empty
+root > university > empty $ ls
+root > university > empty $ cd ..
+root > university $ new Data.csv
+created Data.csv (F6)
+root > university $ ls ext
+* notes.txt        0 lines     0 B  t=4
+* todo.txt         0 lines     0 B  t=7
+  alpha/
+  assignments/
+  Beta/
+  empty/
+  Zeta/
+  data.csv         0 lines     0 B  t=6
+  Data.csv         0 lines     0 B  t=34
+  report.md        0 lines     0 B  t=5
+  ideas.txt        0 lines     0 B  t=8
+root > university $ ls name
+* notes.txt        0 lines     0 B  t=4
+* todo.txt         0 lines     0 B  t=7
+  alpha/
+  assignments/
+  Beta/
+  empty/
+  Zeta/
+  data.csv         0 lines     0 B  t=6
+  Data.csv         0 lines     0 B  t=34
+  ideas.txt        0 lines     0 B  t=8
+  report.md        0 lines     0 B  t=5
+allocations: N made, N freed, 0 live

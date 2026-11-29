@@ -169,13 +169,21 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   `run_tests.sh`.
 - The project path contains a space and an apostrophe: always quote paths in shell commands.
 - `tokenize` and `distinctTokens` append to `out`; pass an empty array when you want only one line's tokens.
+- `padRight` adds one space when the text already fills the width; the ls lines column must not (`3 lines    36 B`),
+  so FileCommands pads it by hand (Architecture §8.2).
+- Helper scripts for `run` live in `tests/scripts/run/`; `run_tests.sh` only runs `tests/scripts/*.txt` (no recursion).
+  Scripts refer to them by path from the repo root (`run tests/scripts/run/inner.txt`).
+- `tests/scripts/2_ticks.txt` keeps CRLF on purpose (`-text` in `.gitattributes`); do not "fix" its line endings.
+- Breadcrumb lengths are easy to miscount: `root > university > assignments > draft.txt` is 43, so it is cut.
+- Commands from later steps are stubs in `Console::checkLaterCommand`: usage check, then `no document is open` for
+  `as show authors save discard log view backlinks`, then `not available yet`. Each step removes its words from there.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
 |------|--------|--------|-------|
 | 0 planning | done | – | PRD, Architecture, Plan, Memory, HANDOFF, CLAUDE.md, attribution settings, commit-msg hook |
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
-| 2 console + explorer | pending | | gate G1-2 |
+| 2 console + explorer | done | Step 2: console, explorer and recycle bin | 169 unit tests, 10 scripts pass, 0 live; strict build clean; D64–D68 |
 | 3a AVL + ops | pending | | |
 | 3b editing + commits | pending | | |
 | 3c history | pending | | |
@@ -201,6 +209,13 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-27 | – | Makefile builds into `build/` with dependency files; `-static` on Windows | fast rebuilds; tracker and exe only work statically linked on MSYS2 |
 | 2026-11-27 | – | `.gitattributes` `* text=auto eol=lf` | Windows clones would get a CRLF `run_tests.sh` |
 | 2026-11-27 | – | Test-only accessors (ring queue layout, hash map chains, heap array) | the PRD 5.1 examples check internal layout |
+| 2026-11-29 | – | `CommandLine.h/.cpp` module (layer 2) holds the parser and usage checks | command classes (layer 5) need `CommandLine` but may not include Console |
+| 2026-11-29 | D64 | `unstar` on a folder → `only files can be starred`; star errors use the name | PRD only gives `star` |
+| 2026-11-29 | D65 | line starting with a quote → `unknown command "<first chunk>"` | there is no command word |
+| 2026-11-29 | D66 | command-line script = level 1; opening level 17 → `scripts nested too deeply` | "nesting > 16" needs a starting point |
+| 2026-11-29 | D67 | restored folder prints without `/`; restore never hits the limit | binned documents already count |
+| 2026-11-29 | D68 | newline after the last prompt at end of keyboard input | report starts on its own line |
+| 2026-11-29 | – | `Engine(std::ostream&)` and `Console(Engine&, out, echo)` for now | `bplusOrder` (5b) and `toolOut` (6b/6c) added when first used, so no unused parameters |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

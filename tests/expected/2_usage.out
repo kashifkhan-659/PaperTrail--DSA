@@ -1,0 +1,233 @@
+root $ pwd x
+error: usage: pwd
+root $ cd
+error: usage: cd <path>
+root $ cd a b
+error: usage: cd <path>
+root $ ls a b c d
+error: usage: ls [name|modified|size|ext] [asc|desc]
+root $ mkdir
+error: usage: mkdir <name>
+root $ mkdir a b
+error: usage: mkdir <name>
+root $ new
+error: usage: new <name>
+root $ new a b
+error: usage: new <name>
+root $ open
+error: usage: open <name>
+root $ open a b
+error: usage: open <name>
+root $ star
+error: usage: star <name>
+root $ star a b
+error: usage: star <name>
+root $ unstar
+error: usage: unstar <name>
+root $ unstar a b
+error: usage: unstar <name>
+root $ props
+error: usage: props <name>
+root $ props a b
+error: usage: props <name>
+root $ rm
+error: usage: rm <name>
+root $ rm a b
+error: usage: rm <name>
+root $ bin x
+error: usage: bin
+root $ restore
+error: usage: restore <n>
+root $ restore 1 2
+error: usage: restore <n>
+root $ emptybin x
+error: usage: emptybin
+root $ as
+error: usage: as <author> add|insert|edit|delete|embed ...
+root $ as alice
+error: usage: as <author> add|insert|edit|delete|embed ...
+root $ as alice frob
+error: usage: as <author> add|insert|edit|delete|embed ...
+root $ as alice Add "x"
+error: usage: as <author> add|insert|edit|delete|embed ...
+root $ as alice add
+error: usage: as <author> add "text"
+root $ as alice add x "Hi."
+error: usage: as <author> add "text"
+root $ as alice add "Hi." x
+error: usage: as <author> add "text"
+root $ as alice insert
+error: usage: as <author> insert <n> "text"
+root $ as alice insert 2
+error: usage: as <author> insert <n> "text"
+root $ as alice insert x "Hi."
+error: usage: as <author> insert <n> "text"
+root $ as alice insert 2 3 "Hi."
+error: usage: as <author> insert <n> "text"
+root $ as alice edit
+error: usage: as <author> edit <n> "text"
+root $ as alice edit 2
+error: usage: as <author> edit <n> "text"
+root $ as alice edit two "Hi."
+error: usage: as <author> edit <n> "text"
+root $ as alice delete
+error: usage: as <author> delete <n>
+root $ as alice delete 2 3
+error: usage: as <author> delete <n>
+root $ as alice delete x
+error: usage: as <author> delete <n>
+root $ as alice delete 2 "x"
+error: usage: as <author> delete <n>
+root $ as alice embed
+error: usage: as <author> embed <name>
+root $ as alice embed a b
+error: usage: as <author> embed <name>
+root $ as alice embed "a.txt"
+error: usage: as <author> embed <name>
+root $ show x
+error: usage: show
+root $ authors x
+error: usage: authors
+root $ save x
+error: usage: save
+root $ discard x
+error: usage: discard
+root $ log x
+error: usage: log
+root $ view
+error: usage: view <commit>
+root $ view c1 c2
+error: usage: view <commit>
+root $ view 3
+error: usage: view <commit>
+root $ view c
+error: usage: view <commit>
+root $ view cx
+error: usage: view <commit>
+root $ fork a
+error: usage: fork <doc> <new-name>
+root $ fork a b c
+error: usage: fork <doc> <new-name>
+root $ common a
+error: usage: common <doc1> <doc2>
+root $ common a b c
+error: usage: common <doc1> <doc2>
+root $ merge a b
+error: usage: merge <incoming> into <current>
+root $ merge a to b
+error: usage: merge <incoming> into <current>
+root $ merge a into b c
+error: usage: merge <incoming> into <current>
+root $ search
+error: usage: search <word> or search <prefix>*
+root $ search a b
+error: usage: search <word> or search <prefix>*
+root $ backlinks x
+error: usage: backlinks
+root $ related
+error: usage: related <h>
+root $ related 1 2
+error: usage: related <h>
+root $ related x
+error: usage: related <h>
+root $ broken x
+error: usage: broken
+root $ orphans x
+error: usage: orphans
+root $ similar
+error: usage: similar <k> [percent]
+root $ similar 1 2 3
+error: usage: similar <k> [percent]
+root $ similar 0
+error: usage: similar <k> [percent]
+root $ similar 3 101
+error: usage: similar <k> [percent]
+root $ similar x
+error: usage: similar <k> [percent]
+root $ block
+error: usage: block <word>
+root $ block a b
+error: usage: block <word>
+root $ unblock
+error: usage: unblock <word>
+root $ unblock a b
+error: usage: unblock <word>
+root $ blocked x
+error: usage: blocked
+root $ fptest
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 1 1
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest other 64 3 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 0 3 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 64 0 10
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 64 3 x
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ check
+error: usage: check on|off
+root $ check maybe
+error: usage: check on|off
+root $ check on off
+error: usage: check on|off
+root $ fuzz
+error: usage: fuzz <seed> <count>
+root $ fuzz 1
+error: usage: fuzz <seed> <count>
+root $ fuzz 1 2 3
+error: usage: fuzz <seed> <count>
+root $ fuzz x 5
+error: usage: fuzz <seed> <count>
+root $ run
+error: usage: run <file>
+root $ run a b
+error: usage: run <file>
+root $ exit x
+error: usage: exit
+root $ frobnicate
+error: unknown command "frobnicate"
+root $ NEW x.txt
+error: unknown command "NEW"
+root $ Pwd
+error: unknown command "Pwd"
+root $ "hello"
+error: unknown command ""hello""
+root $ pwd "x"
+error: usage: pwd
+root $ new "a.txt"
+error: usage: new <name>
+root $ cd "x
+error: usage: cd <path>
+root $ as alice add "Hi."
+error: no document is open
+root $ as alice add Hi.
+error: no document is open
+root $ as alice delete 1
+error: no document is open
+root $ show
+error: no document is open
+root $ save
+error: no document is open
+root $ view c1
+error: no document is open
+root $ search word
+error: not available yet
+root $ fork a b
+error: not available yet
+root $ merge a into b
+error: not available yet
+root $ similar 3
+error: not available yet
+root $ similar 3 80
+error: not available yet
+root $ fptest bloom 640 7 64
+error: not available yet
+root $ check on
+error: not available yet
+root $ fuzz 42 10
+error: not available yet
+root $ broken
+error: not available yet
+allocations: N made, N freed, 0 live

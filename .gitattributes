@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Keeps its CRLF line endings on purpose: the test checks that \r is stripped
+tests/scripts/2_ticks.txt -text

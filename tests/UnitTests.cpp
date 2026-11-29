@@ -9,6 +9,7 @@
 #include "../src/MinHeap.h"
 #include "../src/Sort.h"
 #include "../src/TextUtils.h"
+#include "../src/CommandLine.h"
 
 struct Tagged {
     int key = 0;
@@ -456,6 +457,49 @@ static void testTextUtils() {
     check(tiny > 2.0611536e-9 && tiny < 2.0611537e-9, "exp: e^-20");
 }
 
+static void testCommandLine() {
+    CommandLine plain;
+    parseCommandLine("  ls   name  desc ", plain);
+    checkText(joinWords(plain.words), "ls name desc", "parse: runs of spaces count as one");
+    check(!plain.hasText && !plain.badQuote && !plain.trailing, "parse: no quote");
+
+    CommandLine quoted;
+    parseCommandLine("as alice add \"She said \\\"hi\\\".\"", quoted);
+    checkText(joinWords(quoted.words), "as alice add", "parse: words stop at the first quote");
+    checkText(quoted.text, "She said \"hi\".", "parse: \\\" becomes a quote");
+    checkEqual((long long)quoted.text.size(), 14, "parse: the PRD example stores 14 characters");
+    check(quoted.hasText && !quoted.trailing, "parse: closed quote");
+
+    CommandLine backslash;
+    parseCommandLine("as a add \"C:\\temp\"   ", backslash);
+    checkText(backslash.text, "C:\\temp", "parse: other backslashes stay");
+    check(backslash.hasText && !backslash.trailing, "parse: spaces after the quote are fine");
+
+    CommandLine empty;
+    parseCommandLine("as a add \"\"", empty);
+    check(empty.hasText && empty.text.empty(), "parse: empty text");
+
+    CommandLine trailing;
+    parseCommandLine("as a add \"Hi.\" x", trailing);
+    check(trailing.hasText && trailing.trailing, "parse: text after the closing quote");
+
+    CommandLine open;
+    parseCommandLine("as a add \"Hi.", open);
+    check(open.badQuote && !open.hasText, "parse: quote never closed");
+
+    CommandLine glued;
+    parseCommandLine("as a add\"Hi.\"", glued);
+    checkText(joinWords(glued.words), "as a add", "parse: a quote also ends the word before it");
+    checkText(glued.text, "Hi.", "parse: glued text");
+
+    check(isSkippedLine(""), "skip: empty line");
+    check(isSkippedLine("  \t "), "skip: spaces and tabs only");
+    check(isSkippedLine("   # note"), "skip: comment after spaces");
+    check(!isSkippedLine("pwd # not a comment"), "skip: # later in the line");
+    checkText(stripCarriageReturn("pwd\r"), "pwd", "strip: trailing \\r");
+    checkText(stripCarriageReturn("pwd"), "pwd", "strip: nothing to strip");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -465,6 +509,7 @@ int main() {
     testMinHeap();
     testSort();
     testTextUtils();
+    testCommandLine();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

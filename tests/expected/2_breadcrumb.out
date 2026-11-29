@@ -1,0 +1,40 @@
+root $ mkdir food
+root $ cd food
+root > food $ new menu.txt
+created menu.txt (F1)
+root > food $ open menu.txt
+root > food > menu.txt $ cd /
+root $ mkdir university
+root $ cd university
+root > university $ mkdir assignments
+root > university $ cd assignments
+root > university > assignments $ mkdir abcdef
+root > university > assignments $ cd abcdef
+root > university > assignments > abcdef $ cd ..
+root > university > assignments $ mkdir project
+root > university > assignments $ cd project
+root > ... > assignments > project $ mkdir final
+root > ... > assignments > project $ cd final
+root > ... > project > final $ new draft.txt
+created draft.txt (F2)
+root > ... > project > final $ open draft.txt
+root > ... > project > final > draft.txt $ pwd
+/university/assignments/project/final
+root > ... > project > final > draft.txt $ cd /university
+root > university $ mkdir a_long_name_of_exactly_32_chars_
+root > university $ cd a_long_name_of_exactly_32_chars_
+root > ... > a_long_name_of_exactly_32_chars_ $ new x.txt
+created x.txt (F3)
+root > ... > a_long_name_of_exactly_32_chars_ $ open x.txt
+root > ... > x.txt $ cd /
+root $ new abcdefghijklmnopqrstuvwxyz012345
+created abcdefghijklmnopqrstuvwxyz012345 (F4)
+root $ open abcdefghijklmnopqrstuvwxyz012345
+root > abcdefghijklmnopqrstuvwxyz012345 $ mkdir ab
+root > abcdefghijklmnopqrstuvwxyz012345 $ cd ab
+root > ab $ new abcdefghijklmnopqrstuvwxyz012345
+created abcdefghijklmnopqrstuvwxyz012345 (F5)
+root > ab $ open abcdefghijklmnopqrstuvwxyz012345
+root > ... > abcdefghijklmnopqrstuvwxyz012345 $ pwd
+/ab
+allocations: N made, N freed, 0 live

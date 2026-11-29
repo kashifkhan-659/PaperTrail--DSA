@@ -1,0 +1,12 @@
+# Nested scripts: each line is echoed with the prompt, comments and blank lines are skipped
+run tests/scripts/run/inner.txt
+pwd
+run tests/scripts/run/missing.txt
+run
+run a b
+# 2_run is level 1, so loop.txt opens levels 2 to 16 and the 17th is refused
+run tests/scripts/run/loop.txt
+new after.txt
+props after.txt
+run tests/scripts/run/exit.txt
+pwd

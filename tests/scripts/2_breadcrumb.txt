@@ -1,0 +1,36 @@
+# A short path is shown in full
+mkdir food
+cd food
+new menu.txt
+open menu.txt
+cd /
+# Exactly 40 characters is still shown in full, 41 is cut
+mkdir university
+cd university
+mkdir assignments
+cd assignments
+mkdir abcdef
+cd abcdef
+cd ..
+mkdir project
+cd project
+mkdir final
+cd final
+new draft.txt
+# PRD 4.1: 61 characters shown as 40
+open draft.txt
+pwd
+# PRD 4.1: 52 characters shown as 45, the last segment always stays
+cd /university
+mkdir a_long_name_of_exactly_32_chars_
+cd a_long_name_of_exactly_32_chars_
+new x.txt
+open x.txt
+cd /
+new abcdefghijklmnopqrstuvwxyz012345
+open abcdefghijklmnopqrstuvwxyz012345
+mkdir ab
+cd ab
+new abcdefghijklmnopqrstuvwxyz012345
+open abcdefghijklmnopqrstuvwxyz012345
+pwd

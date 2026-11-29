@@ -1,0 +1,44 @@
+# PRD 5.2.1, first transcript
+mkdir university
+cd university
+mkdir assignments
+new notes.txt
+new notes.txt
+cd assignments
+new draft.txt
+cd ..
+pwd
+# PRD 5.2.1, second transcript
+new notes@home.txt
+cd missing
+cd notes.txt
+open assignments
+new
+cd /
+cd ..
+as alice add "Hi."
+# Paths, open moves to the document's folder, cd closes it
+pwd
+open university/assignments/draft.txt
+pwd
+cd ..
+open /university/notes.txt
+open assignments/../notes.txt
+cd .
+cd ../..
+cd notes.txt/x
+cd //university//assignments/
+cd ../../university
+# Names
+new Notes.txt
+mkdir notes.txt
+mkdir a/b
+mkdir ..
+new .
+new abcdefghijklmnopqrstuvwxyz0123456
+new abcdefghijklmnopqrstuvwxyz012345
+cd /
+mkdir university
+open missing.txt
+open university/../university/notes.txt
+as alice add "Hi."

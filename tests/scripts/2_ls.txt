@@ -1,0 +1,41 @@
+# PRD 5.2.4 folder, in creation order: assignments/, notes.txt (starred), report.md, data.csv, todo.txt, ideas.txt
+mkdir university
+cd university
+mkdir assignments
+new notes.txt
+new report.md
+new data.csv
+new todo.txt
+new ideas.txt
+star notes.txt
+ls
+ls name
+ls name desc
+ls modified
+ls modified desc
+ls size desc
+ls size
+ls ext
+ls ext asc
+ls ext desc
+# Starred files are sorted among themselves, folders are always A to Z ignoring case
+star todo.txt
+ls name desc
+mkdir Zeta
+mkdir alpha
+mkdir Beta
+ls modified desc
+# Bad keys and directions
+ls size up
+ls asc
+ls name asc extra
+ls "x"
+# An empty folder prints nothing
+mkdir empty
+cd empty
+ls
+cd ..
+# Ties ignoring case keep creation order
+new Data.csv
+ls ext
+ls name

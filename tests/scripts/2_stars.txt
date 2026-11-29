@@ -1,0 +1,18 @@
+# PRD 5.2.4 star and unstar transcript
+mkdir university
+cd university
+new report.md
+star report.md
+star report.md
+unstar report.md
+unstar report.md
+# Only files can be starred
+mkdir assignments
+star assignments
+unstar assignments
+star missing
+star
+unstar a b
+# A path works too, and ls shows the star
+star /university/report.md
+ls

@@ -1,0 +1,36 @@
+root $ new a.txt
+created a.txt (F1)
+root $ props a.txt
+name: a.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=1
+starred: no
+root $ frob
+error: unknown command "frob"
+root $ new a.txt
+error: a.txt already exists in /
+root $ cd ..
+error: already at the root
+root $ pwd x
+error: usage: pwd
+root $ new b.txt
+created b.txt (F2)
+root $ props b.txt
+name: b.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=7
+starred: no
+root $ new c.txt
+created c.txt (F3)
+root $ props c.txt
+name: c.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=9
+starred: no
+allocations: N made, N freed, 0 live

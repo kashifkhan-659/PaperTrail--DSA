@@ -1,0 +1,67 @@
+root $ mkdir university
+root $ cd university
+root > university $ mkdir assignments
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ new notes.txt
+error: notes.txt already exists in /university
+root > university $ cd assignments
+root > university > assignments $ new draft.txt
+created draft.txt (F2)
+root > university > assignments $ cd ..
+root > university $ pwd
+/university
+root > university $ new notes@home.txt
+error: invalid name "notes@home.txt"
+root > university $ cd missing
+error: missing does not exist
+root > university $ cd notes.txt
+error: notes.txt is not a folder
+root > university $ open assignments
+error: assignments is a folder, not a document
+root > university $ new
+error: usage: new <name>
+root > university $ cd /
+root $ cd ..
+error: already at the root
+root $ as alice add "Hi."
+error: no document is open
+root $ pwd
+/
+root $ open university/assignments/draft.txt
+root > ... > assignments > draft.txt $ pwd
+/university/assignments
+root > ... > assignments > draft.txt $ cd ..
+root > university $ open /university/notes.txt
+root > university > notes.txt $ open assignments/../notes.txt
+root > university > notes.txt $ cd .
+error: . does not exist
+root > university > notes.txt $ cd ../..
+error: already at the root
+root > university > notes.txt $ cd notes.txt/x
+error: notes.txt/x does not exist
+root > university > notes.txt $ cd //university//assignments/
+root > university > assignments $ cd ../../university
+root > university $ new Notes.txt
+created Notes.txt (F3)
+root > university $ mkdir notes.txt
+error: notes.txt already exists in /university
+root > university $ mkdir a/b
+error: invalid name "a/b"
+root > university $ mkdir ..
+error: invalid name ".."
+root > university $ new .
+error: invalid name "."
+root > university $ new abcdefghijklmnopqrstuvwxyz0123456
+error: invalid name "abcdefghijklmnopqrstuvwxyz0123456"
+root > university $ new abcdefghijklmnopqrstuvwxyz012345
+created abcdefghijklmnopqrstuvwxyz012345 (F4)
+root > university $ cd /
+root $ mkdir university
+error: university already exists in /
+root $ open missing.txt
+error: missing.txt does not exist
+root $ open university/../university/notes.txt
+root > university > notes.txt $ as alice add "Hi."
+error: not available yet
+allocations: N made, N freed, 0 live

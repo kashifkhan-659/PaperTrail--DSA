@@ -7,32 +7,36 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 1 (foundations, tracker, build setup) done and pushed. Steps 1 and 2 share gate G1-2, so no
-  human gate has run yet.
-- **Next step:** **Step 2 — Console and explorer**, then gate G1-2 (both in Plan.md §4).
-- **Last step commit:** `7606aaa Step 1: foundations, tracker and build setup`.
-- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private); `main` is pushed.
-- **Tests:** `unit tests: 150 passed, 0 failed`, `0 live`; no scripts yet (`scripts: 0 passed, 0 failed`). The strict
-  build has zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` only. Step 5a (B+ tree) may start on `step-5a` once G1-2 passes.
+- **Phase / step:** Step 2 (console, explorer, recycle bin) committed on branch `step-2`. Gate G1-2 (steps 1 + 2) is
+  next.
+- **Next step:** gate G1-2 (Plan.md §4), then **Step 3a — Order-statistic AVL tree and operations**.
+- **Last step commit:** `Step 2: console, explorer and recycle bin`.
+- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
+- **Tests:** `unit tests: 169 passed, 0 failed`, `0 live`; `scripts: 10 passed, 0 failed` (`2_navigation`,
+  `2_breadcrumb`, `2_props`, `2_stars`, `2_ls`, `2_bin`, `2_limits`, `2_usage`, `2_ticks`, `2_run`), each ending
+  `0 live`. The strict build has zero warnings; the banned-code check prints nothing.
+- **Branches:** `main` (gated work) and `step-2`. Step 5a (B+ tree) may start on `step-5a` once G1-2 passes.
 
 ## 2. Last session summary
-- One-time setup: `git init -b main`, commit-msg hook installed, `main` pushed to `origin`.
-- Built `Makefile`, `.gitignore`, `.gitattributes`, `tests/run_tests.sh`, and in `src/`: Tracker, CommandError,
-  DynamicArray, RingQueue, Stack, HashMap (+ HashSet), MinHeap, Sort, Hashing, TextUtils and a placeholder `main.cpp`.
-- `tests/UnitTests.cpp` holds every Step 1 check from Plan.md, plus deep copies, pushing an array's own item while it
-  grows, chain removals, 1,000 keys through several rehashes and a 500-item stability check.
-- Decisions: D62 (`LEAK: 1 live allocation`), D63 (numbers accept leading zeros); the Makefile builds into `build/` and
-  links with `-static` on Windows; `.gitattributes` forces LF. Details in Memory.md §10 and §12.
+- New in `src/`: `CommandLine` (parser + shared usage checks), `Explorer` (N-ary tree, path table, cwd, bin,
+  breadcrumb), `Document` (stub: 0 lines, 0 bytes), `Engine` (counters, tick, documents map, lifecycle without commits),
+  `FileCommands` (all 13 explorer commands), `Console` (dispatch, scripts, nested `run`, `exit`, prompt, ticks) and
+  the real `main.cpp`.
+- Commands from later steps are recognised: usage check, `no document is open` where it applies, then
+  `error: not available yet` (stubs in `Console::checkLaterCommand`, removed step by step, all gone in 6c).
+- Unit tests for the parser (escaped quotes, backslashes, trailing text, unclosed quote, skipped lines, `\r`).
+- Decisions: D64 (unstar on a folder, star messages use the name), D65 (line starting with a quote), D66 (script
+  levels), D67 (restore output for folders), D68 (newline at end of keyboard input); `CommandLine` became its own
+  module so the command classes can use it. Gotchas added to Memory.md §10 (ls column padding, helper scripts in
+  `tests/scripts/run/`, CRLF test file).
 
 ## 3. Next actions (handover to the next team member)
-1. Repo owner: the repo is private, so add the partner as a collaborator (GitHub → repo Settings → Collaborators).
-2. Partner: set up your clone as in §5.1. The tests must print `150 passed, 0 failed` and `0 live`.
-3. Read the Step 1 code (`src/`, `tests/UnitTests.cpp`) and Memory.md before building on it. Course rule: every member
-   must understand all the code.
-4. Put your name on the team board (§4). Start a fresh Claude Code session in your clone, paste the resume prompt from
-   §5.2, then the Step 2 prompt from Plan.md §4.
-5. When Step 2 has committed, run gate G1-2 by hand (Plan.md §4), then `git push` and update §4.
+1. Run gate G1-2 (Plan.md §4) if it has not been signed off yet; then merge `step-2` into `main` and push.
+2. Read the Step 2 code (`src/CommandLine`, `Explorer`, `Engine`, `FileCommands`, `Console`) and Memory.md §10 before
+   building on it.
+3. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3a prompt from Plan.md §4.
+4. 3a replaces the `Document` stub's line count and size only in 3b; keep `ls`/`props` working from `lineCount()` and
+   `sizeBytes()`.
 
 ## 4. Team board (humans fill this in)
 | Member | Doing now | Branch | Since |

@@ -1,0 +1,56 @@
+root $ mkdir university
+root $ cd university
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ props notes.txt
+name: notes.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=3
+starred: no
+root > university $ new README
+created README (F2)
+root > university $ props README
+name: README
+extension: (none)
+lines: 0
+size: 0 bytes
+last modified: t=5
+starred: no
+root > university $ new archive.tar.gz
+created archive.tar.gz (F3)
+root > university $ props archive.tar.gz
+name: archive.tar.gz
+extension: .gz
+lines: 0
+size: 0 bytes
+last modified: t=7
+starred: no
+root > university $ cd /
+root $ props university
+error: only files have properties
+root $ props university/notes.txt
+name: notes.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=3
+starred: no
+root $ props missing.txt
+error: missing.txt does not exist
+root $ star university/notes.txt
+root $ props /university/notes.txt
+name: notes.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=3
+starred: yes
+root $ props
+error: usage: props <name>
+root $ props a b
+error: usage: props <name>
+root $ props "notes.txt"
+error: usage: props <name>
+allocations: N made, N freed, 0 live

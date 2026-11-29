@@ -1,0 +1,83 @@
+# PRD 5.2.5 main transcript
+mkdir university
+cd university
+mkdir assignments
+new notes.txt
+cd assignments
+new draft.txt
+rm draft.txt
+cd ..
+rm assignments
+bin
+restore 1
+restore 7
+bin
+emptybin
+bin
+emptybin
+# Variant: /draft.txt already exists in the root
+mkdir assignments
+cd assignments
+new draft.txt
+rm draft.txt
+cd ..
+rm assignments
+restore 3
+emptybin
+# Back into the original folder; a binned document cannot be opened
+rm notes.txt
+open /university/notes.txt
+restore 5
+# Original folder, name taken; rm closes the open document
+open notes.txt
+rm notes.txt
+new notes.txt
+restore 6
+# _restored repeated, and a name with no extension
+cd /
+rm draft.txt
+new draft.txt
+restore 7
+new README
+rm README
+new README
+restore 8
+# Folders keep their documents
+mkdir box
+cd box
+new a.txt
+new b.txt
+mkdir inner
+cd inner
+new c.txt
+cd /
+rm box
+rm README_restored
+bin
+restore 9
+open box/inner/c.txt
+cd /
+# Refusals
+rm /
+cd box/inner
+rm /box
+rm ..
+rm .
+rm missing
+rm
+rm a b
+restore x
+restore 0
+restore
+restore 007
+restore 1000000000
+bin extra
+emptybin x
+cd /
+# Counts and plurals
+emptybin
+rm box
+rm draft.txt
+emptybin
+bin
+open box/a.txt

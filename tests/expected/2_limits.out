@@ -1,0 +1,122 @@
+root $ new d1.txt
+created d1.txt (F1)
+root $ new d2.txt
+created d2.txt (F2)
+root $ new d3.txt
+created d3.txt (F3)
+root $ new d4.txt
+created d4.txt (F4)
+root $ new d5.txt
+created d5.txt (F5)
+root $ new d6.txt
+created d6.txt (F6)
+root $ new d7.txt
+created d7.txt (F7)
+root $ new d8.txt
+created d8.txt (F8)
+root $ new d9.txt
+created d9.txt (F9)
+root $ new d10.txt
+created d10.txt (F10)
+root $ new d11.txt
+created d11.txt (F11)
+root $ new d12.txt
+created d12.txt (F12)
+root $ new d13.txt
+created d13.txt (F13)
+root $ new d14.txt
+created d14.txt (F14)
+root $ new d15.txt
+created d15.txt (F15)
+root $ new d16.txt
+created d16.txt (F16)
+root $ new d17.txt
+created d17.txt (F17)
+root $ new d18.txt
+created d18.txt (F18)
+root $ new d19.txt
+created d19.txt (F19)
+root $ new d20.txt
+created d20.txt (F20)
+root $ new d21.txt
+created d21.txt (F21)
+root $ new d22.txt
+created d22.txt (F22)
+root $ new d23.txt
+created d23.txt (F23)
+root $ new d24.txt
+created d24.txt (F24)
+root $ new d25.txt
+created d25.txt (F25)
+root $ new d26.txt
+created d26.txt (F26)
+root $ new d27.txt
+created d27.txt (F27)
+root $ new d28.txt
+created d28.txt (F28)
+root $ new d29.txt
+created d29.txt (F29)
+root $ new d30.txt
+created d30.txt (F30)
+root $ new d31.txt
+created d31.txt (F31)
+root $ new d32.txt
+created d32.txt (F32)
+root $ new d33.txt
+created d33.txt (F33)
+root $ new d34.txt
+created d34.txt (F34)
+root $ new d35.txt
+created d35.txt (F35)
+root $ new d36.txt
+created d36.txt (F36)
+root $ new d37.txt
+created d37.txt (F37)
+root $ new d38.txt
+created d38.txt (F38)
+root $ new d39.txt
+created d39.txt (F39)
+root $ new d40.txt
+created d40.txt (F40)
+root $ new d41.txt
+created d41.txt (F41)
+root $ new d42.txt
+created d42.txt (F42)
+root $ new d43.txt
+created d43.txt (F43)
+root $ new d44.txt
+created d44.txt (F44)
+root $ new d45.txt
+created d45.txt (F45)
+root $ new d46.txt
+created d46.txt (F46)
+root $ new d47.txt
+created d47.txt (F47)
+root $ new d48.txt
+created d48.txt (F48)
+root $ new d49.txt
+created d49.txt (F49)
+root $ new d50.txt
+created d50.txt (F50)
+root $ new d51.txt
+error: limit of 50 documents reached
+root $ new d2.txt
+error: d2.txt already exists in /
+root $ new bad@name
+error: invalid name "bad@name"
+root $ rm d1.txt
+moved d1.txt to the recycle bin as item 1
+root $ new d51.txt
+error: limit of 50 documents reached
+root $ restore 1
+restored /d1.txt
+root $ rm d1.txt
+moved d1.txt to the recycle bin as item 2
+root $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root $ new d51.txt
+created d51.txt (F51)
+root $ new d52.txt
+error: limit of 50 documents reached
+root $ mkdir folders-do-not-count
+allocations: N made, N freed, 0 live

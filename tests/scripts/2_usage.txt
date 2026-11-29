@@ -1,0 +1,121 @@
+# Too few and too many arguments for every command in PRD 4.2
+pwd x
+cd
+cd a b
+ls a b c d
+mkdir
+mkdir a b
+new
+new a b
+open
+open a b
+star
+star a b
+unstar
+unstar a b
+props
+props a b
+rm
+rm a b
+bin x
+restore
+restore 1 2
+emptybin x
+as
+as alice
+as alice frob
+as alice Add "x"
+as alice add
+as alice add x "Hi."
+as alice add "Hi." x
+as alice insert
+as alice insert 2
+as alice insert x "Hi."
+as alice insert 2 3 "Hi."
+as alice edit
+as alice edit 2
+as alice edit two "Hi."
+as alice delete
+as alice delete 2 3
+as alice delete x
+as alice delete 2 "x"
+as alice embed
+as alice embed a b
+as alice embed "a.txt"
+show x
+authors x
+save x
+discard x
+log x
+view
+view c1 c2
+view 3
+view c
+view cx
+fork a
+fork a b c
+common a
+common a b c
+merge a b
+merge a to b
+merge a into b c
+search
+search a b
+backlinks x
+related
+related 1 2
+related x
+broken x
+orphans x
+similar
+similar 1 2 3
+similar 0
+similar 3 101
+similar x
+block
+block a b
+unblock
+unblock a b
+blocked x
+fptest
+fptest bloom 1 1
+fptest other 64 3 10
+fptest bloom 0 3 10
+fptest bloom 64 0 10
+fptest bloom 64 3 x
+check
+check maybe
+check on off
+fuzz
+fuzz 1
+fuzz 1 2 3
+fuzz x 5
+run
+run a b
+exit x
+# Unknown words; commands are lowercase
+frobnicate
+NEW x.txt
+Pwd
+"hello"
+# Quoted text on a command that takes none
+pwd "x"
+new "a.txt"
+cd "x
+# Right shape, no document open
+as alice add "Hi."
+as alice add Hi.
+as alice delete 1
+show
+save
+view c1
+# Right shape: the command arrives in a later step
+search word
+fork a b
+merge a into b
+similar 3
+similar 3 80
+fptest bloom 640 7 64
+check on
+fuzz 42 10
+broken

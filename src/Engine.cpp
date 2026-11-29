@@ -1,0 +1,120 @@
+#include "Engine.h"
+#include "CommandError.h"
+
+Engine::Engine(std::ostream& output)
+    : out(output), documentCount(0), nextFileId(1), nextLineId(1), tick(0), current(nullptr) {}
+
+Engine::~Engine() {
+    for (unsigned long long id = 1; id < nextFileId; id++)
+    {
+        Document** doc = documents.find(id);
+        if (doc != nullptr)
+            delete *doc;
+    }
+}
+
+long long Engine::now() const {
+    return tick;
+}
+
+void Engine::advanceTick() {
+    tick++;
+}
+
+Document* Engine::requireOpenDocument() const {
+    if (current == nullptr)
+        throw CommandError("no document is open");
+    return current;
+}
+
+FsNode* Engine::requireNode(const std::string& path) const {
+    FsNode* node = explorer.resolve(path);
+    if (node == nullptr)
+        throw CommandError(path + " does not exist");
+    return node;
+}
+
+Document* Engine::resolveDocument(const std::string& path) const {
+    FsNode* node = requireNode(path);
+    if (node->isFolder)
+        throw CommandError(path + " is a folder, not a document");
+    return documentOf(node);
+}
+
+Document* Engine::documentOf(const FsNode* node) const {
+    Document* const* doc = documents.find(node->fileId);
+    if (doc == nullptr)
+        return nullptr;
+    return *doc;
+}
+
+std::string Engine::pathOf(const Document* doc) const {
+    return explorer.absolutePath(doc->node);
+}
+
+std::string Engine::displayName(const Document* doc) const {
+    if (doc->node->parent == explorer.cwd)
+        return doc->name();
+    return pathOf(doc);
+}
+
+std::string Engine::displayPath(const std::string& path) const {
+    //Only a direct child of cwd prints by name
+    std::string::size_type slash = path.rfind('/');
+    if (slash == std::string::npos)
+        return path;
+    std::string folder = slash == 0 ? "/" : path.substr(0, slash);
+    if (folder == explorer.absolutePath(explorer.cwd))
+        return path.substr(slash + 1);
+    return path;
+}
+
+Document* Engine::createDocument(FsNode* folder, const std::string& name) {
+    FsNode* node = explorer.addFile(folder, name, nextFileId);
+    Document* doc = new Document(nextFileId, node, now());
+    documents.put(nextFileId, doc);
+    nextFileId++;
+    documentCount++;
+    return doc;
+}
+
+int Engine::moveToBin(FsNode* node) {
+    DynamicArray<FsNode*> files;
+    explorer.collectFiles(node, files);
+    for (int i = 0; i < files.size(); i++)
+    {
+        Document* doc = documentOf(files.get(i));
+        if (doc == current)
+            current = nullptr;
+        doc->inBin = true;
+    }
+    return explorer.moveToBin(node);
+}
+
+RestoreResult Engine::restoreFromBin(int index) {
+    RestoreResult result = explorer.restoreFromBin(index);
+    DynamicArray<FsNode*> files;
+    explorer.collectFiles(result.node, files);
+    for (int i = 0; i < files.size(); i++)
+        documentOf(files.get(i))->inBin = false;
+    return result;
+}
+
+void Engine::emptyBin(int& itemsDeleted, int& documentsFreed) {
+    itemsDeleted = explorer.binSize();
+    documentsFreed = 0;
+    for (int i = 0; i < explorer.binSize(); i++)
+    {
+        DynamicArray<FsNode*> files;
+        explorer.collectFiles(explorer.binItem(i).node, files);
+        for (int j = 0; j < files.size(); j++)
+        {
+            unsigned long long id = files.get(j)->fileId;
+            delete documentOf(files.get(j));
+            documents.remove(id);
+            documentCount--;
+            documentsFreed++;
+        }
+    }
+    explorer.emptyBin();
+}

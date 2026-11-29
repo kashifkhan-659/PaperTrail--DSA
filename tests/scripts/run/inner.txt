@@ -1,0 +1,7 @@
+# Helper for 2_run: runs one more script inside itself
+mkdir inner
+cd inner
+
+new from_inner.txt
+run tests/scripts/run/deeper.txt
+pwd

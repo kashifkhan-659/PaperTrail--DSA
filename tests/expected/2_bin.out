@@ -1,0 +1,134 @@
+root $ mkdir university
+root $ cd university
+root > university $ mkdir assignments
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ cd assignments
+root > university > assignments $ new draft.txt
+created draft.txt (F2)
+root > university > assignments $ rm draft.txt
+moved draft.txt to the recycle bin as item 1
+root > university > assignments $ cd ..
+root > university $ rm assignments
+moved assignments/ to the recycle bin as item 2
+root > university $ bin
+1  draft.txt      from /university/assignments
+2  assignments/   from /university   (0 documents)
+root > university $ restore 1
+restored /draft.txt (its folder /university/assignments is not available)
+root > university $ restore 7
+error: the bin has no item 7
+root > university $ bin
+2  assignments/   from /university   (0 documents)
+root > university $ emptybin
+emptied the bin: 1 item deleted permanently, 0 documents freed
+root > university $ bin
+the bin is empty
+root > university $ emptybin
+the bin is empty
+root > university $ mkdir assignments
+root > university $ cd assignments
+root > university > assignments $ new draft.txt
+created draft.txt (F3)
+root > university > assignments $ rm draft.txt
+moved draft.txt to the recycle bin as item 3
+root > university > assignments $ cd ..
+root > university $ rm assignments
+moved assignments/ to the recycle bin as item 4
+root > university $ restore 3
+restored /draft_restored.txt (its folder is not available; draft.txt was taken)
+root > university $ emptybin
+emptied the bin: 1 item deleted permanently, 0 documents freed
+root > university $ rm notes.txt
+moved notes.txt to the recycle bin as item 5
+root > university $ open /university/notes.txt
+error: /university/notes.txt does not exist
+root > university $ restore 5
+restored /university/notes.txt
+root > university $ open notes.txt
+root > university > notes.txt $ rm notes.txt
+moved notes.txt to the recycle bin as item 6
+root > university $ new notes.txt
+created notes.txt (F4)
+root > university $ restore 6
+restored /university/notes_restored.txt (notes.txt was taken)
+root > university $ cd /
+root $ rm draft.txt
+moved draft.txt to the recycle bin as item 7
+root $ new draft.txt
+created draft.txt (F5)
+root $ restore 7
+restored /draft_restored_restored.txt (draft.txt was taken)
+root $ new README
+created README (F6)
+root $ rm README
+moved README to the recycle bin as item 8
+root $ new README
+created README (F7)
+root $ restore 8
+restored /README_restored (README was taken)
+root $ mkdir box
+root $ cd box
+root > box $ new a.txt
+created a.txt (F8)
+root > box $ new b.txt
+created b.txt (F9)
+root > box $ mkdir inner
+root > box $ cd inner
+root > box > inner $ new c.txt
+created c.txt (F10)
+root > box > inner $ cd /
+root $ rm box
+moved box/ to the recycle bin as item 9
+root $ rm README_restored
+moved README_restored to the recycle bin as item 10
+root $ bin
+9  box/           from /   (3 documents)
+10 README_restored from /
+root $ restore 9
+restored /box
+root $ open box/inner/c.txt
+root > box > inner > c.txt $ cd /
+root $ rm /
+error: cannot remove the root
+root $ cd box/inner
+root > box > inner $ rm /box
+error: cannot remove a folder that contains the current folder
+root > box > inner $ rm ..
+error: cannot remove a folder that contains the current folder
+root > box > inner $ rm .
+error: . does not exist
+root > box > inner $ rm missing
+error: missing does not exist
+root > box > inner $ rm
+error: usage: rm <name>
+root > box > inner $ rm a b
+error: usage: rm <name>
+root > box > inner $ restore x
+error: usage: restore <n>
+root > box > inner $ restore 0
+error: the bin has no item 0
+root > box > inner $ restore
+error: usage: restore <n>
+root > box > inner $ restore 007
+error: the bin has no item 7
+root > box > inner $ restore 1000000000
+error: usage: restore <n>
+root > box > inner $ bin extra
+error: usage: bin
+root > box > inner $ emptybin x
+error: usage: emptybin
+root > box > inner $ cd /
+root $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root $ rm box
+moved box/ to the recycle bin as item 11
+root $ rm draft.txt
+moved draft.txt to the recycle bin as item 12
+root $ emptybin
+emptied the bin: 2 items deleted permanently, 4 documents freed
+root $ bin
+the bin is empty
+root $ open box/a.txt
+error: box/a.txt does not exist
+allocations: N made, N freed, 0 live

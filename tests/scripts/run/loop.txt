@@ -1,0 +1,2 @@
+# Helper for 2_run: runs itself until the nesting limit stops it
+run tests/scripts/run/loop.txt

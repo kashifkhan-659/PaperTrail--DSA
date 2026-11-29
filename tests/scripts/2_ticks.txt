@@ -1,0 +1,17 @@
+# Ticks: blank and # lines are skipped, failed commands still tick
+new a.txt
+props a.txt
+
+# a comment
+   # an indented comment
+     
+	
+frob
+new a.txt
+cd ..
+pwd x
+new b.txt
+props b.txt
+# The next line ends in \r\n, which is stripped before parsing
+new c.txt
+props c.txt

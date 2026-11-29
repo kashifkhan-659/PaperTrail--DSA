@@ -1,0 +1,4 @@
+# Helper for 2_run: exit inside a nested script ends the program
+pwd
+exit
+pwd

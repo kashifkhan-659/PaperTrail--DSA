@@ -1,0 +1,50 @@
+root $ run tests/scripts/run/inner.txt
+root $ mkdir inner
+root $ cd inner
+root > inner $ new from_inner.txt
+created from_inner.txt (F1)
+root > inner $ run tests/scripts/run/deeper.txt
+root > inner $ pwd
+/inner
+root > inner $ cd /
+root $ pwd
+/
+root $ pwd
+/
+root $ run tests/scripts/run/missing.txt
+error: cannot open tests/scripts/run/missing.txt
+root $ run
+error: usage: run <file>
+root $ run a b
+error: usage: run <file>
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+error: scripts nested too deeply
+root $ new after.txt
+created after.txt (F2)
+root $ props after.txt
+name: after.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=29
+starred: no
+root $ run tests/scripts/run/exit.txt
+root $ pwd
+/
+root $ exit
+allocations: N made, N freed, 0 live

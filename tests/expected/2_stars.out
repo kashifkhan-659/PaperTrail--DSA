@@ -1,0 +1,26 @@
+root $ mkdir university
+root $ cd university
+root > university $ new report.md
+created report.md (F1)
+root > university $ star report.md
+root > university $ star report.md
+error: report.md is already starred
+root > university $ unstar report.md
+root > university $ unstar report.md
+error: report.md is not starred
+root > university $ mkdir assignments
+root > university $ star assignments
+error: only files can be starred
+root > university $ unstar assignments
+error: only files can be starred
+root > university $ star missing
+error: missing does not exist
+root > university $ star
+error: usage: star <name>
+root > university $ unstar a b
+error: usage: unstar <name>
+root > university $ star /university/report.md
+root > university $ ls
+* report.md        0 lines     0 B  t=3
+  assignments/
+allocations: N made, N freed, 0 live

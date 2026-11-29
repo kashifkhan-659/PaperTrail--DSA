@@ -1,0 +1,18 @@
+# Empty documents: 0 lines, 0 bytes, last modified = the tick of new
+mkdir university
+cd university
+new notes.txt
+props notes.txt
+new README
+props README
+new archive.tar.gz
+props archive.tar.gz
+cd /
+props university
+props university/notes.txt
+props missing.txt
+star university/notes.txt
+props /university/notes.txt
+props
+props a b
+props "notes.txt"

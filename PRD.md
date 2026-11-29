@@ -1142,6 +1142,11 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D61 | merge tick | merge commit tick = tick of the merge command; target's last-modified = that tick |
 | D62 | leak line | follows the plural rule: `LEAK: 1 live allocation`, otherwise `LEAK: N live allocations` |
 | D63 | number values | leading zeros are accepted (`007` = 7); a value above 999,999,999 → usage error (as D19) |
+| D64 | star messages | `unstar` on a folder → `error: only files can be starred` (same as `star`); `already starred` / `not starred` use the document's name, not the path typed |
+| D65 | quote first | a line that starts with a quote has no command word → `error: unknown command "<first space-separated chunk>"` |
+| D66 | script levels | the script named on the command line (or the first `run` typed at the keyboard) is level 1; a `run` that would open level 17 → `scripts nested too deeply` |
+| D67 | restore output | a restored folder prints its path without a trailing `/` (`restored /box`); restore never hits the document limit (binned documents already count) |
+| D68 | end of input | at the end of keyboard input a newline is printed after the last prompt, so the allocation report starts on its own line |
 
 ---
 
