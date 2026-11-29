@@ -119,3 +119,14 @@ fptest bloom 640 7 64
 check on
 fuzz 42 10
 broken
+# More commands that need an open document
+authors
+discard
+log
+backlinks
+related 2
+# Too many arguments
+fptest bloom 1 1 1 1
+as alice edit 2 3 "Hi."
+# Leading spaces are echoed as typed
+   pwd

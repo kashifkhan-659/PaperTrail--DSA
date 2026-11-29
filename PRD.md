@@ -1147,6 +1147,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D66 | script levels | the script named on the command line (or the first `run` typed at the keyboard) is level 1; a `run` that would open level 17 → `scripts nested too deeply` |
 | D67 | restore output | a restored folder prints its path without a trailing `/` (`restored /box`); restore never hits the document limit (binned documents already count) |
 | D68 | end of input | at the end of keyboard input a newline is printed after the last prompt, so the allocation report starts on its own line |
+| D69 | long restored names | a `_restored` name may go past 32 characters; the limit applies to names people type, and cutting it could clash again |
 
 ---
 

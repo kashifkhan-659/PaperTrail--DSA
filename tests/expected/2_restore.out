@@ -1,0 +1,55 @@
+root $ mkdir a
+root $ rm a
+moved a/ to the recycle bin as item 1
+root $ mkdir a
+root $ restore 1
+restored /a_restored (a was taken)
+root $ mkdir my.dir
+root $ rm my.dir
+moved my.dir/ to the recycle bin as item 2
+root $ mkdir my.dir
+root $ restore 2
+restored /my_restored.dir (my.dir was taken)
+root $ mkdir p
+root $ cd p
+root > p $ new x.txt
+created x.txt (F1)
+root > p $ cd /
+root $ rm p/x.txt
+moved x.txt to the recycle bin as item 3
+root $ rm p
+moved p/ to the recycle bin as item 4
+root $ new p
+created p (F2)
+root $ restore 3
+restored /x.txt (its folder /p is not available)
+root $ restore 4
+restored /p_restored (p was taken)
+root $ mkdir one
+root $ cd one
+root > one $ new only.txt
+created only.txt (F3)
+root > one $ cd /
+root $ rm one
+moved one/ to the recycle bin as item 5
+root $ bin
+5  one/           from /   (1 document)
+root $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root $ open ../x.txt
+error: already at the root
+root $ star /../x.txt
+error: already at the root
+root $ rm ..
+error: already at the root
+root $ props x.txt/
+name: x.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=11
+starred: no
+root $ open x.txt/
+root > x.txt $ pwd
+/
+allocations: N made, N freed, 0 live

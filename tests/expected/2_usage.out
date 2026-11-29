@@ -230,4 +230,20 @@ root $ fuzz 42 10
 error: not available yet
 root $ broken
 error: not available yet
+root $ authors
+error: no document is open
+root $ discard
+error: no document is open
+root $ log
+error: no document is open
+root $ backlinks
+error: no document is open
+root $ related 2
+error: no document is open
+root $ fptest bloom 1 1 1 1
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ as alice edit 2 3 "Hi."
+error: usage: as <author> edit <n> "text"
+root $    pwd
+/
 allocations: N made, N freed, 0 live

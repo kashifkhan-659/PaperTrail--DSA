@@ -7,15 +7,17 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 2 (console, explorer, recycle bin) committed on branch `step-2`. Gate G1-2 (steps 1 + 2) is
-  next.
-- **Next step:** gate G1-2 (Plan.md §4), then **Step 3a — Order-statistic AVL tree and operations**.
-- **Last step commit:** `Step 2: console, explorer and recycle bin`.
-- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 169 passed, 0 failed`, `0 live`; `scripts: 10 passed, 0 failed` (`2_navigation`,
-  `2_breadcrumb`, `2_props`, `2_stars`, `2_ls`, `2_bin`, `2_limits`, `2_usage`, `2_ticks`, `2_run`), each ending
-  `0 live`. The strict build has zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work) and `step-2`. Step 5a (B+ tree) may start on `step-5a` once G1-2 passes.
+- **Phase / step:** Step 2 (console, explorer, recycle bin) done; gate G1-2 (steps 1 + 2) passed and `step-2` is merged
+  into `main`.
+- **Next step:** **Step 3a — Order-statistic AVL tree and operations** (Plan.md §4). Step 5a (B+ tree) may now start in
+  parallel on `step-5a`.
+- **Last step commits:** `Step 2: console, explorer and recycle bin`, then `Fix: related needs an open document`.
+- **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private); `main` and `step-2` are pushed.
+- **Tests:** `unit tests: 169 passed, 0 failed`, `0 live`; `scripts: 14 passed, 0 failed`: 11 scripts (`2_navigation`,
+  `2_breadcrumb`, `2_props`, `2_stars`, `2_ls`, `2_bin`, `2_restore`, `2_limits`, `2_usage`, `2_ticks`, `2_run`), one
+  keyboard test (`tests/keyboard/2_keyboard.txt`) and two command-line checks, each ending `0 live`. The strict build
+  has zero warnings; the banned-code check prints nothing.
+- **Branches:** `main` (gated work). `step-2` is merged and can be deleted.
 
 ## 2. Last session summary
 - New in `src/`: `CommandLine` (parser + shared usage checks), `Explorer` (N-ary tree, path table, cwd, bin,
@@ -25,18 +27,21 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - Commands from later steps are recognised: usage check, `no document is open` where it applies, then
   `error: not available yet` (stubs in `Console::checkLaterCommand`, removed step by step, all gone in 6c).
 - Unit tests for the parser (escaped quotes, backslashes, trailing text, unclosed quote, skipped lines, `\r`).
+- Gate G1-2 run in full (clean strict build, suite, piped interactive session, long breadcrumbs, bin flow, formatting).
+  An independent review found one mismatch, fixed: `related` must say `no document is open` first. Its untested cases
+  became `2_restore`, extra `2_usage` lines, the keyboard test and the command-line checks in `run_tests.sh`.
 - Decisions: D64 (unstar on a folder, star messages use the name), D65 (line starting with a quote), D66 (script
-  levels), D67 (restore output for folders), D68 (newline at end of keyboard input); `CommandLine` became its own
-  module so the command classes can use it. Gotchas added to Memory.md §10 (ls column padding, helper scripts in
-  `tests/scripts/run/`, CRLF test file).
+  levels), D67 (restore output for folders), D68 (newline at end of keyboard input), D69 (long `_restored` names);
+  `CommandLine` became its own module so the command classes can use it. Gotchas in Memory.md §10.
 
 ## 3. Next actions (handover to the next team member)
-1. Run gate G1-2 (Plan.md §4) if it has not been signed off yet; then merge `step-2` into `main` and push.
-2. Read the Step 2 code (`src/CommandLine`, `Explorer`, `Engine`, `FileCommands`, `Console`) and Memory.md §10 before
-   building on it.
-3. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3a prompt from Plan.md §4.
-4. 3a replaces the `Document` stub's line count and size only in 3b; keep `ls`/`props` working from `lineCount()` and
-   `sizeBytes()`.
+1. `git pull` on `main`. Read the Step 2 code (`src/CommandLine`, `Explorer`, `Engine`, `FileCommands`, `Console`)
+   and Memory.md §10 before building on it.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 3a prompt from Plan.md §4.
+3. 3b replaces the `Document` stub; keep `ls`/`props` reading `lineCount()` and `sizeBytes()`, and remove the edit
+   words from `Console::checkLaterCommand` as they become real.
+4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
+   every test run relinks the exe.
 
 ## 4. Team board (humans fill this in)
 | Member | Doing now | Branch | Since |
@@ -65,7 +70,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 150 passed, 0 failed`, `allocations: … 0 live` and `scripts: 0 passed, 0 failed`.
+`unit tests: 169 passed, 0 failed`, `allocations: … 0 live` and `scripts: 14 passed, 0 failed` (as of step 2).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

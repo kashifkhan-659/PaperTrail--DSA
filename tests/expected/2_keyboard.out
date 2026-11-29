@@ -1,0 +1,27 @@
+root $ /
+root $ root $ root $ root $ root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+root $ run tests/scripts/run/loop.txt
+error: scripts nested too deeply
+root $ created t.txt (F1)
+root $ name: t.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=20
+starred: no
+root $ 
+allocations: N made, N freed, 0 live

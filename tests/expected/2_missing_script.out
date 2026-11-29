@@ -1,0 +1,2 @@
+error: cannot open tests/scripts/run/missing.txt
+allocations: N made, N freed, 0 live

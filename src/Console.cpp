@@ -210,6 +210,7 @@ bool Console::checkLaterCommand(const CommandLine& cmd) {
     {
         requireWords(cmd, 2, 2, "related <h>");
         numberArgument(cmd, 1, "related <h>");
+        needsDocument = true;
     }
     else if (word == "similar")
     {

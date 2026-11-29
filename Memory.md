@@ -176,14 +176,17 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `tests/scripts/2_ticks.txt` keeps CRLF on purpose (`-text` in `.gitattributes`); do not "fix" its line endings.
 - Breadcrumb lengths are easy to miscount: `root > university > assignments > draft.txt` is 43, so it is cut.
 - Commands from later steps are stubs in `Console::checkLaterCommand`: usage check, then `no document is open` for
-  `as show authors save discard log view backlinks`, then `not available yet`. Each step removes its words from there.
+  `as show authors save discard log view backlinks related`, then `not available yet`. Each step removes its words from there.
+- `run_tests.sh` also feeds `tests/keyboard/*.txt` on standard input (no echo; a skipped line still reprints the prompt;
+  the last line is `root $ ` with a trailing space before the report) and checks `papertrail missing.txt` and
+  `papertrail a b`. Their expected files are in `tests/expected/` too.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
 |------|--------|--------|-------|
 | 0 planning | done | – | PRD, Architecture, Plan, Memory, HANDOFF, CLAUDE.md, attribution settings, commit-msg hook |
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
-| 2 console + explorer | done | Step 2: console, explorer and recycle bin | 169 unit tests, 10 scripts pass, 0 live; strict build clean; D64–D68 |
+| 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
 | 3a AVL + ops | pending | | |
 | 3b editing + commits | pending | | |
 | 3c history | pending | | |
@@ -215,6 +218,7 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | D66 | command-line script = level 1; opening level 17 → `scripts nested too deeply` | "nesting > 16" needs a starting point |
 | 2026-11-29 | D67 | restored folder prints without `/`; restore never hits the limit | binned documents already count |
 | 2026-11-29 | D68 | newline after the last prompt at end of keyboard input | report starts on its own line |
+| 2026-11-29 | D69 | `_restored` names may exceed 32 characters | only typed names are checked; cutting could clash |
 | 2026-11-29 | – | `Engine(std::ostream&)` and `Console(Engine&, out, echo)` for now | `bplusOrder` (5b) and `toolOut` (6b/6c) added when first used, so no unused parameters |
 
 ## 13. Questions we might ask on Google Classroom

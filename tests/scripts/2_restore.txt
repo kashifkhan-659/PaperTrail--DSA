@@ -1,0 +1,33 @@
+# Restore: a folder whose name is taken, a dotted folder name, an original folder that is now a file
+mkdir a
+rm a
+mkdir a
+restore 1
+mkdir my.dir
+rm my.dir
+mkdir my.dir
+restore 2
+mkdir p
+cd p
+new x.txt
+cd /
+rm p/x.txt
+rm p
+new p
+restore 3
+restore 4
+# A folder holding exactly one document
+mkdir one
+cd one
+new only.txt
+cd /
+rm one
+bin
+emptybin
+# .. above the root inside other paths, and trailing slashes
+open ../x.txt
+star /../x.txt
+rm ..
+props x.txt/
+open x.txt/
+pwd

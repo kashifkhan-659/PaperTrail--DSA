@@ -1,0 +1,7 @@
+pwd
+
+# a comment line still gets a fresh prompt
+mkdir a
+run tests/scripts/run/loop.txt
+new t.txt
+props t.txt
