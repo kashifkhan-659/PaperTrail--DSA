@@ -7,7 +7,8 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 3b (editing, staging, save and discard) done on branch `step-3b`; gate G3b run.
+- **Phase / step:** Step 3b (editing, staging, save and discard) done; gate G3b passed and `step-3b` is merged into
+  `main`.
 - **Next step:** **Step 3c — History: log, view, fork, common, reference counts** (Plan.md §4). Step 5a (B+ tree) may
   still start in parallel on `step-5a`.
 - **Last step commits:** `Step 3b: editing, staging, save and discard`, then two `Fix:` commits (review findings).
