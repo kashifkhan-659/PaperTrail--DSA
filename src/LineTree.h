@@ -30,7 +30,7 @@ public:
     //Relinks nodes and frees this one; every other node stays where it is in memory
     void erase(LineNode* node);
 
-    //k counts from 1; nullptr when k is out of range
+    //Line k counts from 1; gives nullptr when k is out of range
     LineNode* select(int k) const;
     int rank(const LineNode* node) const;
 
@@ -70,9 +70,9 @@ public:
     DocText(const DocText&) = delete;
     DocText& operator=(const DocText&) = delete;
 
-    //nullptr when the line is not in this text
+    //Gives nullptr when the line is not in this text
     LineNode* find(unsigned long long lineId) const;
-    //Anchor 0 means the top; a non-zero anchor must be in the text
+    //Anchor 0 means the top; a non-zero anchor must be in the text and the new ID must not be
     LineNode* insertLine(unsigned long long lineId, unsigned long long anchorId, const std::string& text,
                          const std::string& author);
     void eraseLine(unsigned long long lineId);
@@ -86,6 +86,7 @@ public:
     int lineNumberOf(unsigned long long lineId) const;
     LineNode* nodeAt(int lineNumber) const;
     LineNode* first() const;
+    LineNode* last() const;
 
     void copyFrom(const DocText& other);
     void swapWith(DocText& other);

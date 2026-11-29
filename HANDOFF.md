@@ -12,7 +12,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   parallel on `step-5a`.
 - **Last step commits:** `Step 3a: order-statistic AVL tree and operations`.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private); `main` and `step-2` are pushed.
-- **Tests:** `unit tests: 264 passed, 0 failed`, `0 live`; `scripts: 14 passed, 0 failed` (the 11 step-2 scripts, the
+- **Tests:** `unit tests: 282 passed, 0 failed`, `0 live`; `scripts: 14 passed, 0 failed` (the 11 step-2 scripts, the
   keyboard test and two command-line checks, each ending `0 live`). The strict build has zero warnings; the banned-code
   check prints nothing.
 - **Branches:** `main` (gated work), `step-3a` (this step). `step-2` is merged and can be deleted.
@@ -24,13 +24,18 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - `LineTree::erase` relinks nodes (the in-order successor node itself takes the removed node's place) and frees the
   removed node; `rebalanceUp` walks to the root so every ancestor's size and height are fixed even without a rotation.
 - `HashMap` gained `swapWith` (O(1)) so `DocText::swapWith` can swap the map with the tree (merge in 4a uses it).
-- 95 new unit tests: the PRD §5.3.1 rotations (A B C, right-left double rotation, delete 5 with a right rotation, the
+- 113 new unit tests: the PRD §5.3.1 rotations (A B C, right-left double rotation, delete 5 with a right rotation, the
   same delete one level down so the parent's size drops), two-children erases that keep every other node pointer,
   insert at the top, a 3,000-operation randomized run against a plain array with a full check after every operation,
   every PRD §5.3.3 table row with its inverse, a six-op discard round trip, `copyFrom` (same shape, own nodes) and swap.
 - Two deliberate bugs were tried and caught: stopping the walk after a rotation (5 tests fail), and copying the
   successor's data instead of relinking (the map points at a freed node and the tests crash).
-- Gotchas added to Memory.md §10 (erase frees the node, missing anchors, DeleteLine's anchor is prevLineID).
+- Gotchas added to Memory.md §10 (erase frees the node, missing anchors and duplicate IDs, DeleteLine's anchor is
+  prevLineID).
+- Gate G3a: rotations, `rebalanceUp` and erase read against Architecture §4.12; a piped session still behaves as in
+  step 2. An independent review found no bugs; it found two comments starting in lower case (fixed) and cases only the
+  random run reached. Those became fixed tests (`testLineTreeEdgeCases`: left-right rotations on insert and erase, root
+  with one child, successor with its own right child, self copy/swap, empty copy). `DocText::last()` was added.
 
 ## 3. Next actions (handover to the next team member)
 1. `git pull` on `main`. Read `src/Operation` and `src/LineTree` and Memory.md §10 before building on them.
@@ -69,7 +74,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 264 passed, 0 failed`, `allocations: … 0 live` and `scripts: 14 passed, 0 failed` (as of step 3a).
+`unit tests: 282 passed, 0 failed`, `allocations: … 0 live` and `scripts: 14 passed, 0 failed` (as of step 3a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

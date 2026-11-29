@@ -731,6 +731,84 @@ static void testLineTreeErase() {
     check(empty.lineTree().rootNode()->parent == nullptr, "top: root has no parent");
 }
 
+static void testLineTreeEdgeCases() {
+    //Left-right double rotation on insert: C, A on top, B after A
+    LineTree leftRight;
+    LineNode* lc = leftRight.insertAfter(nullptr, 3, "C", "alice");
+    LineNode* la = leftRight.insertAfter(nullptr, 1, "A", "alice");
+    LineNode* lb = leftRight.insertAfter(la, 2, "B", "alice");
+    checkText(shapeOf(leftRight.rootNode()), "L2(3,2){L1(1,1),L3(1,1)}",
+              "edge: left-right double rotation on insert");
+    check(leftRight.rootNode() == lb && la->parent == lb && lc->parent == lb, "edge: parents after left-right");
+
+    //Left-right double rotation on erase: L4{L1{_,L2},L5} loses L5
+    DocText eraseLr;
+    eraseLr.insertLine(4, 0, "D", "alice");
+    eraseLr.insertLine(1, 0, "A", "alice");
+    eraseLr.insertLine(5, 4, "E", "alice");
+    eraseLr.insertLine(2, 1, "B", "alice");
+    checkText(shapeOf(eraseLr.lineTree().rootNode()), "L4(4,3){L1(2,2){_,L2(1,1)},L5(1,1)}", "edge: L4{L1{_,L2},L5}");
+    eraseLr.eraseLine(5);
+    checkText(shapeOf(eraseLr.lineTree().rootNode()), "L2(3,2){L1(1,1),L4(1,1)}",
+              "edge: left-right double rotation on erase");
+    checkText(treeProblem(eraseLr.lineTree()), "", "edge: valid after left-right erase");
+
+    //Root with only one child
+    DocText rightOnly;
+    rightOnly.insertLine(1, 0, "A", "alice");
+    LineNode* onlyRight = rightOnly.insertLine(2, 1, "B", "alice");
+    rightOnly.eraseLine(1);
+    check(rightOnly.lineTree().rootNode() == onlyRight && onlyRight->parent == nullptr,
+          "edge: root with right child only");
+    checkText(shapeOf(rightOnly.lineTree().rootNode()), "L2(1,1)", "edge: right child becomes the root");
+    DocText leftOnly;
+    leftOnly.insertLine(2, 0, "B", "alice");
+    LineNode* onlyLeft = leftOnly.insertLine(1, 0, "A", "alice");
+    leftOnly.eraseLine(2);
+    check(leftOnly.lineTree().rootNode() == onlyLeft && onlyLeft->parent == nullptr, "edge: root with left child only");
+    check(leftOnly.first() == onlyLeft && leftOnly.last() == onlyLeft, "edge: one line is first and last");
+
+    //Two children where the successor has a right child of its own
+    DocText deep;
+    deep.insertLine(3, 0, "c", "alice");
+    deep.insertLine(2, 0, "b", "alice");
+    deep.insertLine(6, 3, "f", "alice");
+    deep.insertLine(1, 0, "a", "alice");
+    LineNode* successor = deep.insertLine(4, 3, "d", "alice");
+    deep.insertLine(7, 6, "g", "alice");
+    LineNode* successorChild = deep.insertLine(5, 4, "e", "alice");
+    deep.insertLine(8, 7, "h", "alice");
+    checkText(shapeOf(deep.lineTree().rootNode()),
+              "L3(8,4){L2(2,2){L1(1,1),_},L6(5,3){L4(2,2){_,L5(1,1)},L7(2,2){_,L8(1,1)}}}",
+              "edge: successor L4 has right child L5");
+    deep.eraseLine(3);
+    checkText(shapeOf(deep.lineTree().rootNode()),
+              "L4(7,4){L2(2,2){L1(1,1),_},L6(4,3){L5(1,1),L7(2,2){_,L8(1,1)}}}",
+              "edge: L4 moves to the root, L5 goes under L6");
+    check(deep.lineTree().rootNode() == successor && successorChild->parent == deep.find(6),
+          "edge: same node objects after the relink");
+    checkText(lineOrder(deep), "L1 L2 L4 L5 L6 L7 L8", "edge: order after removing L3");
+    checkText(treeProblem(deep.lineTree()), "", "edge: valid after removing L3");
+
+    //Copy and swap with itself, and an empty copy
+    DocText self;
+    fillAbc(self);
+    self.copyFrom(self);
+    self.swapWith(self);
+    checkText(fullText(self), "L1:A.[alice] L2:B.[alice] L3:C.[alice]",
+              "edge: copy and swap with itself change nothing");
+    checkEqual(self.lineMap().size(), 3, "edge: map intact after self copy");
+    DocText nothing;
+    self.copyFrom(nothing);
+    check(self.lineCount() == 0 && self.lineMap().size() == 0 && self.first() == nullptr,
+          "edge: copying an empty text");
+    LineTree one;
+    LineTree two;
+    LineNode* lone = one.insertAfter(nullptr, 1, "A", "alice");
+    one.swapWith(two);
+    check(one.size() == 0 && two.size() == 1 && two.rootNode() == lone, "edge: tree swap moves the root");
+}
+
 static void testLineTreeRandom() {
     DocText text;
     DynamicArray<unsigned long long> expected;
@@ -787,7 +865,7 @@ static void testLineTreeRandom() {
         if (problem.empty() && index != expected.size())
             problem = where + "walk ended early";
         index = expected.size() - 1;
-        for (LineNode* node = text.lineTree().last(); node != nullptr && problem.empty(); node = LineTree::previous(node))
+        for (LineNode* node = text.last(); node != nullptr && problem.empty(); node = LineTree::previous(node))
         {
             if (index < 0 || node != nodes.get(index))
                 problem = where + "backward walk differs";
@@ -964,6 +1042,7 @@ int main() {
     testCommandLine();
     testLineTreeRotations();
     testLineTreeErase();
+    testLineTreeEdgeCases();
     testLineTreeRandom();
     testOperations();
     testDocTextCopy();

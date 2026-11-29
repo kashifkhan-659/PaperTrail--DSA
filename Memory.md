@@ -182,7 +182,8 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   `papertrail a b`. Their expected files are in `tests/expected/` too.
 - `LineTree::erase` frees the node it is given; `DocText::eraseLine` removes the map entry first. Never keep a
   `LineNode*` to an erased line. `DocText::insertLine` with a non-zero anchor that is not in the text silently inserts
-  at the top, so callers (commands, Merger) must check the anchor first.
+  at the top, so callers (commands, Merger) must check the anchor first. Inserting a LineID that is already in the
+  text breaks it (two nodes, one map entry), so merge must skip an InsertLine whose ID exists before calling it.
 - `DeleteLine` keeps the line above in `anchorId` (prevLineID); its inverse is an InsertLine after that anchor. Discard
   must undo newest first, so every inverse sees the state right after its op.
 - The AVL check used by the unit tests (`verifySubtree` in UnitTests.cpp) is test-only; the 6b checker writes its own
@@ -194,7 +195,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 0 planning | done | – | PRD, Architecture, Plan, Memory, HANDOFF, CLAUDE.md, attribution settings, commit-msg hook |
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
-| 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations | 264 unit tests (95 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
+| 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations | 282 unit tests (113 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | pending | | |
 | 3c history | pending | | |
 | 4a merge replay | pending | | |

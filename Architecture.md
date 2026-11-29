@@ -281,9 +281,9 @@ struct LineNode {
 
 `DocText` = `LineTree tree` + `HashMap<unsigned long long, LineNode*> lines`:
 `find(id)`, `insertLine(id, anchorId, text, author)` (anchor 0 = top), `eraseLine(id)`, `editLine(id, text, author)`,
-`applyOp(op)`, `applyInverse(op)`, `lineCount`, `lineNumberOf(id)` (0 if absent), `nodeAt(n)`, `first`, `copyFrom`,
-`swapWith`, `clear`, read-only `lineTree()` and `lineMap()` (checker). A non-zero anchor must be in the text (callers
-validate); erase/edit of a missing LineID does nothing.
+`applyOp(op)`, `applyInverse(op)`, `lineCount`, `lineNumberOf(id)` (0 if absent), `nodeAt(n)`, `first`, `last`,
+`copyFrom`, `swapWith`, `clear`, read-only `lineTree()` and `lineMap()` (checker). A non-zero anchor must be in the
+text and the new LineID must not be there yet (callers validate); erase/edit of a missing LineID does nothing.
 Used by documents, `view` snapshots, the merge working copy and checker snapshots.
 
 ### 4.13 Bloom (layer 2)

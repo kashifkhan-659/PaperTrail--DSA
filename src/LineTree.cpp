@@ -339,6 +339,10 @@ LineNode* DocText::first() const {
     return tree.first();
 }
 
+LineNode* DocText::last() const {
+    return tree.last();
+}
+
 void DocText::copyFrom(const DocText& other) {
     if (this == &other)
         return;
