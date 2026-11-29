@@ -3,6 +3,10 @@
 #include "TextUtils.h"
 #include "Similarity.h"
 
+const long long fptestMaxSize = 1000000;
+const long long fptestMaxHashes = 64;
+const long long fptestMaxItems = 1000000;
+
 QueryCommands::QueryCommands(Engine& world) : engine(world) {}
 
 void QueryCommands::search(const CommandLine& cmd) {
@@ -167,7 +171,8 @@ void QueryCommands::fptest(const CommandLine& cmd) {
     long long m = numberArgument(cmd, 2, usage);
     long long k = numberArgument(cmd, 3, usage);
     long long n = numberArgument(cmd, 4, usage);
-    if (m < 1 || k < 1)
+    //Upper bounds keep one experiment to about a second and a megabyte (D83)
+    if (m < 1 || k < 1 || m > fptestMaxSize || k > fptestMaxHashes || n > fptestMaxItems)
         throwUsage(usage);
 
     const int queries = 10000;

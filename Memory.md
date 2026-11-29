@@ -273,8 +273,10 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `warnBlocked` checks every token occurrence (so repeats count avoided lookups twice) but prints each word once.
   Commands must validate before printing anything (block/unblock store the returned word, then print).
 - `similar`'s threshold uses the exact fraction: 8 of 11 shingles prints `73%` but fails `similar 3 73` (`6a_similar`).
-- `fptest` allocates m bytes (counting) or m/8 bytes (bloom) and loops n times; `fptest counting 999999999 ...` asks for
-  about 1 GB. Nothing caps it (D44 only sets lower bounds).
+- `fptest` allocates m bytes (counting) or m/8 bytes (bloom) and costs k·(n + 10,000) hashes; before D83
+  `fptest bloom 64 99999999 1` ran for minutes and `fptest counting 999999999 ...` asked for about 1 GB. D83 caps m, k, n.
+- `2_usage`'s `similar 3` and `similar 3 80` (no documents) now print `no pairs at or above 80%`, and its
+  `fptest bloom 640 7 64` prints the three fptest lines.
 - 6b checker: `blockedLineCount` passes `countAvoided = false`; the checker must too, so `blocked` output stays the same
   with `check on`.
 
@@ -292,13 +294,13 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 5a B+ tree | done | Step 5a: B+ tree with borrow and merge | 517 unit tests (82 new: PRD 5.7.1 dumps, borrow/merge, prefix scans, purge, 5,000 random ops for m = 3 to 7), 44 script/keyboard/command-line tests pass, 0 live; not wired into Engine yet |
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
 | 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
-| 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 62 script/keyboard/command-line tests pass, 0 live; D80–D82 |
+| 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 63 script/keyboard/command-line tests pass, 0 live; D80–D83; one Fix commit (review: fptest limits, D80 and D81 tests) |
 | 6b checker | pending | | |
 | 6c fuzzer | pending | | |
 | 6d report + audit | pending | | |
 
 ## 12. Decision log
-The full list is PRD §6 (D1–D82) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
+The full list is PRD §6 (D1–D83) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
 | Date | ID | Decision | Why |
 |------|----|----------|-----|
 | 2026-11-22 | – | Hybrid phases: steps 1+2 share gate G1-2; phases 3–6 split into sub-steps | user's third option |
@@ -344,6 +346,7 @@ The full list is PRD §6 (D1–D82) and PRD §10 (conflicts C1–C5). Add new de
 | 2026-11-30 | D80 | similar's exact column is the larger exact direction on its own | "score = larger direction" applied to each column |
 | 2026-11-30 | D81 | merge warnings once per line, order of first applied op | D23 left the order open |
 | 2026-11-30 | D82 | fptest formula rounded to hundredths, halves up | same rounding rule as every other percentage |
+| 2026-11-30 | D83 | fptest m, n ≤ 1,000,000 and k ≤ 64 | review: a huge k or n hung the program, a huge m took 1 GB |
 | 2026-11-30 | – | `Blocklist::block/unblock` return the lowercased word; `blockedLineCount` is not const | the command prints the word it stored; `isBlocked` may count avoided lookups |
 
 ## 13. Questions we might ask on Google Classroom

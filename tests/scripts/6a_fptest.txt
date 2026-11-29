@@ -20,3 +20,10 @@ fptest bloom 64 3
 fptest counting 64 3 10 1
 fptest bloom 1000000000 3 1
 fptest "bloom" 64 3 10
+# Upper bounds (D83): m and n at most 1,000,000, k at most 64
+fptest bloom 1000000 1 0
+fptest bloom 64 64 1
+fptest bloom 1 1 1000000
+fptest bloom 1000001 1 0
+fptest counting 64 65 1
+fptest bloom 64 3 1000001

@@ -1161,6 +1161,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D80 | similar exact column | the exact column is the larger of the two exact directions, worked out on its own (it may come from the other direction than the Bloom score); equal directions keep A in B |
 | D81 | merge warning order | after a merge each line still present is warned about once, in the order of the first applied op that touched it; a line inserted and then edited by the same merge is checked once |
 | D82 | fptest rounding | the formula value is rounded to hundredths of a percent, halves up; the measured value is the hit count out of 10,000, so it is exact |
+| D83 | fptest limits | m ≤ 1,000,000, k ≤ 64, n ≤ 1,000,000, else the usage error (as D44), so one experiment stays near a second and a megabyte |
 
 ---
 

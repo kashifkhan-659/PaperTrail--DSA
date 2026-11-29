@@ -19,3 +19,18 @@ save
 merge other.txt into base.txt
 show
 blocked
+# D81: warnings follow the order of the applied ops (line 3's edit, line 1's edit, then the new top line)
+new x.txt
+open x.txt
+as alice add "alpha"
+as alice add "beta"
+as alice add "gamma"
+save
+fork x.txt y.txt
+open y.txt
+as bob edit 3 "gamma spam"
+as bob edit 1 "alpha spam"
+as bob insert 1 "spam top"
+save
+merge y.txt into x.txt
+blocked

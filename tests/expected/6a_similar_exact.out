@@ -1,0 +1,14 @@
+root $ new lime.txt
+created lime.txt (F1)
+root $ open lime.txt
+root > lime.txt $ as ann add "One two three lime melon."
+staged InsertLine(L1)
+root > lime.txt $ new four.txt
+created four.txt (F2)
+root > lime.txt $ open four.txt
+root > four.txt $ as ann add "One two three four."
+staged InsertLine(L2)
+root > four.txt $ similar 1 0
+rank  A            B               bloom  exact  note
+1     lime.txt     four.txt          67%    50%
+allocations: N made, N freed, 0 live

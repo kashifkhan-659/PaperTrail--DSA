@@ -45,4 +45,37 @@ base.txt | head c5 | 5 lines | staged 0 | links out 0 | backlinks 0 | blocked 1
 root > base.txt $ blocked
 spam
 exact lookups avoided: 15
+root > base.txt $ new x.txt
+created x.txt (F3)
+root > base.txt $ open x.txt
+root > x.txt $ as alice add "alpha"
+staged InsertLine(L7)
+root > x.txt $ as alice add "beta"
+staged InsertLine(L8)
+root > x.txt $ as alice add "gamma"
+staged InsertLine(L9)
+root > x.txt $ save
+saved c7 (3 ops)
+root > x.txt $ fork x.txt y.txt
+created y.txt (F4) as a fork of x.txt at c7
+root > x.txt $ open y.txt
+root > y.txt $ as bob edit 3 "gamma spam"
+staged EditLine(L9)
+warning: line 3 contains blocked word "spam"
+root > y.txt $ as bob edit 1 "alpha spam"
+staged EditLine(L7)
+warning: line 1 contains blocked word "spam"
+root > y.txt $ as bob insert 1 "spam top"
+staged InsertLine(L10)
+warning: line 1 contains blocked word "spam"
+root > y.txt $ save
+saved c8 (3 ops)
+root > y.txt $ merge y.txt into x.txt
+warning: line 4 contains blocked word "spam"
+warning: line 2 contains blocked word "spam"
+warning: line 1 contains blocked word "spam"
+merged y.txt into x.txt as c9: 3 applied, 0 skipped, 0 kept, 0 noted
+root > y.txt $ blocked
+spam
+exact lookups avoided: 24
 allocations: N made, N freed, 0 live

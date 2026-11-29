@@ -10,6 +10,8 @@
 class Blocklist {
 public:
     Blocklist();
+    Blocklist(const Blocklist&) = delete;
+    Blocklist& operator=(const Blocklist&) = delete;
 
     //Both lowercase the word first and throw the PRD errors
     std::string block(const std::string& word);

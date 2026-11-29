@@ -57,4 +57,22 @@ root $ fptest bloom 1000000000 3 1
 error: usage: fptest <bloom|counting> <m> <k> <n>
 root $ fptest "bloom" 64 3 10
 error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 1000000 1 0
+fptest bloom m=1000000 k=1 n=0
+formula  : 0.00%   (1 - e^(-kn/m))^k
+measured : 0.00%   (0 of 10000 queries answered "probably present")
+root $ fptest bloom 64 64 1
+fptest bloom m=64 k=64 n=1
+formula  : 0.00%   (1 - e^(-kn/m))^k
+measured : 100.00% (10000 of 10000 queries answered "probably present")
+root $ fptest bloom 1 1 1000000
+fptest bloom m=1 k=1 n=1000000
+formula  : 100.00% (1 - e^(-kn/m))^k
+measured : 100.00% (10000 of 10000 queries answered "probably present")
+root $ fptest bloom 1000001 1 0
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest counting 64 65 1
+error: usage: fptest <bloom|counting> <m> <k> <n>
+root $ fptest bloom 64 3 1000001
+error: usage: fptest <bloom|counting> <m> <k> <n>
 allocations: N made, N freed, 0 live
