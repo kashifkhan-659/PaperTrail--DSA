@@ -278,6 +278,28 @@ static void testRingQueue() {
     checkText(copy.get(4), "op5", "ring: copy keeps every item");
     copy.clear();
     checkEqual(copy.size(), 0, "ring: clear empties");
+    checkEqual(copy.capacity(), 4, "ring: clear goes back to capacity 4");
+
+    //A copy only makes room for the items, not for the other queue's empty slots
+    RingQueue<int> wide;
+    for (int i = 0; i < 20; i++)
+        wide.push(i);
+    for (int i = 0; i < 19; i++)
+        wide.pop();
+    RingQueue<int> narrow;
+    narrow = wide;
+    check(wide.capacity() == 32 && narrow.capacity() == 4 && narrow.size() == 1 && narrow.get(0) == 19,
+          "ring: copy of 1 item from a 32-slot queue has 4 slots");
+    RingQueue<int> five;
+    for (int i = 0; i < 5; i++)
+        five.push(i);
+    RingQueue<int> fiveCopy(five);
+    check(fiveCopy.capacity() == 8 && fiveCopy.get(4) == 4, "ring: copy of 5 items has 8 slots");
+    fiveCopy.push(5);
+    fiveCopy.push(6);
+    fiveCopy.push(7);
+    fiveCopy.push(8);
+    check(fiveCopy.capacity() == 16 && fiveCopy.size() == 9 && fiveCopy.get(8) == 8, "ring: a copy still grows");
 
     RingQueue<int> numbers;
     int nextIn = 0;
@@ -1271,6 +1293,18 @@ static void testEditCommands() {
     check(engine.documentCount == 2 && engine.dag.commitCount() == 4, "emptybin: rm alone frees nothing");
     console.executeLine("emptybin");
     check(engine.documentCount == 1 && engine.dag.commitCount() == 1, "emptybin: c1 c2 c3 freed, c4 stays");
+
+    //After a big save, a one-op commit does not inherit the staging queue's room
+    console.executeLine("open other.txt");
+    for (int i = 0; i < 100; i++)
+        console.executeLine("as a add \"x\"");
+    console.executeLine("save");
+    Document* other = engine.current;
+    checkEqual(other->head->ops.size(), 100, "commit ops: 100 staged ops saved");
+    checkEqual(other->staged.capacity(), 4, "commit ops: staging is back to 4 slots after save");
+    console.executeLine("as a edit 1 \"y\"");
+    console.executeLine("save");
+    check(other->head->ops.size() == 1 && other->head->ops.capacity() == 4, "commit ops: a one-op commit has 4 slots");
 }
 
 int main() {

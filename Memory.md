@@ -193,6 +193,9 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   that assumes a fresh run (its own `c2`) needs its own script (`3b_staging_close`, `3b_show_empty`).
 - Unit tests can drive whole commands: `std::ostream nullOut(nullptr); Engine engine(nullOut); Console console(engine,
   nullOut, false); console.executeLine("...")`. A fresh Engine per case restarts the LineID counter (`stagedOp` helper).
+- `RingQueue` copies get room for their items only (4, doubled until it fits) and `clear()` goes back to 4 slots.
+  Before this, every commit copied the staging queue's whole capacity (a one-op commit after a 4,100-line batch held
+  8,192 slots, about 1.2 MB), and cleared slots kept old texts alive.
 - `rm` now refuses a document (or a folder holding one) with staged changes; the check runs after the root and cwd checks.
 - The AVL check used by the unit tests (`verifySubtree` in UnitTests.cpp) is test-only; the 6b checker writes its own
   with the PRD detail format.
@@ -204,7 +207,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
 | 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
-| 3b editing + commits | done | Step 3b: editing, staging, save and discard | 346 unit tests (59 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
+| 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
 | 3c history | pending | | |
 | 4a merge replay | pending | | |
 | 4b merge conflicts | pending | | |
@@ -239,6 +242,7 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | – | `HashMap::swapWith` (O(1) pointer swap) added to the step-1 template | `DocText::swapWith` must swap the LineID map too; rebuilding it would be O(N) |
 | 2026-11-29 | – | 3b tests split: the 5,001st line in `3b_line_limit`, PRD 5.4's second transcript in `3b_staging_close`, the empty document in `3b_show_empty` | each needs a fresh run to match the PRD's IDs, and the 5,000-line script would bury `3b_errors` |
 | 2026-11-29 | D70 | `rm <folder>` names the first staged document in children order (restored items last) | same walk as `collectFiles`; "creation order" in D10 read as the folder's child order |
+| 2026-11-29 | – | `RingQueue` copy sized to its items, `clear()` shrinks to 4 | commits copied the staging queue's full capacity |
 | 2026-11-29 | – | `maxLines`, `maxLineLength` in Engine.h next to `maxDocuments` | merge (4a) and embed lines (5c) need the same limits |
 | 2026-11-29 | – | `rm`'s staged-changes refusal (PRD 5.2.5, D10) built in 3b | staging exists from 3b on; step 2 had nothing to check |
 

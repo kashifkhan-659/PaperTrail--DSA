@@ -14,14 +14,18 @@ public:
     RingQueue& operator=(const RingQueue& other) {
         if (this == &other)
             return *this;
-        T* copy = new T[other.allocated];
+        //Room for the items only, not for the other queue's empty slots
+        int needed = 4;
+        while (needed < other.count)
+            needed = needed * 2;
+        T* copy = new T[needed];
         for (int i = 0; i < other.count; i++)
             copy[i] = other.get(i);
         delete[] slots;
         slots = copy;
         head = 0;
         count = other.count;
-        allocated = other.allocated;
+        allocated = needed;
         return *this;
     }
 
@@ -70,9 +74,14 @@ public:
         return count;
     }
 
+    //Back to capacity 4, so old items do not stay alive in unused slots
     void clear() {
+        T* fresh = new T[4];
+        delete[] slots;
+        slots = fresh;
         head = 0;
         count = 0;
+        allocated = 4;
     }
 
     //Raw layout, only for the unit tests

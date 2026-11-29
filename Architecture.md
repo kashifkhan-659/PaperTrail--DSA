@@ -196,7 +196,7 @@ const overload), `set(i, v)`, `size`, `capacity`, `back`, `insertAt(i, v)`, `rem
 ### 4.6 RingQueue<T> (layer 1)
 
 Members: `T* slots; int head; int count; int allocated` (start 4). API: `push` (back), `pop` (front, returns item),
-`front`, `get(i)` (i-th from the front = `slots[(head + i) % allocated]`), `size`, `clear`, deep copy. When full, allocate
+`front`, `get(i)` (i-th from the front = `slots[(head + i) % allocated]`), `size`, `clear` (frees the buffer, back to capacity 4), deep copy (capacity 4, doubled until the items fit). When full, allocate
 `2 × allocated`, copy in front-to-back order, `head = 0`. Never overwrites. Commits and staging use `push`/`get`; BFS
 uses `push`/`pop`. Test-only accessors: `capacity`, `headIndex`, `slotAt(i)` (raw slot).
 

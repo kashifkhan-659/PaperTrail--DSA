@@ -10,9 +10,9 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - **Phase / step:** Step 3b (editing, staging, save and discard) done on branch `step-3b`; gate G3b run.
 - **Next step:** **Step 3c — History: log, view, fork, common, reference counts** (Plan.md §4). Step 5a (B+ tree) may
   still start in parallel on `step-5a`.
-- **Last step commit:** `Step 3b: editing, staging, save and discard` (plus any `Fix:` commits from the gate review).
+- **Last step commits:** `Step 3b: editing, staging, save and discard`, then two `Fix:` commits (review findings).
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 346 passed, 0 failed`, `0 live`; `scripts: 24 passed, 0 failed` (11 step-2 scripts, 10 new
+- **Tests:** `unit tests: 353 passed, 0 failed`, `0 live`; `scripts: 24 passed, 0 failed` (11 step-2 scripts, 10 new
   3b scripts, the keyboard test and two command-line checks, each ending `0 live`). The strict build has zero warnings;
   the banned-code check prints nothing.
 - **Branches:** `main` (gated work). `step-2`, `step-3a` and `step-3b` are merged and can be deleted.
@@ -27,7 +27,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   changes), a root commit in `createDocument`, head releases in `emptyBin` and `~Engine`, and three marked stubs:
   `warnBlocked`, `blockedLineCount` (6a) and `updateDerived` (5b/5c).
 - `rm` refuses a document, or a folder holding one, with staged changes (PRD 5.2.5, D10).
-- Tests: 59 new unit tests (Bloom positions/OR/copies, DAG ref counts and cascades incl. a 2,001-commit chain, every PRD
+- Tests: 66 new unit tests (Bloom positions/OR/copies, DAG ref counts and cascades incl. a 2,001-commit chain, every PRD
   5.3.3 row through the real commands from a fresh engine, D56 IDs, emptybin freeing commits) and 10 scripts:
   `3b_food`, `3b_ticks`, `3b_ops`, `3b_errors`, `3b_line_limit`, `3b_show`, `3b_show_empty`, `3b_staging`,
   `3b_staging_close`, `3b_props_ls`. `2_navigation`'s last line now stages (`staged InsertLine(L1)`).
@@ -36,6 +36,12 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   is built directly as a copy of its parent's (one 4 KB allocation, not two), and D70 records that `rm <folder>` names
   the first staged document in children order. New script lines cover usage errors with a document open, D63 inside
   `as`, emptybin followed by new IDs, and the D70 order.
+- A second independent review found one real problem: `RingQueue::operator=` copied the other queue's whole capacity
+  and `clear()` kept it, so every commit after a large staging batch held a huge empty op array. Copies are now sized
+  to their items and `clear()` shrinks to 4; 7 unit tests cover it (4 of them fail on the old queue). Its other notes:
+  the `ls` columns drift once the lines field is longer than 7 characters (`5000 lines`) or the size has 7+ digits. That
+  follows Architecture §8.2 literally and the PRD has no example, so it was left alone. The 200-character limit counts
+  bytes.
 - Two deliberate bugs were tried and caught: discarding oldest-first (`3b_staging` fails) and an insert anchored one line
   late (`3b_ops` fails, unit tests crash).
 
@@ -75,7 +81,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 346 passed, 0 failed`, `allocations: … 0 live` and `scripts: 24 passed, 0 failed` (as of step 3b).
+`unit tests: 353 passed, 0 failed`, `allocations: … 0 live` and `scripts: 24 passed, 0 failed` (as of step 3b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text
