@@ -4,19 +4,45 @@
 #include <fstream>
 
 Console::Console(Engine& world, std::ostream& output, bool echoScripts)
-    : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), files(world),
-      edits(world), history(world) {}
+    : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), input(nullptr),
+      files(world), edits(world), history(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
     return engine.explorer.breadcrumb(docName) + " $ ";
 }
 
-bool Console::readAnswer(std::string&) {
+static std::string trimmed(const std::string& text) {
+    int start = 0;
+    int end = (int)text.size();
+    while (start < end && (text[start] == ' ' || text[start] == '\t'))
+        start++;
+    while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t'))
+        end--;
+    return text.substr(start, end - start);
+}
+
+//Answers do not tick; in a script they are echoed after the question, like commands after the prompt
+bool Console::readAnswer(std::string& answer) {
+    if (input == nullptr)
+        return false;
+    out.flush();
+    std::string line;
+    while (std::getline(*input, line))
+    {
+        line = stripCarriageReturn(line);
+        if (isSkippedLine(line))
+            continue;
+        if (echo && scriptDepth > 0)
+            out << line << "\n";
+        answer = trimmed(line);
+        return true;
+    }
     return false;
 }
 
 void Console::runInteractive(std::istream& in) {
+    input = &in;
     std::string line;
     while (!exitRequested)
     {
@@ -49,6 +75,8 @@ void Console::runScript(const std::string& path) {
     if (!file.is_open())
         throw CommandError("cannot open " + path);
     scriptDepth++;
+    std::istream* outer = input;
+    input = &file;
     std::string line;
     while (!exitRequested && std::getline(file, line))
     {
@@ -59,6 +87,7 @@ void Console::runScript(const std::string& path) {
             out << prompt() << line << "\n";
         executeLine(line);
     }
+    input = outer;
     scriptDepth--;
 }
 

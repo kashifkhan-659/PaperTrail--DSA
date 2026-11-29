@@ -512,7 +512,7 @@ public:
 ```
 `Merger(Engine&, AnswerSource&)`, `void run(Document* incoming, Document* target)`. Internals:
 `struct TouchInfo { bool edited; bool deleted; unsigned long long deletePrev; }` in a `HashMap` keyed by LineID;
-remembered answers in `HashMap<unsigned long long, int>`; working copy `DocText`; applied ops `RingQueue<Op>`;
+remembered answers in `HashMap<unsigned long long, bool>` (true = take); working copy `DocText`; applied ops `RingQueue<Op>`;
 counters applied/skipped/kept/noted. Algorithm in §5.3.
 
 ### 4.24 Console (layer 6) and CommandLine (layer 2)

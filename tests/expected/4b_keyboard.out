@@ -1,0 +1,33 @@
+root $ created recipes.txt (F1)
+root $ root > recipes.txt $ staged InsertLine(L1)
+root > recipes.txt $ staged InsertLine(L2)
+root > recipes.txt $ staged InsertLine(L3)
+root > recipes.txt $ saved c2 (3 ops)
+root > recipes.txt $ created vegan.txt (F2) as a fork of recipes.txt at c2
+root > recipes.txt $ root > vegan.txt $ staged EditLine(L1)
+root > vegan.txt $ staged DeleteLine(L3)
+root > vegan.txt $ saved c3 (2 ops)
+root > vegan.txt $ root > recipes.txt $ staged EditLine(L1)
+root > recipes.txt $ staged EditLine(L3)
+root > recipes.txt $ saved c4 (2 ops)
+root > recipes.txt $ conflict on L1 (edit vs edit)
+  current : "Pancakes need eggs, flour and milk."
+  incoming: "Pancakes need flax and flour."
+choose keep or take (or abort): choose keep, take or abort: merge aborted, nothing changed
+root > recipes.txt $ 1 [alice] Pancakes need eggs, flour and milk.
+2 [bob] Serve with honey.
+3 [alice] Cook four minutes per side.
+recipes.txt | head c4 | 3 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > recipes.txt $ c4  t=15  depth 2  ops 2  authors alice
+c2  t=6   depth 1  ops 3  authors alice, bob
+c1  t=1   depth 0  root
+root > recipes.txt $ conflict on L1 (edit vs edit)
+  current : "Pancakes need eggs, flour and milk."
+  incoming: "Pancakes need flax and flour."
+choose keep or take (or abort): conflict on L3 (delete vs edit)
+  current : "Cook four minutes per side."
+  incoming: (deleted)
+choose keep or take (or abort): 
+merge aborted, nothing changed
+root > recipes.txt $ 
+allocations: N made, N freed, 0 live

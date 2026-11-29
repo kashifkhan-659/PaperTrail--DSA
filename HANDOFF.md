@@ -7,46 +7,42 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 4a (merge set-up, conflict-free replay, merge commit) done; gate G4a passed and `step-4a`
-  is merged into `main`.
-- **Next step:** **Step 4b — Merge conflicts, answers, atomicity** (Plan.md §4). Step 5a (B+ tree) may still start in
-  parallel on `step-5a`.
-- **Last step commits:** `Step 4a: merge without conflicts`, then one `Fix:` commit (review notes).
+- **Phase / step:** Step 4b (merge conflicts, answers, atomic abort) done; gate G4b passed and `step-4b` is merged
+  into `main`. Phase 4 (merge) is complete.
+- **Next step:** **Step 5a — B+ tree (standalone)** (Plan.md §4), then 5b.
+- **Last step commits:** `Step 4b: merge conflicts and atomic abort`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 417 passed, 0 failed`, `0 live`; `scripts: 34 passed, 0 failed` (11 step-2 scripts, 10 3b
-  scripts, 6 3c scripts, 4 new 4a scripts, the keyboard test and two command-line checks, each ending `0 live`). The
-  strict build has zero warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2` to `step-4a` are merged and can be deleted.
+- **Tests:** `unit tests: 433 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (11 step-2 scripts, 10 3b
+  scripts, 6 3c scripts, 4 4a scripts, 9 new 4b scripts, two keyboard tests and two command-line checks, each ending
+  `0 live`). The strict build has zero warnings; the banned-code check prints nothing.
+- **Branches:** `main` (gated work). `step-2` to `step-4b` are merged and can be deleted.
 
 ## 2. Last session summary
-- New `Merger.h/.cpp`: the `AnswerSource` interface, `TouchInfo`, and `Merger::run(incoming, target)`: refusals in D28
-  order, the LCA with both ahead lists, the incoming first-parent chain on a `Stack` (replayed oldest-first with
-  `get(i)`), the target's touched map (edited / deleted), replay on a `DocText` working copy following PRD §5.6.3,
-  notes printed during replay, the 5,000-line check, then `createMerge`, `swapWith`, `setHead`, `updateDerived`,
-  `lastModified`, `warnBlocked` for applied lines still present, and the report.
-- Every applied op is recorded from the working copy: edits keep its old text and author, deletes the line above it
-  there, appended inserts the last line (0 when empty, D32).
-- `CommitDag::createMerge` = `createCommit` on parent1, then parent2, OR of its filter, depth from the deeper parent,
-  one more reference on parent2. `HistoryCommands::merge(cmd, AnswerSource&)`; `Console` now derives from
-  `AnswerSource` and passes itself. `merge` is gone from `checkLaterCommand`.
-- Stubs for 4b: `Merger::conflict` throws `not available yet`; `Console::readAnswer` returns false.
-- D72: merge messages use plain names, incoming first in `share no common ancestor`; no fast-forward.
-- Tests: 21 new unit tests (`createMerge` parents, depth, filter, ref counts; recorded ops of a merge; anchor 0 when
-  appending to an empty text; edit vs edit, delete vs edit and edit vs delete leave the target untouched; emptybin
-  frees merge commits) and 4 scripts: `4a_example_a` (PRD Example A and
-  its log, t=15), `4a_example_d` (Example D, c6 depth 4, the line order, then an empty merge c7 with no `authors`),
-  `4a_refusals`, `4a_note`. `2_usage` and `3c_errors` each changed one expected line (merge now exists).
-- Gate G4a by hand: Examples A and D piped on standard input match PRD §5.6 (report lines, `log` with `merges c3`,
-  both texts). Independent review: no PRD mismatches; one lowercase test comment fixed (Memory §8 now greps for
-  `//[a-z]`), three conflict/freeing unit tests added. Left for later: `deletePrev` in `TouchInfo` (4b), the
-  5,000-line script `4b_limit` (4b), warning once per line (6a).
+- `Merger::takeConflict(op, line)`: uses the remembered answer for the LineID if there is one (D29), else prints the
+  conflict block (`edit vs edit`, `delete vs edit`, `edit vs delete`; `(deleted)` for a missing side) and asks through
+  `askTake`. Keep counts the line as kept, take lets the caller apply the incoming op, abort sets `aborted` and the
+  replay loop stops; `run` then prints `merge aborted, nothing changed` and returns (the working copy dies with the
+  Merger, no CommitID is used).
+- Take on edit vs delete re-inserts the line with the incoming text and author after `TouchInfo::deletePrev` (from the
+  target's newest DeleteLine), at the top when that is 0, or after the last line when that line is gone (D32).
+- `askTake`: `choose keep or take (or abort): `, then `choose keep, take or abort: ` for any other answer; at end of
+  input a newline, then abort.
+- `Console::readAnswer` reads the next non-blank, non-`#` line of `input` (the keyboard, or the innermost script),
+  strips `\r`, echoes it after the question in script mode, trims spaces and tabs, and does not tick. A `Console` with
+  no input (unit tests) returns false.
+- D73 (PRD §6): no repeated question for skipped lines, script answers echoed as written, the newline before the abort
+  at end of input, take-to-the-end not noted, aborted/refused merges use no CommitID.
+- Tests: 16 unit tests (`testMergeConflicts` with a `ScriptedAnswers` source: recorded edit, re-ask count, abort after
+  a take, end of input, the three re-insert anchors, newest DeleteLine) and 9 scripts: `4b_example_b`,
+  `4b_example_c_take`, `4b_example_c_keep`, `4b_abort`, `4b_reask`, `4b_remembered`, `4b_eof` (with
+  `tests/scripts/run/merge_eof.txt`), `4b_ticks`, `4b_limit` (5,001 lines refused, exactly 5,000 merges), plus the
+  keyboard test `tests/keyboard/4b_keyboard.txt`.
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read `src/Merger.h/.cpp` and Memory.md §10 before building on them.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 4b prompt from Plan.md §4.
-3. 4b replaces `Merger::conflict` (conflict block, remembered answers per LineID, keep/take/abort, re-ask) and
-   `Console::readAnswer` (next non-blank, non-`#` line, echoed, no tick, false at end of input). `TouchInfo` needs the
-   `deletePrev` of the newest target DeleteLine for take on edit vs delete (D32). Add the 5,000-line test (`4b_limit`).
+1. `git pull` on `main`. Read Memory.md §10 (the new 4b lines) before building on Merger.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 5a prompt from Plan.md §4.
+3. Still open from earlier steps: warn once per line still present after a merge (6a, D23), `findEmbedCycle` in merge
+   (5c), postings and graph edges in `Engine::forkDocument` (5b, 5c), the fuzzer's own `AnswerSource` (6c).
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -77,7 +73,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 417 passed, 0 failed`, `allocations: … 0 live` and `scripts: 34 passed, 0 failed` (as of step 4a).
+`unit tests: 433 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 4b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

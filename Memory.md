@@ -218,6 +218,15 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `Merger::run` calls `warnBlocked` once per applied op; a line inserted and then edited by one merge would be warned
   twice. 6a must warn once per line still present (D23, final line numbers).
 - Python on Windows writes CRLF and reads cp1252 in text mode: open files with `newline='', encoding='utf-8'`.
+- The 4a stubs are gone (4b): `Merger::takeConflict` asks or uses the remembered answer, `Console::readAnswer` reads the
+  current input. A `Console` built in a unit test has no input, so a conflict there aborts the merge.
+- `TouchInfo::deletePrev` comes from the target's newest DeleteLine of the line: the touched walk goes newest commit
+  first and reads each op queue from the back. A line can be deleted twice (re-inserted by a take in between).
+- Unit tests can drive a merge with fixed answers: `ScriptedAnswers` in UnitTests.cpp, then `Merger(engine, answers).run`.
+- The Write tool drops trailing spaces; expected files with a bare prompt (`choose keep or take (or abort): `,
+  `root $ `) need them put back (`sed -i 's/:$/: /'`).
+- Shell heredocs through the Bash tool turn `\n` inside strings into real newlines; edit C++ string literals with the
+  Edit tool.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
@@ -229,7 +238,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
 | 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
 | 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
-| 4b merge conflicts | pending | | |
+| 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort | 433 unit tests (16 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | pending | | can run in parallel after G1-2 |
 | 5b index + search | pending | | |
 | 5c graphs | pending | | |
@@ -269,6 +278,9 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | D72 | merge messages use plain names, incoming first; no fast-forward | PRD names only same-folder documents; Example D makes c6 although c3 is behind |
 | 2026-11-29 | – | `createMerge` calls `createCommit`, then adds parent2, ORs its filter and fixes the depth | OR is order-free, so the filter is the same and the token code is not repeated |
 | 2026-11-29 | – | `HistoryCommands::merge(cmd, AnswerSource&)`; Console passes itself | Architecture: `Console : public AnswerSource`; the fuzzer gives its own in 6c |
+| 2026-11-29 | D73 | no repeated question for skipped lines; script answers echoed as written; newline before the abort at end of input; take-to-end not noted | PRD leaves the prompt details open; the newline matches D68 |
+| 2026-11-29 | – | remembered answers are `HashMap<unsigned long long, bool>` (true = take) | two values only; Architecture §4.23 updated |
+| 2026-11-29 | – | `Console::input` points at the keyboard or the innermost script; `readAnswer` reads from it | an inner `run` script that ends at a prompt aborts that merge, and the outer script goes on |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.
