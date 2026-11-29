@@ -207,7 +207,8 @@ Wraps a `DynamicArray<T>`: `push`, `pop` (returns item), `top`, `isEmpty`, `size
 ### 4.8 HashMap<K,V> and HashSet<K> (layer 1)
 
 - Chaining: `struct Entry { K key; V value; Entry* next; }`; `Entry** buckets; int bucketTotal` (start 8); `int count`.
-  Copying is deleted (nothing needs it yet). Test-only accessors: `bucketCount()`, `chainKeys(bucket, out)`.
+  Copying is deleted (nothing needs it yet); `swapWith(other)` swaps the contents in O(1) (used by `DocText::swapWith`).
+  Test-only accessors: `bucketCount()`, `chainKeys(bucket, out)`.
 - `hashKey` overloads: `unsigned long long` → `intHash`, `std::string` → `fnv1a`. Bucket = `hash % bucketCount`.
 - `put(key, value)` inserts at the **end** of its chain (or overwrites). After an insert, if `count / bucketCount > 0.75`
   — computed as `4 * count > 3 * bucketCount` (no floats) — double the buckets and reinsert every entry, walking old
@@ -273,12 +274,16 @@ struct LineNode {
   the lowest changed node up to the root; sizes drop on every ancestor.
 - `rotateLeft/rotateRight` update height, size and parent pointers of the three nodes involved and the parent's child
   link. Double rotations are two single rotations.
-- `select(k)` (1-based) and `rank(node)` exactly as PRD §5.3.1. `first`, `last`, `static next(node)` (successor via
-  parent pointers), `size`, `copyFrom` (same shape, recursion is fine — height ≤ ~1.44 log N), `clear`, `swapWith`.
+- `select(k)` (1-based, `nullptr` out of range) and `rank(node)` exactly as PRD §5.3.1. `first`, `last`,
+  `static next(node)` / `static previous(node)` (successor / predecessor via parent pointers), `size`, `rootNode`
+  (for checks), `copyFrom` (same shape, recursion is fine — height ≤ ~1.44 log N), `clear`, `swapWith`. `erase`
+  frees the node; the tree owns all its nodes.
 
 `DocText` = `LineTree tree` + `HashMap<unsigned long long, LineNode*> lines`:
 `find(id)`, `insertLine(id, anchorId, text, author)` (anchor 0 = top), `eraseLine(id)`, `editLine(id, text, author)`,
-`applyOp(op)`, `applyInverse(op)`, `lineCount`, `lineNumberOf(id)`, `nodeAt(n)`, `copyFrom`, `swapWith`, `clear`.
+`applyOp(op)`, `applyInverse(op)`, `lineCount`, `lineNumberOf(id)` (0 if absent), `nodeAt(n)`, `first`, `last`,
+`copyFrom`, `swapWith`, `clear`, read-only `lineTree()` and `lineMap()` (checker). A non-zero anchor must be in the
+text and the new LineID must not be there yet (callers validate); erase/edit of a missing LineID does nothing.
 Used by documents, `view` snapshots, the merge working copy and checker snapshots.
 
 ### 4.13 Bloom (layer 2)
@@ -723,7 +728,8 @@ Tracker.cpp      -> Tracker.h <new> <cstdlib> <iostream>
 TextUtils.h      -> DynamicArray.h <string>
 HashMap.h        -> Hashing.h DynamicArray.h
 MinHeap.h, Stack.h -> DynamicArray.h
-LineTree.h       -> HashMap.h Operation.h
+Operation.h      -> <string>
+LineTree.h       -> HashMap.h Operation.h <string>
 Bloom.h          -> Hashing.h
 CommitDag.h      -> RingQueue.h Operation.h Bloom.h HashMap.h Stack.h
 BPlusTree.h      -> DynamicArray.h HashMap.h

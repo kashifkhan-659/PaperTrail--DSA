@@ -180,6 +180,14 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `run_tests.sh` also feeds `tests/keyboard/*.txt` on standard input (no echo; a skipped line still reprints the prompt;
   the last line is `root $ ` with a trailing space before the report) and checks `papertrail missing.txt` and
   `papertrail a b`. Their expected files are in `tests/expected/` too.
+- `LineTree::erase` frees the node it is given; `DocText::eraseLine` removes the map entry first. Never keep a
+  `LineNode*` to an erased line. `DocText::insertLine` with a non-zero anchor that is not in the text silently inserts
+  at the top, so callers (commands, Merger) must check the anchor first. Inserting a LineID that is already in the
+  text breaks it (two nodes, one map entry), so merge must skip an InsertLine whose ID exists before calling it.
+- `DeleteLine` keeps the line above in `anchorId` (prevLineID); its inverse is an InsertLine after that anchor. Discard
+  must undo newest first, so every inverse sees the state right after its op.
+- The AVL check used by the unit tests (`verifySubtree` in UnitTests.cpp) is test-only; the 6b checker writes its own
+  with the PRD detail format.
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
@@ -187,7 +195,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 0 planning | done | – | PRD, Architecture, Plan, Memory, HANDOFF, CLAUDE.md, attribution settings, commit-msg hook |
 | 1 foundations | done | Step 1: foundations, tracker and build setup | 150 unit tests pass, 0 live; strict build has no warnings; git repo on `main`, hook installed |
 | 2 console + explorer | done | Step 2: console, explorer and recycle bin; Fix: related needs an open document | 169 unit tests, 14 script/keyboard/command-line tests pass, 0 live; gate G1-2 passed; D64–D69 |
-| 3a AVL + ops | pending | | |
+| 3a AVL + ops | done | Step 3a: order-statistic AVL tree and operations; two Fix commits (review) | 287 unit tests (118 new), 14 script/keyboard/command-line tests pass, 0 live; `HashMap::swapWith` added for `DocText::swapWith` |
 | 3b editing + commits | pending | | |
 | 3c history | pending | | |
 | 4a merge replay | pending | | |
@@ -220,6 +228,7 @@ The full list is PRD §6 (D1–D61) and PRD §10 (conflicts C1–C4). Add new de
 | 2026-11-29 | D68 | newline after the last prompt at end of keyboard input | report starts on its own line |
 | 2026-11-29 | D69 | `_restored` names may exceed 32 characters | only typed names are checked; cutting could clash |
 | 2026-11-29 | – | `Engine(std::ostream&)` and `Console(Engine&, out, echo)` for now | `bplusOrder` (5b) and `toolOut` (6b/6c) added when first used, so no unused parameters |
+| 2026-11-29 | – | `HashMap::swapWith` (O(1) pointer swap) added to the step-1 template | `DocText::swapWith` must swap the LineID map too; rebuilding it would be O(N) |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.
