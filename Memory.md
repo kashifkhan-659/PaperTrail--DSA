@@ -238,7 +238,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 3b editing + commits | done | Step 3b: editing, staging, save and discard; two Fix commits (review) | 353 unit tests (66 new), 24 script/keyboard/command-line tests pass, 0 live; `2_navigation` last line now stages |
 | 3c history | done | Step 3c: commit history, fork and common ancestor; Fix commit (review) | 396 unit tests (43 new), 30 script/keyboard/command-line tests pass, 0 live; D71; one Fix commit (review) |
 | 4a merge replay | done | Step 4a: merge without conflicts; Fix commit (review) | 417 unit tests (21 new), 34 script/keyboard/command-line tests pass, 0 live; D72 |
-| 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort | 433 unit tests (16 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
+| 4b merge conflicts | done | Step 4b: merge conflicts and atomic abort; Fix commit (review) | 435 unit tests (18 new), 44 script/keyboard/command-line tests pass, 0 live; D73 |
 | 5a B+ tree | pending | | can run in parallel after G1-2 |
 | 5b index + search | pending | | |
 | 5c graphs | pending | | |

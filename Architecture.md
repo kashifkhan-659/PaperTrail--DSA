@@ -536,7 +536,8 @@ struct CommandLine {
   `CommandError`, run the checker if on), `readAnswer` (next non-blank, non-`#` line from the current input; echoed
   after the prompt in script mode; false at EOF), `finish()` (checker summary).
 - Members: `InvariantChecker checker`, `AnswerSource* answerOverride` (set by the fuzzer), `bool exitRequested`,
-  `bool stopRequested`, a stack of input sources (`std::istream*` + echo flag), the four command objects.
+  `bool stopRequested`, `std::istream* input` (the keyboard or the innermost script; `runScript` saves and restores it),
+  the four command objects.
 - `check`, `fuzz`, `run`, `exit` are handled here.
 
 ### 4.25 Similarity, Checker, Fuzzer

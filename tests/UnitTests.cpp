@@ -1796,6 +1796,24 @@ static void testMergeConflicts() {
               "conflicts: take of a deleted first line inserts at the top");
     checkText(fullText(topTarget->text), "L1:A2.[carol] L2:B.[alice] L3:C.[alice]", "conflicts: back at the top");
 
+    //Delete vs edit, take: the DeleteLine records the working copy's text and the line above (0 for the first line)
+    Engine delWorld(nullOut);
+    Console delPrompt(delWorld, nullOut, false);
+    Document* delTarget = forkedAbc(delPrompt, delWorld);
+    Document* delIncoming = *delWorld.documents.find(2);
+    delPrompt.executeLine("open other.txt");
+    delPrompt.executeLine("as carol delete 1");
+    delPrompt.executeLine("save");
+    delPrompt.executeLine("open notes.txt");
+    delPrompt.executeLine("as alice edit 1 \"A3.\"");
+    delPrompt.executeLine("save");
+    ScriptedAnswers delAnswers(takeOnly, 1);
+    Merger delTake(delWorld, delAnswers);
+    delTake.run(delIncoming, delTarget);
+    checkText(opFields(delTarget->head->ops.get(0)), "DeleteLine(L1, L0, \"A3.\", \"\", alice, carol)",
+              "conflicts: take on delete vs edit records the edited text and prevLineID 0");
+    checkText(fullText(delTarget->text), "L2:B.[alice] L3:C.[alice]", "conflicts: the edited line is deleted");
+
     //A line deleted twice on the target goes back under the newer delete's prevLineID
     Engine twiceWorld(nullOut);
     Console twicePrompt(twiceWorld, nullOut, false);

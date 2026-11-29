@@ -12,7 +12,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - **Next step:** **Step 5a — B+ tree (standalone)** (Plan.md §4), then 5b.
 - **Last step commits:** `Step 4b: merge conflicts and atomic abort`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 433 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (11 step-2 scripts, 10 3b
+- **Tests:** `unit tests: 435 passed, 0 failed`, `0 live`; `scripts: 44 passed, 0 failed` (11 step-2 scripts, 10 3b
   scripts, 6 3c scripts, 4 4a scripts, 9 new 4b scripts, two keyboard tests and two command-line checks, each ending
   `0 live`). The strict build has zero warnings; the banned-code check prints nothing.
 - **Branches:** `main` (gated work). `step-2` to `step-4b` are merged and can be deleted.
@@ -32,8 +32,8 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   no input (unit tests) returns false.
 - D73 (PRD §6): no repeated question for skipped lines, script answers echoed as written, the newline before the abort
   at end of input, take-to-the-end not noted, aborted/refused merges use no CommitID.
-- Tests: 16 unit tests (`testMergeConflicts` with a `ScriptedAnswers` source: recorded edit, re-ask count, abort after
-  a take, end of input, the three re-insert anchors, newest DeleteLine) and 9 scripts: `4b_example_b`,
+- Tests: 18 unit tests (`testMergeConflicts` with a `ScriptedAnswers` source: recorded edit, re-ask count, abort after
+  a take, end of input, the three re-insert anchors, the take on delete vs edit at the first line, newest DeleteLine) and 9 scripts: `4b_example_b`,
   `4b_example_c_take`, `4b_example_c_keep`, `4b_abort`, `4b_reask`, `4b_remembered`, `4b_eof` (with
   `tests/scripts/run/merge_eof.txt`), `4b_ticks`, `4b_limit` (5,001 lines refused, exactly 5,000 merges), plus the
   keyboard test `tests/keyboard/4b_keyboard.txt`.
@@ -73,7 +73,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 433 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 4b).
+`unit tests: 435 passed, 0 failed`, `allocations: … 0 live` and `scripts: 44 passed, 0 failed` (as of step 4b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text
