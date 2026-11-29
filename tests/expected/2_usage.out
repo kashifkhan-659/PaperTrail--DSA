@@ -217,7 +217,7 @@ error: not available yet
 root $ fork a b
 error: a does not exist
 root $ merge a into b
-error: not available yet
+error: a does not exist
 root $ similar 3
 error: not available yet
 root $ similar 3 80

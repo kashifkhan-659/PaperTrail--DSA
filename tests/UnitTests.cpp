@@ -1524,6 +1524,110 @@ static void testHistory() {
           "refcount: the forks still share c2");
 }
 
+static void testMerge() {
+    //createMerge: both parents, depth from the deeper one, OR of both filters plus the applied ops
+    CommitDag dag;
+    RingQueue<Op> none;
+    RingQueue<Op> ops;
+    ops.push(makeInsert(9, 0, "Maple syrup.", "carol"));
+    Commit* root = dag.createRoot(0);
+    dag.addRef(root);
+    RingQueue<Op> left;
+    left.push(makeInsert(1, 0, "Honey.", "alice"));
+    RingQueue<Op> right;
+    right.push(makeInsert(2, 0, "Berries.", "bob"));
+    Commit* a = dag.createCommit(root, left, 0);
+    Commit* b = dag.createCommit(root, right, 0);
+    Commit* deep = dag.createCommit(b, none, 0);
+    dag.addRef(a);
+    dag.addRef(deep);
+    Commit* merged = dag.createMerge(a, deep, ops, 7);
+    dag.addRef(merged);
+    check(merged->parent1 == a && merged->parent2 == deep && merged->tick == 7, "createMerge: parents and tick");
+    checkEqual(merged->depth, 3, "createMerge: depth 1 + the deeper second parent");
+    Commit* shallow = dag.createMerge(deep, a, none, 0);
+    dag.addRef(shallow);
+    checkEqual(shallow->depth, 3, "createMerge: depth 1 + the deeper first parent");
+    check(merged->filter.mightContain("honey") && merged->filter.mightContain("berries") &&
+          merged->filter.mightContain("maple"), "createMerge: both filters and the applied ops");
+    check(merged->ops.size() == 1 && a->refCount == 3 && deep->refCount == 3, "createMerge: each parent +1");
+    dag.release(merged);
+    dag.release(shallow);
+    check(dag.commitCount() == 4 && a->refCount == 1 && deep->refCount == 1, "createMerge: release drops both");
+    dag.release(a);
+    dag.release(deep);
+    dag.release(root);
+    checkEqual(dag.commitCount(), 0, "createMerge: everything freed");
+
+    //Example A records the edit's old text and author from the working copy
+    std::ostream nullOut(nullptr);
+    Engine engine(nullOut);
+    Console console(engine, nullOut, false);
+    Document* recipes = abcDocument(console, engine);
+    console.executeLine("fork notes.txt vegan.txt");
+    console.executeLine("open vegan.txt");
+    console.executeLine("as carol edit 2 \"B2.\"");
+    console.executeLine("as carol delete 1");
+    console.executeLine("save");
+    console.executeLine("open notes.txt");
+    console.executeLine("as bob insert 1 \"Top.\"");
+    console.executeLine("as alice add \"D.\"");
+    console.executeLine("save");
+    console.executeLine("merge vegan.txt into notes.txt");
+    Commit* head = recipes->head;
+    check(head->id == 5 && head->parent1->id == 4 && head->parent2->id == 3, "merge: c5 merges c3 into c4");
+    check(head->ops.size() == 2 && head->parent1->refCount == 1 && head->parent2->refCount == 2,
+          "merge: two ops, c3 kept by vegan.txt and c5");
+    checkText(opFields(head->ops.get(0)), "EditLine(L2, L0, \"B.\", \"B2.\", alice, carol)",
+              "merge: the edit records the old text and author");
+    //In vegan.txt L1 was the first line; in the working copy Top. is above it
+    checkText(opFields(head->ops.get(1)), "DeleteLine(L1, L4, \"A.\", \"\", alice, carol)",
+              "merge: the delete records the line above in the working copy");
+    checkText(fullText(recipes->text), "L4:Top.[bob] L2:B2.[carol] L3:C.[alice] L5:D.[alice]",
+              "merge: the target's text");
+    DocText replayed;
+    engine.replaySavedText(head, replayed);
+    checkText(fullText(replayed), fullText(recipes->text), "merge: the merge commit replays to the same text");
+    check(recipes->lastModified == engine.now() && head->tick == engine.now(), "merge: tick of the merge command");
+
+    //An append into a text the target emptied records anchor 0 (D32)
+    Engine emptyWorld(nullOut);
+    Console emptyPrompt(emptyWorld, nullOut, false);
+    Document* emptied = abcDocument(emptyPrompt, emptyWorld);
+    emptyPrompt.executeLine("fork notes.txt other.txt");
+    emptyPrompt.executeLine("open other.txt");
+    emptyPrompt.executeLine("as bob insert 2 \"X.\"");
+    emptyPrompt.executeLine("save");
+    emptyPrompt.executeLine("open notes.txt");
+    emptyPrompt.executeLine("as alice delete 1");
+    emptyPrompt.executeLine("as alice delete 1");
+    emptyPrompt.executeLine("as alice delete 1");
+    emptyPrompt.executeLine("save");
+    emptyPrompt.executeLine("merge other.txt into notes.txt");
+    check(emptied->head->ops.size() == 1 && emptied->text.lineCount() == 1, "merge: one line appended");
+    checkText(opFields(emptied->head->ops.get(0)), "InsertLine(L4, L0, \"\", \"X.\", , bob)",
+              "merge: appended into an empty text, anchor 0");
+
+    //A conflict stops for now and changes nothing
+    Engine conflictWorld(nullOut);
+    Console conflictPrompt(conflictWorld, nullOut, false);
+    Document* target = abcDocument(conflictPrompt, conflictWorld);
+    conflictPrompt.executeLine("fork notes.txt other.txt");
+    conflictPrompt.executeLine("open other.txt");
+    conflictPrompt.executeLine("as bob add \"New.\"");
+    conflictPrompt.executeLine("as bob edit 1 \"A2.\"");
+    conflictPrompt.executeLine("save");
+    conflictPrompt.executeLine("open notes.txt");
+    conflictPrompt.executeLine("as alice edit 1 \"A3.\"");
+    conflictPrompt.executeLine("save");
+    std::string before = fullText(target->text);
+    Commit* oldHead = target->head;
+    long long oldModified = target->lastModified;
+    conflictPrompt.executeLine("merge other.txt into notes.txt");
+    check(target->head == oldHead && fullText(target->text) == before && target->lastModified == oldModified &&
+          conflictWorld.dag.commitCount() == 4, "merge: a conflict leaves the target as it was");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -1545,6 +1649,7 @@ int main() {
     testEditCommands();
     testCommonAncestor();
     testHistory();
+    testMerge();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

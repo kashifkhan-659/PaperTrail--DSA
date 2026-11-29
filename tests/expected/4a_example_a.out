@@ -1,0 +1,71 @@
+root $ new recipes.txt
+created recipes.txt (F1)
+root $ open recipes.txt
+root > recipes.txt $ as alice add "Pancakes need eggs and flour."
+staged InsertLine(L1)
+root > recipes.txt $ as bob add "Serve with honey."
+staged InsertLine(L2)
+root > recipes.txt $ as alice add "Cook five minutes per side."
+staged InsertLine(L3)
+root > recipes.txt $ save
+saved c2 (3 ops)
+root > recipes.txt $ fork recipes.txt vegan.txt
+created vegan.txt (F2) as a fork of recipes.txt at c2
+root > recipes.txt $ open vegan.txt
+root > vegan.txt $ as carol edit 2 "Serve with maple syrup."
+staged EditLine(L2)
+root > vegan.txt $ as carol insert 4 "Top with berries."
+staged InsertLine(L4)
+root > vegan.txt $ save
+saved c3 (2 ops)
+root > vegan.txt $ open recipes.txt
+root > recipes.txt $ as alice add "Best served warm."
+staged InsertLine(L5)
+root > recipes.txt $ save
+saved c4 (1 op)
+root > recipes.txt $ merge vegan.txt into recipes.txt
+merged vegan.txt into recipes.txt as c5: 2 applied, 0 skipped, 0 kept, 0 noted
+root > recipes.txt $ show
+1 [alice] Pancakes need eggs and flour.
+2 [carol] Serve with maple syrup.
+3 [alice] Cook five minutes per side.
+4 [carol] Top with berries.
+5 [alice] Best served warm.
+recipes.txt | head c5 | 5 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > recipes.txt $ log
+c5  t=15  depth 3  ops 2  merges c3  authors carol
+c4  t=14  depth 2  ops 1  authors alice
+c2  t=6   depth 1  ops 3  authors alice, bob
+c1  t=1   depth 0  root
+root > recipes.txt $ props recipes.txt
+name: recipes.txt
+extension: .txt
+lines: 5
+size: 118 bytes
+last modified: t=15
+starred: no
+root > recipes.txt $ view c5
+view c5 (read-only, 5 lines)
+1 [alice] Pancakes need eggs and flour.
+2 [carol] Serve with maple syrup.
+3 [alice] Cook five minutes per side.
+4 [carol] Top with berries.
+5 [alice] Best served warm.
+root > recipes.txt $ common recipes.txt vegan.txt
+common ancestor: c3 (depth 2)
+recipes.txt is 2 commits ahead (c5, c4)
+vegan.txt is 0 commits ahead
+root > recipes.txt $ merge vegan.txt into recipes.txt
+already up to date
+root > recipes.txt $ open vegan.txt
+root > vegan.txt $ show
+1 [alice] Pancakes need eggs and flour.
+2 [carol] Serve with maple syrup.
+3 [alice] Cook five minutes per side.
+4 [carol] Top with berries.
+vegan.txt | head c3 | 4 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
+root > vegan.txt $ log
+c3  t=11  depth 2  ops 2  authors carol
+c2  t=6   depth 1  ops 3  authors alice, bob
+c1  t=1   depth 0  root
+allocations: N made, N freed, 0 live

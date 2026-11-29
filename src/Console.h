@@ -8,11 +8,12 @@
 #include "FileCommands.h"
 #include "EditCommands.h"
 #include "HistoryCommands.h"
+#include "Merger.h"
 
 const int maxScriptDepth = 16;
 
 //Reads command lines from the keyboard or scripts, ticks, dispatches and prints every error
-class Console {
+class Console : public AnswerSource {
 public:
     Console(Engine& world, std::ostream& output, bool echoScripts);
     Console(const Console&) = delete;
@@ -23,6 +24,8 @@ public:
     void runTopScript(const std::string& path);
     void executeLine(const std::string& raw);
     std::string prompt() const;
+    //Stub until step 4b: conflicts stop before asking, so no answer is read yet
+    bool readAnswer(std::string& answer) override;
 
     bool exitRequested;
 

@@ -12,6 +12,10 @@ std::string Console::prompt() const {
     return engine.explorer.breadcrumb(docName) + " $ ";
 }
 
+bool Console::readAnswer(std::string&) {
+    return false;
+}
+
 void Console::runInteractive(std::istream& in) {
     std::string line;
     while (!exitRequested)
@@ -127,6 +131,8 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         history.fork(cmd);
     else if (word == "common")
         history.common(cmd);
+    else if (word == "merge")
+        history.merge(cmd, *this);
     else if (word == "run")
     {
         requireWords(cmd, 2, 2, "run <file>");
@@ -152,13 +158,6 @@ bool Console::checkLaterCommand(const CommandLine& cmd) {
     }
     else if (word == "broken" || word == "orphans" || word == "blocked")
         requireWords(cmd, 1, 1, word.c_str());
-    else if (word == "merge")
-    {
-        const char* usage = "merge <incoming> into <current>";
-        requireWords(cmd, 4, 4, usage);
-        if (cmd.words.get(2) != "into")
-            throwUsage(usage);
-    }
     else if (word == "search")
         requireWords(cmd, 2, 2, "search <word> or search <prefix>*");
     else if (word == "related")

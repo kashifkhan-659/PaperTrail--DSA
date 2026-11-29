@@ -1,0 +1,25 @@
+# PRD 5.6 Example A: a clean merge of vegan.txt into recipes.txt
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 4 "Top with berries."
+save
+open recipes.txt
+as alice add "Best served warm."
+save
+merge vegan.txt into recipes.txt
+show
+log
+props recipes.txt
+view c5
+common recipes.txt vegan.txt
+merge vegan.txt into recipes.txt
+open vegan.txt
+show
+log

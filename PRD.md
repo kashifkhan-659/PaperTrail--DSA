@@ -1150,6 +1150,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D69 | long restored names | a `_restored` name may go past 32 characters; the limit applies to names people type, and cutting it could clash again |
 | D70 | rm staged order | the staged document named by `rm <folder>` is the first in the folder's children order, depth first (restored items are at the end, D14) |
 | D71 | view commit form | `view c007` is `view c7` (D63); the header and the `is not in the first-parent history` error print the ID without leading zeros |
+| D72 | merge names | `merge` resolves the incoming path, then the target path; its errors, notes and report use plain document names (as `fork` and `common` do), and `share no common ancestor` names the incoming document first. A merge never fast-forwards: when only the target is behind it still replays and makes a merge commit |
 
 ---
 

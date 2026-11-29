@@ -1,0 +1,47 @@
+# Merge refusals in D28 order: itself, staged (target, then incoming), no common ancestor, up to date
+new a.txt
+open a.txt
+as alice add "One."
+save
+fork a.txt b.txt
+new c.txt
+mkdir box
+merge a.txt into a.txt
+merge missing.txt into nope.txt
+merge a.txt into nope.txt
+merge box into a.txt
+merge a.txt into box
+merge a.txt into c.txt
+merge c.txt into a.txt
+# A fresh fork shares the head, so both ways are up to date
+merge b.txt into a.txt
+merge a.txt into b.txt
+as alice add "Two."
+merge a.txt into a.txt
+merge a.txt into b.txt
+merge b.txt into a.txt
+merge a.txt into c.txt
+open b.txt
+as bob add "Three."
+merge b.txt into a.txt
+merge a.txt into b.txt
+discard
+open a.txt
+save
+# b.txt's head is an ancestor of a.txt's head
+merge b.txt into a.txt
+log
+# A binned document cannot be merged either way
+rm b.txt
+merge b.txt into a.txt
+merge a.txt into b.txt
+restore 1
+merge /a.txt into /b.txt
+merge /a.txt into /b.txt
+# Relative paths from another folder (cd closes the document); names still print without the folder
+cd box
+merge ../b.txt into /a.txt
+cd ..
+open a.txt
+log
+props a.txt

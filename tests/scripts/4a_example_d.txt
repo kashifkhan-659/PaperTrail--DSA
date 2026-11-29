@@ -1,0 +1,28 @@
+# PRD 5.6 Example D: after Example A, recipes.txt is merged back into vegan.txt
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 4 "Top with berries."
+save
+open recipes.txt
+as alice add "Best served warm."
+save
+merge vegan.txt into recipes.txt
+# The target does not have to be the open document
+merge recipes.txt into vegan.txt
+open vegan.txt
+show
+log
+# Merging c6 back replays its one op, which is skipped: an empty merge still makes a commit
+merge vegan.txt into recipes.txt
+open recipes.txt
+log
+show
+common recipes.txt vegan.txt
+merge vegan.txt into recipes.txt

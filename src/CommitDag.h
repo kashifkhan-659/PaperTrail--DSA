@@ -36,6 +36,8 @@ public:
     Commit* createRoot(long long tick);
     //The filter starts as a copy of the parent's and gets the tokens of every inserted and edited text
     Commit* createCommit(Commit* parent, const RingQueue<Op>& ops, long long tick);
+    //Same, plus a second parent whose filter is ORed in; depth is 1 + the larger parent depth
+    Commit* createMerge(Commit* parent1, Commit* parent2, const RingQueue<Op>& ops, long long tick);
 
     void addRef(Commit* commit);
     //At 0 the commit is freed and its parents lose one reference each, cascading

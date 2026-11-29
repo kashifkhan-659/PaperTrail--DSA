@@ -1,0 +1,25 @@
+# An incoming insert whose anchor the target deleted is appended with a note
+new n.txt
+open n.txt
+as alice add "A."
+as alice add "B."
+as alice add "C."
+save
+fork n.txt m.txt
+open m.txt
+# Top insert, insert after A., add after C., then delete B. and A.
+as bob insert 1 "Title."
+as bob insert 3 "After A."
+as bob add "Tail."
+as bob delete 4
+as bob delete 2
+save
+open n.txt
+as alice insert 1 "Head."
+as alice delete 2
+save
+merge m.txt into n.txt
+show
+log
+# The recorded anchor of the appended line is the line it went after (L3), so the commit replays the same way
+view c5
