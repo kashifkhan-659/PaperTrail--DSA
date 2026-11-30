@@ -136,6 +136,10 @@ int CountingBloomFilter::counterAt(int position) const {
     return counters[position];
 }
 
+void CountingBloomFilter::setCounter(int position, int value) {
+    counters[position] = (unsigned char)value;
+}
+
 int CountingBloomFilter::size() const {
     return total;
 }

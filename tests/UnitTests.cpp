@@ -2680,6 +2680,7 @@ static void testCheckerCorruption() {
     CheckedWorld lineMap(nullOut, nullOut);
     const_cast<HashMap<unsigned long long, LineNode*>&>(lineMap.a()->text.lineMap()).remove(3);
     checkText(invariantResult(lineMap.engine, detail), "avl-linemap", "checker: LineID map size");
+    checkText(detail, "a.txt, the map holds 2 lines, the tree 3", "checker: LineID map size detail");
 
     CheckedWorld wrongNode(nullOut, nullOut);
     LineNode* firstLine = wrongNode.a()->text.find(1);
@@ -2768,6 +2769,98 @@ static void testCheckerCorruption() {
     CheckedWorld blocked(nullOut, nullOut);
     const_cast<CountingBloomFilter&>(blocked.engine.blocklist.counters()).remove("spam");
     checkText(invariantResult(blocked.engine, detail), "blocklist", "checker: blocklist counter");
+}
+
+//The failure branches the first corruption tests do not reach
+static void testCheckerMoreFailures() {
+    std::ostream nullOut(nullptr);
+    std::string detail;
+
+    //The index of a.txt has three leaves under one root
+    CheckedWorld shape(nullOut, nullOut);
+    BPlusNode* root = shape.engine.index.rootNode();
+    checkEqual(root->keyCount, 2, "checker: the index root has three children");
+    BPlusNode* left = root->children[0];
+    BPlusNode* middle = root->children[1];
+    BPlusNode* right = root->children[2];
+    check(left->isLeaf && middle->isLeaf && right->isLeaf && left->keyCount >= 2 && middle->keyCount >= 2 &&
+          right->keyCount >= 2, "checker: three leaves with at least two keys");
+
+    left->keys[0].swap(left->keys[1]);
+    checkText(invariantResult(shape.engine, detail), "bplus-order", "checker: B+ keys out of order");
+    left->keys[0].swap(left->keys[1]);
+    checkText(invariantResult(shape.engine, detail), "all ok", "checker: B+ order put back");
+
+    int leftKeys = left->keyCount;
+    left->keyCount = 1;
+    checkText(invariantResult(shape.engine, detail), "bplus-fill", "checker: B+ leaf too empty");
+    left->keyCount = leftKeys;
+
+    left->next = right;
+    checkText(invariantResult(shape.engine, detail), "bplus-links", "checker: B+ leaf chain skips a leaf");
+    left->next = middle;
+
+    //The two right leaves go one level down, under a new node, so the leaves sit at two depths
+    BPlusNode* lower = new BPlusNode();
+    lower->isLeaf = false;
+    lower->keyCount = 1;
+    lower->keys = new std::string[defaultBplusOrder];
+    lower->keys[0] = root->keys[1];
+    lower->children = new BPlusNode*[defaultBplusOrder + 1]();
+    lower->children[0] = middle;
+    lower->children[1] = right;
+    root->children[1] = lower;
+    root->keyCount = 1;
+    checkText(invariantResult(shape.engine, detail), "bplus-depth", "checker: B+ leaves at two depths");
+    root->children[1] = middle;
+    root->keyCount = 2;
+    delete[] lower->keys;
+    delete[] lower->children;
+    delete lower;
+    checkText(invariantResult(shape.engine, detail), "all ok", "checker: B+ shape put back");
+
+    CheckedWorld ghostFile(nullOut, nullOut);
+    ghostFile.engine.index.addPosting("apple", 99, 1);
+    checkText(invariantResult(ghostFile.engine, detail), "bplus-posting", "checker: posting of a missing document");
+    checkText(detail, "token apple, F99 L1, no such document", "checker: missing document detail");
+
+    CheckedWorld ghostLine(nullOut, nullOut);
+    ghostLine.engine.index.addPosting("apple", 1, 50);
+    checkText(invariantResult(ghostLine.engine, detail), "bplus-posting", "checker: posting of a missing line");
+    checkText(detail, "token apple, F1 L50, the line is not in the saved text", "checker: missing line detail");
+
+    //Without its embed vertex b.txt is live but missing; a.txt's embed of it turns pending, which is allowed
+    CheckedWorld noVertex(nullOut, nullOut);
+    noVertex.engine.embeds.removeVertex(2, "/b.txt");
+    checkText(invariantResult(noVertex.engine, detail), "embed-graph", "checker: live document without a vertex");
+    checkText(detail, "F2 is live but has no vertex", "checker: no vertex detail");
+
+    CheckedWorld mirror(nullOut, nullOut);
+    const_cast<Vertex*>(mirror.engine.links.vertex(2))->in.get(0).count = 5;
+    checkText(invariantResult(mirror.engine, detail), "link-graph", "checker: in-list does not mirror");
+    checkText(detail, "a.txt -> F2, no matching in-list entry", "checker: mirror detail");
+
+    CheckedWorld unknownEdge(nullOut, nullOut);
+    unknownEdge.engine.links.addReference(1, 1, "/a.txt", 1);
+    checkText(invariantResult(unknownEdge.engine, detail), "link-graph", "checker: edge no text mentions");
+    checkText(detail, "a.txt, out list 2 and pending list 0, expected 1 and 0", "checker: unknown edge detail");
+
+    CheckedWorld unknownPending(nullOut, nullOut);
+    unknownPending.engine.links.addReference(1, 0, "/ghost.txt", 1);
+    checkText(invariantResult(unknownPending.engine, detail), "link-graph", "checker: pending entry no text mentions");
+
+    CheckedWorld totals(nullOut, nullOut);
+    Edge extra;
+    extra.other = 2;
+    extra.count = 1;
+    const_cast<Vertex*>(totals.engine.links.vertex(1))->in.push(extra);
+    checkText(invariantResult(totals.engine, detail), "link-graph", "checker: extra in-list entry");
+    checkText(detail, "out lists hold 1 in all, in lists 2", "checker: totals detail");
+
+    CheckedWorld saturated(nullOut, nullOut);
+    const_cast<CountingBloomFilter&>(saturated.engine.blocklist.counters()).setCounter(7, 16);
+    checkText(invariantResult(saturated.engine, detail), "blocklist", "checker: counter above 15");
+    checkText(detail, "counter 7 is 16", "checker: counter detail");
 }
 
 static void testCheckerEmbedsAndStop() {
@@ -2883,6 +2976,7 @@ int main() {
     testBlocklist();
     testEngineBlocklist();
     testCheckerCorruption();
+    testCheckerMoreFailures();
     testCheckerEmbedsAndStop();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);

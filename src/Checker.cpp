@@ -364,8 +364,8 @@ bool InvariantChecker::checkGraph(const Engine& engine, const DocGraph& graph, b
                 pending++;
         }
         if (vertex->out.size() != edges || vertex->unresolved.size() != pending)
-            return fail(name, detail, invariant, doc->name() + ", " + std::to_string(vertex->out.size()) +
-                        " edges and " + std::to_string(vertex->unresolved.size()) + " pending, expected " +
+            return fail(name, detail, invariant, doc->name() + ", out list " + std::to_string(vertex->out.size()) +
+                        " and pending list " + std::to_string(vertex->unresolved.size()) + ", expected " +
                         std::to_string(edges) + " and " + std::to_string(pending));
 
         for (int i = 0; i < vertex->out.size(); i++)
@@ -383,8 +383,8 @@ bool InvariantChecker::checkGraph(const Engine& engine, const DocGraph& graph, b
         inTotal += vertex->in.size();
     }
     if (outTotal != inTotal)
-        return fail(name, detail, invariant, std::to_string(outTotal) + " out entries but " +
-                    std::to_string(inTotal) + " in entries");
+        return fail(name, detail, invariant, "out lists hold " + std::to_string(outTotal) + " in all, in lists " +
+                    std::to_string(inTotal));
     return true;
 }
 
