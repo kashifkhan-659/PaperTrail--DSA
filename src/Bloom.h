@@ -54,6 +54,8 @@ public:
 
     int saturatedCount() const;
     int counterAt(int position) const;
+    //Tests only: a value that add and remove can never reach, for the checker's blocklist test
+    void setCounter(int position, int value);
     int size() const;
     int hashCount() const;
 
