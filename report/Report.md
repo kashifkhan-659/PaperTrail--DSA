@@ -1,5 +1,11 @@
 # PaperTrail — Report
 
+| Member | Roll number |
+|--------|-------------|
+| Huzaifa Raheem | 25i-0574 |
+| M. Kashif Khan | 25i-0812 |
+| Taha Ahmed | 25i-0523 |
+
 CS2001 Data Structures, Fall 2026, final project. PaperTrail is a terminal document explorer with version control,
 written in C++17 with our own data structures (no STL containers or algorithms, no smart pointers). This report covers:
 

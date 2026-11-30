@@ -342,6 +342,8 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   counts it. `testTracker` runs first in `main`: nothing is allocated before it, so it expects exactly 1 and 2 live.
 - `make submission` copies src/, the Makefile, report/Report.md and the test files into `submission/` (gitignored, so
   it never goes stale in git); zip that folder for Google Classroom.
+- `report/Report.pdf` is made from `Report.md` (Python `markdown` with the tables extension, then headless Chrome
+  `--print-to-pdf`); after any change to `Report.md` make the PDF again, or the two differ in the submission.
 - fptest numbers in the report were checked against an independent Python model of PRD 3.3 (same counts). A Bloom
   filter's measured rate follows (bits set / m)^k far better than the formula on small m (m = 320 set 249 bits, not
   241, so 17.54% instead of 13.78%).

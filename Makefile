@@ -43,7 +43,7 @@ submission:
 	rm -rf submission
 	mkdir -p submission/report submission/tests
 	cp -r src Makefile submission/
-	cp report/Report.md submission/report/
+	cp report/Report.md report/Report.pdf submission/report/
 	cp -r tests/UnitTests.cpp tests/run_tests.sh tests/scripts tests/expected tests/keyboard submission/tests/
 
 clean:
