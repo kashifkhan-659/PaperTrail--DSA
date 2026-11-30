@@ -1,5 +1,5 @@
-root $ fuzz 6 400
-fuzz 6: 400 commands run, written to fuzz_6.txt
+root $ fuzz 40 400
+fuzz 40: 400 commands run, written to fuzz_40.txt
 invariants: all ok (checked after 400 commands)
 root $ ls
 root $ pwd
@@ -18,6 +18,8 @@ error: usage: fuzz <seed> <count>
 root $ fuzz -1 5
 error: usage: fuzz <seed> <count>
 root $ fuzz 7 5 x
+error: usage: fuzz <seed> <count>
+root $ fuzz 7 100001
 error: usage: fuzz <seed> <count>
 root $ check on
 root $ fuzz 5 20

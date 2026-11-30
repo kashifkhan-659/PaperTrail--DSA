@@ -5,8 +5,9 @@
 #include <fstream>
 
 Console::Console(Engine& world, std::ostream& output, std::ostream& toolOutput, bool echoScripts)
-    : exitRequested(false), stopRequested(false), answerOverride(nullptr), engine(world), out(output), toolOut(toolOutput), echo(echoScripts),
-      scriptDepth(0), input(nullptr), files(world), edits(world), history(world), queries(world) {}
+    : exitRequested(false), stopRequested(false), answerOverride(nullptr), engine(world), out(output),
+      toolOut(toolOutput), echo(echoScripts), scriptDepth(0), input(nullptr), files(world), edits(world),
+      history(world), queries(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
@@ -251,6 +252,8 @@ void Console::fuzz(const CommandLine& cmd) {
     requireWords(cmd, 3, 3, usage);
     long long seed = numberArgument(cmd, 1, usage);
     long long count = numberArgument(cmd, 2, usage);
+    if (count > maxFuzzCommands)
+        throwUsage(usage);
     out.flush();
     Fuzzer fuzzer(seed);
     if (!fuzzer.run(count, out, toolOut))

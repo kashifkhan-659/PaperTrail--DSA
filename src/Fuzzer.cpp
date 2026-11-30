@@ -5,11 +5,13 @@
 #include <fstream>
 
 //Mixed case, digits and punctuation so the tokenizer gets some work; spam and junk are the usual blocked words
-const char* fuzzWords[] = {"apple", "maple", "river", "stone.", "Cloud", "paper", "trail", "green", "sugar,", "honey",
-                           "2026", "spam", "junk"};
-const int fuzzWordCount = 13;
-const char* fuzzAuthors[] = {"alice", "bob", "cara"};
-const char* fuzzBlockWords[] = {"spam", "junk", "maple", "honey"};
+const char* const fuzzWords[] = {"apple", "maple", "river", "stone.", "Cloud", "paper", "trail", "green", "sugar,",
+                                 "honey", "2026", "spam", "junk"};
+const int fuzzWordCount = sizeof(fuzzWords) / sizeof(fuzzWords[0]);
+const char* const fuzzAuthors[] = {"alice", "bob", "cara"};
+const int fuzzAuthorCount = sizeof(fuzzAuthors) / sizeof(fuzzAuthors[0]);
+const char* const fuzzBlockWords[] = {"spam", "junk", "maple", "honey"};
+const int fuzzBlockWordCount = sizeof(fuzzBlockWords) / sizeof(fuzzBlockWords[0]);
 
 Fuzzer::Fuzzer(unsigned long long seedValue)
     : seed(seedValue), random(seedValue), engine(nullptr), file(nullptr), forkFamily(0), nextName(1) {}
@@ -94,7 +96,7 @@ std::string Fuzzer::nextCommand() {
 }
 
 std::string Fuzzer::editCommand(Document* doc) {
-    std::string author = fuzzAuthors[random.below(3)];
+    std::string author = fuzzAuthors[random.below(fuzzAuthorCount)];
     long long lines = doc->lineCount();
     long long roll = random.below(100);
     if ((roll < 25 || lines == 0) && lines < maxLines)
@@ -107,10 +109,11 @@ std::string Fuzzer::editCommand(Document* doc) {
         return "as " + author + " delete " + std::to_string(randomLine(lines));
     if (roll < 68)
     {
-        //A document beside it by name, any document by path, or one that does not exist (a pending embed)
+        //A document beside it by name, any document by path, or one that does not exist (a pending embed).
+        //Never the document itself: that is always a cycle (D42).
         Document* target = randomDocument();
         long long kind = random.below(10);
-        if (kind == 0)
+        if (kind == 0 || target == doc)
             return "as " + author + " embed " + anyName();
         if (kind < 5 && target->node->parent == doc->node->parent)
             return "as " + author + " embed " + target->name();
@@ -184,7 +187,7 @@ std::string Fuzzer::otherCommand() {
     }
     if (roll < 90)
     {
-        std::string word = fuzzBlockWords[random.below(4)];
+        std::string word = fuzzBlockWords[random.below(fuzzBlockWordCount)];
         DynamicArray<std::string> blocked;
         engine->blocklist.sortedWords(blocked);
         for (int i = 0; i < blocked.size(); i++)

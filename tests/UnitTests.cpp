@@ -356,6 +356,21 @@ static void testHashing() {
     checkEqual(random.next(), 1250496027, "lcg: first value from seed 42");
     checkEqual(random.next(), 1116302264, "lcg: second value");
     checkEqual(random.next(), 1000676753, "lcg: third value");
+
+    //The lowest bit of the state just alternates, so below(2) must not follow it
+    Lcg coin(42);
+    bool repeated = false;
+    long long previous = coin.below(2);
+    for (int i = 0; i < 20; i++)
+    {
+        long long side = coin.below(2);
+        if (side == previous)
+            repeated = true;
+        previous = side;
+    }
+    check(repeated, "lcg: below(2) does not simply alternate");
+    Lcg high(42);
+    checkEqual(high.below(1000), (1250496027 >> 16) % 1000, "lcg: below uses the high bits");
 }
 
 static void testHashMap() {
@@ -2968,17 +2983,17 @@ static int countOf(const std::string& text, const std::string& part) {
 static void testFuzzer() {
     std::ostream nullOut(nullptr);
 
-    //Seed 6 meets three merge conflicts in its first 400 commands
+    //Seed 40 meets three merge conflicts in its first 400 commands
     TextCollector summary;
     std::ostream summaryOut(&summary);
-    Fuzzer fuzzer(6);
+    Fuzzer fuzzer(40);
     check(fuzzer.run(400, summaryOut, summaryOut), "fuzzer: 400 commands pass the checker");
-    checkText(summary.text, "fuzz 6: 400 commands run, written to fuzz_6.txt\n"
+    checkText(summary.text, "fuzz 40: 400 commands run, written to fuzz_40.txt\n"
               "invariants: all ok (checked after 400 commands)\n", "fuzzer: summary lines");
 
     //The file replays the same run: same output twice, the answers are read as answers, all ok with order 4
-    std::string first = replayFuzzFile("fuzz_6.txt");
-    std::string second = replayFuzzFile("fuzz_6.txt");
+    std::string first = replayFuzzFile("fuzz_40.txt");
+    std::string second = replayFuzzFile("fuzz_40.txt");
     check(first == second, "fuzzer: two replays print the same");
     checkEqual(countOf(first, "choose keep or take (or abort): "), 3, "fuzzer: the replay meets the three conflicts");
     checkEqual(countOf(first, "unknown command"), 0, "fuzzer: no answer is read as a command");
@@ -2988,9 +3003,9 @@ static void testFuzzer() {
     //Same seed, same file
     TextCollector again;
     std::ostream againOut(&again);
-    Fuzzer repeat(6);
+    Fuzzer repeat(40);
     repeat.run(400, againOut, againOut);
-    check(replayFuzzFile("fuzz_6.txt") == first, "fuzzer: the same seed writes the same file");
+    check(replayFuzzFile("fuzz_40.txt") == first, "fuzzer: the same seed writes the same file");
 
     //The console asks the override for merge answers instead of its input
     Engine world(defaultBplusOrder, nullOut);

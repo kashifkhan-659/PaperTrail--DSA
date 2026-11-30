@@ -13,6 +13,7 @@
 #include "Checker.h"
 
 const int maxScriptDepth = 16;
+const long long maxFuzzCommands = 100000;   //D85
 
 //Reads command lines from the keyboard or scripts, ticks, dispatches and prints every error
 class Console : public AnswerSource {

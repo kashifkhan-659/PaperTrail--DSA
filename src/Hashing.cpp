@@ -34,6 +34,8 @@ unsigned long long Lcg::next() {
     return state;
 }
 
+//The low bits of a power-of-two LCG repeat quickly (the last one just alternates), so only the top 15 are used.
+//Every limit the fuzzer asks for is far below 32768.
 unsigned long long Lcg::below(unsigned long long limit) {
-    return next() % limit;
+    return (next() >> 16) % limit;
 }

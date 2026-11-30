@@ -1,5 +1,5 @@
 # The fuzzer runs on its own engine, so this one stays empty
-fuzz 6 400
+fuzz 40 400
 ls
 pwd
 # Count 0 writes an empty file; one command is singular
@@ -11,6 +11,8 @@ fuzz 0011 2
 fuzz 7
 fuzz -1 5
 fuzz 7 5 x
+# At most 100000 commands (D85)
+fuzz 7 100001
 # With this console's checker on, the fuzz line counts as one command
 check on
 fuzz 5 20
