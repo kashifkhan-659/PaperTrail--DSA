@@ -46,6 +46,25 @@ root > a.txt $ pwd
 root > a.txt $ check off
 invariants: all ok (checked after 2 commands)
 root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ run tests/scripts/run/6b_off_on.txt
+root > a.txt $ check off
+invariants: all ok (checked after 1 command)
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 3 commands)
+root > a.txt $ check on
+root > a.txt $ run tests/scripts/run/6b_turn_off.txt
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 1 command)
+root > a.txt $ check on
 root > a.txt $ save
 saved c2 (1 op)
 root > a.txt $ exit

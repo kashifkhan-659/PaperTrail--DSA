@@ -103,7 +103,7 @@ void Console::executeLine(const std::string& raw) {
         out << "error: " << error.message << "\n";
     }
     //The check command itself is not counted (PRD 5.12); a run line counts once its script is done.
-    //It counts only if the checker was already on when the line started (D84).
+    //It counts only if the checker was on both when the line started and when it ended (D84).
     bool checkCommand = cmd.words.size() > 0 && cmd.words.get(0) == "check";
     if (!wasChecking || !checker.enabled || checkCommand || stopRequested)
         return;

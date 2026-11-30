@@ -2815,6 +2815,8 @@ static void testCheckerEmbedsAndStop() {
     sideBySide.embeds.addReference(1, 0, "/b.txt", 1);
     checkText(invariantResult(sideBySide, detail), "embed-graph", "checker: embed edge and pending side by side");
     checkText(detail, "a.txt -> /b.txt, edge 1 and pending 1, expected 2 in all", "checker: side by side detail");
+
+    //Back to the D38 world: turn its pending embed into an edge, which closes the cycle
     cycle.embeds.removeReference(1, 0, "/b.txt", 1);
     cycle.embeds.addReference(1, 2, "/b.txt", 1);
     checkText(invariantResult(cycle, detail), "embed-cycle", "checker: embed cycle");

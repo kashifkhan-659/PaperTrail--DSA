@@ -28,6 +28,14 @@ check off
 run tests/scripts/run/6b_turn_on.txt
 pwd
 check off
+# Off and on again inside a run: the run line counts in the new period; a run that turns it off is not counted
+check on
+pwd
+run tests/scripts/run/6b_off_on.txt
+pwd
+check off
+check on
+run tests/scripts/run/6b_turn_off.txt
 # On again starts from 0; exit is counted and prints the summary
 check on
 save
