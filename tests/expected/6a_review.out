@@ -1,0 +1,70 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ block 5pm
+blocked 5pm
+root > a.txt $ block ABC123
+blocked abc123
+root > a.txt $ as al add "Pay $5 by 5PM, abc123 abc123 5pm"
+staged InsertLine(L1)
+warning: line 1 contains blocked word "5pm"
+warning: line 1 contains blocked word "abc123"
+root > a.txt $ blocked
+5pm
+abc123
+exact lookups avoided: 3
+root > a.txt $ as al embed a.txt
+error: embed rejected, it would create a cycle
+  a.txt -> a.txt
+root > a.txt $ as al edit 9 "5pm"
+error: line 9 does not exist (the document has 1 line)
+root > a.txt $ save
+saved c2 (1 op)
+root > a.txt $ fork a.txt b.txt
+created b.txt (F2) as a fork of a.txt at c2
+root > a.txt $ as al edit 1 "Meet at 5pm here"
+staged EditLine(L1)
+warning: line 1 contains blocked word "5pm"
+root > a.txt $ save
+saved c3 (1 op)
+root > a.txt $ open b.txt
+root > b.txt $ as bo edit 1 "Meet at abc123 there"
+staged EditLine(L1)
+warning: line 1 contains blocked word "abc123"
+root > b.txt $ save
+saved c4 (1 op)
+root > b.txt $ open a.txt
+root > a.txt $ merge b.txt into a.txt
+conflict on L1 (edit vs edit)
+  current : "Meet at 5pm here"
+  incoming: "Meet at abc123 there"
+choose keep or take (or abort): abort
+merge aborted, nothing changed
+root > a.txt $ blocked
+5pm
+abc123
+exact lookups avoided: 9
+root > a.txt $ new c.txt
+created c.txt (F3)
+root > a.txt $ open c.txt
+root > c.txt $ as cy add "one two three four five six seven eight nine ten"
+staged InsertLine(L2)
+root > c.txt $ new d.txt
+created d.txt (F4)
+root > c.txt $ open d.txt
+root > d.txt $ as cy add "one two three ab cd ef gh ij kl mn"
+staged InsertLine(L3)
+root > d.txt $ similar 005 13
+rank  A            B               bloom  exact  note
+1     a.txt        b.txt             50%     0%  fork-related (LCA c2)
+root > d.txt $ similar 5 12
+rank  A            B               bloom  exact  note
+1     a.txt        b.txt             50%     0%  fork-related (LCA c2)
+2     a.txt        c.txt             13%     0%
+3     a.txt        d.txt             13%     0%
+4     b.txt        d.txt             13%     0%
+5     c.txt        d.txt             13%    13%
+root > d.txt $ similar 001 12
+rank  A            B               bloom  exact  note
+1     a.txt        b.txt             50%     0%  fork-related (LCA c2)
+allocations: N made, N freed, 0 live

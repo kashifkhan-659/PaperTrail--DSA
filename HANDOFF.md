@@ -12,7 +12,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 - **Next step:** **Step 6b — Invariant checker** (Plan.md §4), then 6c.
 - **Last step commits:** `Step 6a: blocklist, similarity and fptest`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 613 passed, 0 failed`, `0 live`; `scripts: 63 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 613 passed, 0 failed`, `0 live`; `scripts: 64 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
 - **Branches:** `main` (gated work). `step-2` to `step-6a` are merged and can be deleted.
 
@@ -28,7 +28,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   for ties, `fork-related (LCA cN)` from `lowestCommonAncestor`.
 - QueryCommands: `similar block unblock blocked fptest`; `Console::checkLaterCommand` now holds only `check fuzz`.
 - Decisions D80–D83 (exact column, merge warning order, fptest rounding, fptest upper limits from the review).
-- Tests: scripts `6a_block` (PRD 5.11 transcript), `6a_tokens`, `6a_merge`, `6a_similar`, `6a_fptest`, and from the review `6a_similar_exact` (D80) and the D81 order part of `6a_merge`; unit tests
+- Tests: scripts `6a_block` (PRD 5.11 transcript), `6a_tokens`, `6a_merge`, `6a_similar`, `6a_fptest`, and from the review `6a_similar_exact` (D80) and the D81 order part of `6a_merge`, `6a_review` (digit words, a rejected embed and an aborted merge count nothing, 1 of 8 rounds to 13%); unit tests
   `testCountingBloom`, `testBlocklist`, `testEngineBlocklist`; `2_usage` now prints real `similar`/`fptest` output.
 
 ## 3. Next actions (handover to the next team member)
@@ -67,7 +67,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 613 passed, 0 failed`, `allocations: … 0 live` and `scripts: 63 passed, 0 failed` (as of step 6a).
+`unit tests: 613 passed, 0 failed`, `allocations: … 0 live` and `scripts: 64 passed, 0 failed` (as of step 6a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

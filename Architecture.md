@@ -293,7 +293,7 @@ Used by documents, `view` snapshots, the merge working copy and checker snapshot
   `hashCount`, `setBitCount` (tests and checker).
 - Constants: `commitBloomBits = 32768` (4 KB), `commitBloomHashes = 3`.
 - `CountingBloomFilter(counters m, hashes k)`: `unsigned char* counters`; `add` (saturate at 15), `remove` (skip
-  counters at 15 and at 0), `mightContain` (all k > 0), `saturatedCount`, `counterAt(i)`, `size`, `hashes`.
+  counters at 15 and at 0), `mightContain` (all k > 0), `saturatedCount`, `counterAt(i)`, `size`, `hashCount`.
   Defaults `blocklistCounters = 1024`, `blocklistHashes = 3`.
 
 ### 4.14 main.cpp (layer 7)

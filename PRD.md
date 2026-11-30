@@ -1159,7 +1159,7 @@ Plurals everywhere: count 1 → singular (`1 op`, `1 line`, `1 match`, `1 docume
 | D78 | save/merge embed check | the commit's ops are replayed on the counts (a removal takes from the edge first, then from a pending entry; an addition to a live target makes or grows the edge and takes the pending count with it); every live target that ends with an edge it did not have before is checked, in order of first appearance. An embed added and deleted before the save is never checked; deleting a D38 pending embed and adding it again is |
 | D79 | show nesting | `[embed cycle skipped]` is printed at the indentation the embedded lines would have; several embeds in one line expand in order; a line at level 8 (32 spaces) is printed but its embeds are not expanded |
 | D80 | similar exact column | the exact column is the larger of the two exact directions, worked out on its own (it may come from the other direction than the Bloom score); equal directions keep A in B |
-| D81 | merge warning order | after a merge each line still present is warned about once, in the order of the first applied op that touched it; a line inserted and then edited by the same merge is checked once |
+| D81 | merge warning order | after a merge each line still present is warned about once, in the order of the first applied insert or edit of it; a line inserted and then edited by the same merge is checked once |
 | D82 | fptest rounding | the formula value is rounded to hundredths of a percent, halves up; the measured value is the hit count out of 10,000, so it is exact |
 | D83 | fptest limits | m ≤ 1,000,000, k ≤ 64, n ≤ 1,000,000, else the usage error (as D44), so one experiment stays near a second and a megabyte |
 
