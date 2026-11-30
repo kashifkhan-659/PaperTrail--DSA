@@ -7,13 +7,13 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 6c (fuzzer and replay) done on branch `step-6c`; gate G6c next.
+- **Phase / step:** Step 6c (fuzzer and replay) done; gate G6c passed and `step-6c` is merged into `main`.
 - **Next step:** **Step 6d — Report and final audit** (Plan.md §4).
-- **Last step commits:** `Step 6c: seeded fuzzer and replay` and two `Fix:` commits from the two reviews.
+- **Last step commits:** `Step 6c: seeded fuzzer and replay` and three `Fix:` commits from the three reviews.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
 - **Tests:** `unit tests: 705 passed, 0 failed`, `0 live`; `scripts: 69 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing. `fuzz 1|42|7|2026 5000` all report all ok and 0 live, 5–6 s each.
-- **Branches:** `main` (gated work). `step-2` to `step-6b` are merged and can be deleted.
+- **Branches:** `main` (gated work). `step-2` to `step-6c` are merged and can be deleted.
 
 ## 2. Last session summary
 - New `src/Fuzzer.h/.cpp`: `Fuzzer : public AnswerSource` with `run(count, out, toolOut)`. Its own
