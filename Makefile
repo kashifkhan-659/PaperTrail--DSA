@@ -12,7 +12,7 @@ sources := $(wildcard src/*.cpp)
 objects := $(patsubst src/%.cpp,build/%.o,$(sources))
 libobjects := $(filter-out build/main.o,$(objects))
 
-.PHONY: unit strict test clean
+.PHONY: unit strict test clean submission
 
 papertrail: $(objects)
 	$(cxx) $(cxxflags) -o $@ $^ $(ldflags)
@@ -37,6 +37,14 @@ strict:
 
 test:
 	sh tests/run_tests.sh
+
+#Source, tests and report only: no executables, build files or fuzz files
+submission:
+	rm -rf submission
+	mkdir -p submission/report submission/tests
+	cp -r src Makefile submission/
+	cp report/Report.md submission/report/
+	cp -r tests/UnitTests.cpp tests/run_tests.sh tests/scripts tests/expected tests/keyboard submission/tests/
 
 clean:
 	rm -rf build tests/out papertrail papertrail.exe unit_tests unit_tests.exe

@@ -94,8 +94,8 @@ Totals: 23 `.h/.cpp` pairs, 7 header-only files, `main.cpp`.
 
 | File | Purpose | Step |
 |------|---------|------|
-| `Makefile` | targets `papertrail`, `unit`, `strict` (adds `-Werror`), `test`, `clean` (variable names lowercase) | 1 |
-| `.gitignore` | `papertrail`, `unit_tests`, `*.o`, `*.exe`, `fuzz_*.txt`, `tests/out/`, `build/` | 1 |
+| `Makefile` | targets `papertrail`, `unit`, `strict` (adds `-Werror`), `test`, `clean`, `submission` (6d: source, tests and report into `submission/`) (variable names lowercase) | 1 |
+| `.gitignore` | `papertrail`, `unit_tests`, `*.o`, `*.exe`, `fuzz_*.txt`, `tests/out/`, `build/`, `submission/` | 1 |
 | `.gitattributes` | `* text=auto eol=lf`, so Windows clones keep LF (a CRLF `run_tests.sh` breaks `sh`) | 1 |
 | `tests/UnitTests.cpp` | grows each step; its own `main`; prints `unit tests: N passed, 0 failed` | 1+ |
 | `tests/run_tests.sh` | build, unit tests, every script, diff, PASS/FAIL summary | 1 |

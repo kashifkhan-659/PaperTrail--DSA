@@ -337,6 +337,14 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   about 36 s with the checker, since every check walks all saved text.
 - The D47 path through `fuzz` (an invariant failure inside a fuzz run) cannot be reached without corrupting the fuzz
   engine, which only lives inside `Fuzzer::run`; it is the same `stopRequested` path the 6b tests cover.
+- GCC at -O2 may leave out a `new`/`delete` pair it can see whole, so a test that leaks on purpose must store the
+  pointer somewhere the compiler cannot see through (`testTracker` uses a `volatile` array), or the tracker never
+  counts it. `testTracker` runs first in `main`: nothing is allocated before it, so it expects exactly 1 and 2 live.
+- `make submission` copies src/, the Makefile, report/Report.md and the test files into `submission/` (gitignored, so
+  it never goes stale in git); zip that folder for Google Classroom.
+- fptest numbers in the report were checked against an independent Python model of PRD 3.3 (same counts). A Bloom
+  filter's measured rate follows (bits set / m)^k far better than the formula on small m (m = 320 set 249 bits, not
+  241, so 17.54% instead of 13.78%).
 
 ## 11. Progress log
 | Step | Status | Commit | Notes |
@@ -355,7 +363,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 64 script/keyboard/command-line tests pass, 0 live; D80–D83; two Fix commits (reviews: fptest limits, D80 and D81 tests; `6a_review` for digit words, aborted merges and 1-of-8 rounding) |
 | 6b checker | done | Step 6b: invariant checker; four Fix commits (three reviews) | 689 unit tests (76 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
 | 6c fuzzer | done | Step 6c: seeded fuzzer and replay; two Fix commits (reviews: generator low bits, replay answer check, count cap; self-embed by name) | 705 unit tests (16 new: summary lines, replay twice with answers and the checker, same seed same file, answerOverride, cached links after save), 69 script/keyboard/command-line tests pass (new `6c_fuzz`, `6c_replay`), 0 live; seeds 1, 42, 7, 2026 × 5,000 all ok in 5–6 s each; the fuzzer found no engine bug; D85 |
-| 6d report + audit | pending | | |
+| 6d report + audit | done | Step 6d: report and final audit | 710 unit tests (5 new: `testTracker`, the LEAK line singular and plural), 69 script/keyboard/command-line tests pass, 0 live; `report/Report.md` (13 complexity sections, fptest at m = 320/640/1280/2560 with optimal-k and k rows, checked against a Python model, rubric walkthrough); zero warnings at -O0/-O2/-O3 (no clang++ here); formatting audit found nothing to fix; `make submission` |
 
 ## 12. Decision log
 The full list is PRD §6 (D1–D85) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
@@ -412,6 +420,7 @@ The full list is PRD §6 (D1–D85) and PRD §10 (conflicts C1–C5). Add new de
 | 2026-11-30 | – | checker snapshots cache tokens and link/embed targets per head | `fuzz 42 5000` took 18 s, mostly re-tokenizing unchanged saved text |
 | 2026-11-30 | – | fuzzer tracks fork families and uses `isAncestor` to choose merges | random pairs gave almost only "share no common ancestor" and "already up to date" |
 | 2026-11-30 | – | `BPlusTree::rootNode()` instead of `collectAll`; the filter test lives only in `bloom-false-negative` | the checker walks the leaf chain itself; a filter fault would otherwise always show as `bplus-posting` |
+| 2026-12-01 | – | `submission/` is made by `make submission` and gitignored, not committed | a committed copy of src/ would drift after any later fix |
 
 ## 13. Questions we might ask on Google Classroom
 - Bin listing spacing: the two examples differ (C1). We use the aligned one.

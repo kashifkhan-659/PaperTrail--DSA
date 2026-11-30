@@ -7,37 +7,37 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 6c (fuzzer and replay) done; gate G6c passed and `step-6c` is merged into `main`.
-- **Next step:** **Step 6d — Report and final audit** (Plan.md §4).
-- **Last step commits:** `Step 6c: seeded fuzzer and replay` and three `Fix:` commits from the three reviews.
+- **Phase / step:** Step 6d (report and final audit) done on `step-6d`; this is the last step in Plan.md.
+- **Next step:** none in Plan.md. What is left is for the team: read `report/Report.md`, run `make submission`, zip
+  `submission/` and upload it once to Google Classroom (Plan.md §6).
+- **Last step commit:** `Step 6d: report and final audit`.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 705 passed, 0 failed`, `0 live`; `scripts: 69 passed, 0 failed`. The strict build has zero
-  warnings; the banned-code check prints nothing. `fuzz 1|42|7|2026 5000` all report all ok and 0 live, 5–6 s each.
-- **Branches:** `main` (gated work). `step-2` to `step-6c` are merged and can be deleted.
+- **Tests:** `unit tests: 710 passed, 0 failed`, `0 live`; `scripts: 69 passed, 0 failed`. Zero warnings with
+  `-Wall -Wextra -pedantic` at -O0, -O2 and -O3 (g++ 16.2; clang++ is not installed here); the banned-code check
+  prints nothing. `fuzz 42 5000` takes about 7 s with the checker, its replay 0.5 s.
+- **Branches:** `main` (gated work). `step-2` to `step-6d` are merged and can be deleted.
 
 ## 2. Last session summary
-- New `src/Fuzzer.h/.cpp`: `Fuzzer : public AnswerSource` with `run(count, out, toolOut)`. Its own
-  `Engine(fuzzBplusOrder, nullOut)` and `Console(engine, nullOut, toolOut, false)` with the checker on and
-  `answerOverride = this`. Each command is chosen from the fuzz engine's state, written to `fuzz_<seed>.txt` and
-  flushed before it runs; conflict answers (keep, take, abort one time in ten) are written as the next line.
-- Console: `fuzz <seed> <count>` (D85); a failure inside the run stops the program (D47). `checkLaterCommand` and its
-  last `not available yet` stub are gone.
-- Variety: fork families and `CommitDag::isAncestor` choose merges that have work to do; edits favour the first five
-  lines so forks conflict. `fuzz_42.txt` holds 44 forks, 36 merges with 10 answers, 191 rm, 40 restore, 144 emptybin,
-  109 embeds, 68 block/unblock, 660 links.
-- Checker speed-up: snapshots keep their tokens and link/embed targets per head (`fuzz 42 5000` 18 s -> 5-6 s).
-- Tests: script `6c_fuzz` (summary lines, count 0 and 1, leading zeros, usage, the fuzz line counted by an outer
-  checker), `run_tests.sh` replays `fuzz_6.txt` twice (`6c_replay`), unit test `testFuzzer`.
-- The fuzzer found no engine bug in four seeds of 5,000 commands.
-- Review fixes: `Lcg::below` uses the high bits (the low bit alternated, so keep/take answers alternated); the replay
-  check also matches answers to questions; `fuzz` count at most 100,000 (D85). Second review: an embed by bare name
-  could still be the document's own name (now `d0.txt`); D85 says which refusals the fuzzer still produces.
+- New `report/Report.md`: 13 complexity sections (path lookup, select, rank, insert, erase, B+ search, Bloom query,
+  backlinks, related, embed cycle check, LCA, view, similarity) naming the functions, plus save, merge, emptybin and
+  checker costs; the fptest experiment (m = 320, 640, 1280, 2560 with n = 64, k = 7; optimal-k rows; a k sweep at
+  m = 640; m/n = 10 at three scales) with every count checked against an independent Python model, and why measured
+  and formula differ (bits really set, query noise, FNV-1a on similar keys at k = 1); testing summary; rubric
+  walkthrough (code + tests per row group).
+- Rubric gap fixed: nothing tested the tracker's `LEAK` line. New `testTracker` (first in `main`) leaks one and then
+  two ints on purpose and checks the singular and plural lines (pointers in a `volatile` array, or -O2 drops the
+  allocations).
+- Formatting audit of every source file (scripted: brace placement, one-line bodies, ALL CAPS, comment style, float
+  literals, tabs, trailing spaces): nothing to fix. The full suite also passes with an -O0 build.
+- `make submission` copies src/, the Makefile, report/Report.md and the tests into `submission/` (gitignored).
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read Memory.md §10 (the 6c lines) before starting 6d.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 6d prompt from Plan.md §4.
-3. 6d report: complexity notes collected in Memory.md §10 (`common`, `findEmbedCycle`, `resolvePending`, checker cost,
-   commits immutable so the snapshot cache is safe).
+1. `git pull` on `main`. Read `report/Report.md` and check you can explain every part of it (course rule: every member
+   understands all the code).
+2. `make submission` (or `mingw32-make submission`), check the folder builds on its own (`cd submission && make &&
+   sh tests/run_tests.sh`), zip it and upload it once for the team.
+3. Optional: if someone has clang++, build with it too (`make cxx=clang++`) and add the result to the report's
+   section 3.
 4. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe. Test runs leave a few `fuzz_*.txt` files in the repo root (gitignored).
 
@@ -68,7 +68,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 705 passed, 0 failed`, `allocations: … 0 live` and `scripts: 69 passed, 0 failed` (as of step 6c).
+`unit tests: 710 passed, 0 failed`, `allocations: … 0 live` and `scripts: 69 passed, 0 failed` (as of step 6d).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text
