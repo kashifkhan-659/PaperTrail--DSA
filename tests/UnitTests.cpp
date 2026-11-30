@@ -2682,6 +2682,12 @@ static void testCheckerCorruption() {
     const_cast<HashMap<unsigned long long, LineNode*>&>(lineMap.a()->text.lineMap()).remove(3);
     checkText(invariantResult(lineMap.engine, detail), "avl-linemap", "checker: LineID map size");
 
+    CheckedWorld wrongNode(nullOut, nullOut);
+    LineNode* firstLine = wrongNode.a()->text.find(1);
+    const_cast<HashMap<unsigned long long, LineNode*>&>(wrongNode.a()->text.lineMap()).put(3, firstLine);
+    checkText(invariantResult(wrongNode.engine, detail), "avl-linemap", "checker: LineID mapped to another node");
+    checkText(detail, "a.txt, L3 is not mapped to its node", "checker: wrong node detail");
+
     CheckedWorld depth(nullOut, nullOut);
     depth.a()->head->depth = 9;
     checkText(invariantResult(depth.engine, detail), "dag-depth", "checker: DAG depth");
@@ -2725,6 +2731,27 @@ static void testCheckerCorruption() {
     CheckedWorld missing(nullOut, nullOut);
     missing.engine.index.removePosting("apple", 1, 1);
     checkText(invariantResult(missing.engine, detail), "bplus-posting", "checker: missing posting");
+    checkText(detail, "token apple, F1 L1, missing from the index", "checker: missing posting detail");
+
+    CheckedWorld outside(nullOut, nullOut);
+    Commit foreign(0, 0);
+    outside.a()->head->parent2 = &foreign;
+    checkText(invariantResult(outside.engine, detail), "dag-acyclic", "checker: parent outside the DAG");
+    checkText(detail, "c3 has a parent outside the DAG", "checker: outside parent detail");
+    outside.a()->head->parent2 = nullptr;
+
+    //A link may only stay pending while nothing lives at its path
+    CheckedWorld pendingLink(nullOut, nullOut);
+    pendingLink.engine.links.removeReference(1, 2, "/b.txt", 1);
+    pendingLink.engine.links.addReference(1, 0, "/b.txt", 1);
+    checkText(invariantResult(pendingLink.engine, detail), "link-graph", "checker: pending link to a live document");
+
+    CheckedWorld binnedVertex(nullOut, nullOut);
+    binnedVertex.console.executeLine("rm b.txt");
+    checkText(invariantResult(binnedVertex.engine, detail), "all ok", "checker: rm leaves a valid world");
+    binnedVertex.engine.links.addVertex(2);
+    checkText(invariantResult(binnedVertex.engine, detail), "link-graph", "checker: vertex for a binned document");
+    checkText(detail, "F2 has a vertex but is not live", "checker: binned vertex detail");
 
     CheckedWorld filter(nullOut, nullOut);
     filter.a()->head->filter = BloomFilter(commitBloomBits, commitBloomHashes);

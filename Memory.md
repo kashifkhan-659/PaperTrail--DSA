@@ -291,6 +291,10 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - Unit tests: `CheckedWorld` (engine + console with a.txt, b.txt, links, an embed and `spam` blocked) gives a fresh
   world per corruption; `TextCollector` (a `std::streambuf`) captures output without `<sstream>`. Corruptions that
   the destructors depend on (ref counts, commit parents, heads) are undone after the check.
+- The checker trusts its snapshot cache: a commit whose ops change after creation (an engine bug) goes unnoticed
+  until the head moves or `check off`/`on`. Commits are immutable by design; the report should say this.
+- `checkIndex` goes from the saved texts to the index (binary search per token), O(total tokens · log); after the
+  review it takes 0.2 s per check for 5,000 lines of 30 tokens (it was 1.6 s when it tokenized a line per posting).
 - `2_usage`'s `check on` now turns the checker on, so the script ends with `invariants: all ok (checked after 10
   commands)`. `check` is gone from `Console::checkLaterCommand`; only `fuzz` is left there.
 
@@ -309,7 +313,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
 | 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
 | 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 64 script/keyboard/command-line tests pass, 0 live; D80–D83; two Fix commits (reviews: fptest limits, D80 and D81 tests; `6a_review` for digit words, aborted merges and 1-of-8 rounding) |
-| 6b checker | done | Step 6b: invariant checker | 652 unit tests (39 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
+| 6b checker | done | Step 6b: invariant checker; one Fix commit (review) | 661 unit tests (48 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
 | 6c fuzzer | pending | | |
 | 6d report + audit | pending | | |
 
@@ -362,7 +366,7 @@ The full list is PRD §6 (D1–D84) and PRD §10 (conflicts C1–C5). Add new de
 | 2026-11-30 | D82 | fptest formula rounded to hundredths, halves up | same rounding rule as every other percentage |
 | 2026-11-30 | D83 | fptest m, n ≤ 1,000,000 and k ≤ 64 | review: a huge k or n hung the program, a huge m took 1 GB |
 | 2026-11-30 | – | `Blocklist::block/unblock` return the lowercased word; `blockedLineCount` is not const | the command prints the word it stored; `isBlocked` may count avoided lookups |
-| 2026-11-30 | D84 | every command line run with the checker on counts (failed ones, `run` after its script, `exit`); `check` lines never | every line ticks; one rule, no exceptions |
+| 2026-11-30 | D84 | every command line run with the checker on counts (failed ones, `run` after its script if the checker was on when it started, `exit`); `check` lines never | every line ticks; review: a run that turns the checker on was counted |
 | 2026-11-30 | – | `BPlusTree::rootNode()` instead of `collectAll`; the filter test lives only in `bloom-false-negative` | the checker walks the leaf chain itself; a filter fault would otherwise always show as `bplus-posting` |
 
 ## 13. Questions we might ask on Google Classroom

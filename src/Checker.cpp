@@ -157,6 +157,8 @@ bool InvariantChecker::checkDag(const Engine& engine, std::string& name, std::st
             //Parents are always made first, so a parent with a larger ID would mean a loop
             if (parent->id >= commit->id)
                 return fail(name, detail, "dag-acyclic", commitName(commit) + " has parent " + commitName(parent));
+            if (engine.dag.find(parent->id) != parent)
+                return fail(name, detail, "dag-acyclic", commitName(commit) + " has a parent outside the DAG");
             if (parent->depth + 1 > depth)
                 depth = parent->depth + 1;
             addOne(references, parent->id);
@@ -192,13 +194,64 @@ static std::string postingName(const std::string& token, const Posting& posting)
     return "token " + token + ", F" + std::to_string(posting.fileId) + " L" + std::to_string(posting.lineId);
 }
 
-//The structure is already checked; here every posting must match a line of a saved text, and the other way round
+//Binary search: the list is sorted by (FileID, LineID)
+static bool hasPosting(const DynamicArray<Posting>* list, unsigned long long fileId, unsigned long long lineId) {
+    if (list == nullptr)
+        return false;
+    int low = 0;
+    int high = list->size() - 1;
+    while (low <= high)
+    {
+        int middle = (low + high) / 2;
+        const Posting& posting = list->get(middle);
+        if (posting.fileId == fileId && posting.lineId == lineId)
+            return true;
+        if (posting.fileId < fileId || (posting.fileId == fileId && posting.lineId < lineId))
+            low = middle + 1;
+        else
+            high = middle - 1;
+    }
+    return false;
+}
+
+//The structure is already checked. Every token of every saved line must have its posting.
+//Equal totals then mean there is nothing else in the index (lists have no duplicates).
 bool InvariantChecker::checkIndex(const Engine& engine, std::string& name, std::string& detail) {
-    const BPlusNode* leaf = engine.index.rootNode();
-    while (!leaf->isLeaf)
-        leaf = leaf->children[0];
+    long long expected = 0;
+    for (unsigned long long id = 1; id < engine.nextFileId; id++)
+    {
+        const Document* doc = documentWithId(engine, id);
+        if (doc == nullptr)
+            continue;
+        const DocText& text = savedText(engine, doc);
+        for (LineNode* line = text.first(); line != nullptr; line = LineTree::next(line))
+        {
+            DynamicArray<std::string> tokens;
+            distinctTokens(line->text, tokens);
+            for (int i = 0; i < tokens.size(); i++)
+            {
+                if (!hasPosting(engine.index.find(tokens.get(i)), id, line->lineId))
+                    return fail(name, detail, "bplus-posting", "token " + tokens.get(i) + ", F" +
+                                std::to_string(id) + " " + lineName(line) + ", missing from the index");
+            }
+            expected += tokens.size();
+        }
+    }
+
+    const BPlusNode* first = engine.index.rootNode();
+    while (!first->isLeaf)
+        first = first->children[0];
     long long postings = 0;
-    for (; leaf != nullptr; leaf = leaf->next)
+    for (const BPlusNode* leaf = first; leaf != nullptr; leaf = leaf->next)
+    {
+        for (int i = 0; i < leaf->keyCount; i++)
+            postings += leaf->postings[i]->size();
+    }
+    if (postings == expected)
+        return true;
+
+    //Only on failure: find the posting that has no saved line behind it
+    for (const BPlusNode* leaf = first; leaf != nullptr; leaf = leaf->next)
     {
         for (int i = 0; i < leaf->keyCount; i++)
         {
@@ -207,7 +260,6 @@ bool InvariantChecker::checkIndex(const Engine& engine, std::string& name, std::
             for (int j = 0; j < list.size(); j++)
             {
                 const Posting& posting = list.get(j);
-                postings++;
                 const Document* doc = documentWithId(engine, posting.fileId);
                 if (doc == nullptr)
                     return fail(name, detail, "bplus-posting", postingName(token, posting) + ", no such document");
@@ -223,24 +275,8 @@ bool InvariantChecker::checkIndex(const Engine& engine, std::string& name, std::
             }
         }
     }
-    long long expected = 0;
-    for (unsigned long long id = 1; id < engine.nextFileId; id++)
-    {
-        const Document* doc = documentWithId(engine, id);
-        if (doc == nullptr)
-            continue;
-        const DocText& text = savedText(engine, doc);
-        for (LineNode* line = text.first(); line != nullptr; line = LineTree::next(line))
-        {
-            DynamicArray<std::string> tokens;
-            distinctTokens(line->text, tokens);
-            expected += tokens.size();
-        }
-    }
-    if (postings != expected)
-        return fail(name, detail, "bplus-posting", "the index holds " + std::to_string(postings) +
-                    " postings, the saved texts give " + std::to_string(expected));
-    return true;
+    return fail(name, detail, "bplus-posting", "the index holds " + std::to_string(postings) +
+                " postings, the saved texts give " + std::to_string(expected));
 }
 
 bool InvariantChecker::checkFilters(const Engine& engine, std::string& name, std::string& detail) {
@@ -357,7 +393,7 @@ struct VisitFrame {
 };
 
 bool InvariantChecker::checkEmbedCycle(const Engine& engine, std::string& name, std::string& detail) {
-    //1 while the vertex is on the current path, 2 once all of it has been seen
+    //State 1 while the vertex is on the current path, 2 once all of it has been seen
     HashMap<unsigned long long, int> state;
     for (unsigned long long start = 1; start < engine.nextFileId; start++)
     {

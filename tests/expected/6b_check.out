@@ -37,6 +37,14 @@ root > a.txt $ pwd
 root > a.txt $ mkdir sub
 root > a.txt $ check off
 invariants: all ok (checked after 4 commands)
+root > a.txt $ run tests/scripts/run/6b_turn_on.txt
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 2 commands)
 root > a.txt $ check on
 root > a.txt $ save
 saved c2 (1 op)

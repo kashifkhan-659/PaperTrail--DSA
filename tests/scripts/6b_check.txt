@@ -24,6 +24,10 @@ check on
 cd missing
 run tests/scripts/run/6b_inner.txt
 check off
+# A run whose script turns the checker on is not counted itself (D84)
+run tests/scripts/run/6b_turn_on.txt
+pwd
+check off
 # On again starts from 0; exit is counted and prints the summary
 check on
 save

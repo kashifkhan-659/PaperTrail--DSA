@@ -96,14 +96,16 @@ void Console::executeLine(const std::string& raw) {
     engine.advanceTick();
     CommandLine cmd;
     parseCommandLine(line, cmd);
+    bool wasChecking = checker.enabled;
     try {
         dispatch(cmd, line);
     } catch (const CommandError& error) {
         out << "error: " << error.message << "\n";
     }
-    //The check command itself is not counted (PRD 5.12); a run line counts once its script is done
+    //The check command itself is not counted (PRD 5.12); a run line counts once its script is done.
+    //It counts only if the checker was already on when the line started (D84).
     bool checkCommand = cmd.words.size() > 0 && cmd.words.get(0) == "check";
-    if (!checker.enabled || checkCommand || stopRequested)
+    if (!wasChecking || !checker.enabled || checkCommand || stopRequested)
         return;
     checker.commandsChecked++;
     std::string name;
