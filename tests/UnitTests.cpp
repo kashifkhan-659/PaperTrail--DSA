@@ -3046,7 +3046,55 @@ static void testFuzzer() {
     world.links.addReference(1, 2, "/other.txt", 1);
 }
 
+//Collects output in a fixed array, so printing the allocation report allocates nothing itself
+class FixedCollector : public std::streambuf {
+public:
+    char text[256];
+    int length;
+
+    FixedCollector() : length(0) {}
+
+    std::string ending(int size) const {
+        if (size > length)
+            size = length;
+        return std::string(text + length - size, size);
+    }
+
+protected:
+    int_type overflow(int_type c) override {
+        if (!traits_type::eq_int_type(c, traits_type::eof()) && length < 256)
+            text[length++] = traits_type::to_char_type(c);
+        return traits_type::not_eof(c);
+    }
+};
+
+//Volatile, or -O2 leaves out a new and delete pair it can see whole and the tracker never counts it
+static int* volatile leakedInts[2];
+
+//Runs first, while nothing else is allocated: one and then two leaked ints must be reported
+static void testTracker() {
+    FixedCollector clean;
+    FixedCollector one;
+    FixedCollector two;
+    std::ostream cleanOut(&clean);
+    std::ostream oneOut(&one);
+    std::ostream twoOut(&two);
+    bool cleanResult = printAllocationReport(cleanOut);
+    leakedInts[0] = new int(1);
+    bool oneResult = printAllocationReport(oneOut);
+    leakedInts[1] = new int(2);
+    bool twoResult = printAllocationReport(twoOut);
+    delete leakedInts[0];
+    delete leakedInts[1];
+    check(cleanResult && clean.ending(8) == " 0 live\n", "tracker: nothing live before the tests");
+    check(!oneResult, "tracker: one live allocation is a leak");
+    checkText(one.ending(32), " 1 live\nLEAK: 1 live allocation\n", "tracker: singular leak line");
+    check(!twoResult, "tracker: two live allocations are a leak");
+    checkText(two.ending(33), " 2 live\nLEAK: 2 live allocations\n", "tracker: plural leak line");
+}
+
 int main() {
+    testTracker();
     testDynamicArray();
     testRingQueue();
     testStack();
