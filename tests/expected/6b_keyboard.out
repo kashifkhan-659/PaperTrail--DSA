@@ -1,0 +1,4 @@
+root $ root $ created a.txt (F1)
+root $ 
+invariants: all ok (checked after 1 command)
+allocations: N made, N freed, 0 live

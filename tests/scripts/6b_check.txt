@@ -1,0 +1,31 @@
+# Step 6b: the invariant checker (PRD 5.12 transcript, D46, D47)
+check on
+new a.txt
+open a.txt
+as alice add "Hi."
+check off
+# Off while off prints nothing; on while on does nothing and keeps the count
+check off
+check on
+pwd
+check on
+pwd
+check off
+# Usage errors; a check line is never counted
+check
+check maybe
+check on off
+check on
+check maybe
+pwd
+check off
+# A failed command counts, and a run line counts after the commands of its script
+check on
+cd missing
+run tests/scripts/run/6b_inner.txt
+check off
+# On again starts from 0; exit is counted and prints the summary
+check on
+save
+exit
+pwd

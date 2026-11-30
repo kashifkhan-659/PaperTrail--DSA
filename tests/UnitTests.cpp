@@ -1234,7 +1234,7 @@ static Document* abcDocument(Console& console, Engine& engine) {
 static std::string stagedOp(const std::string& command) {
     std::ostream nullOut(nullptr);
     Engine engine(defaultBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     Document* doc = abcDocument(console, engine);
     console.executeLine(command);
     if (doc->staged.size() != 1)
@@ -1260,7 +1260,7 @@ static void testEditCommands() {
 
     std::ostream nullOut(nullptr);
     Engine engine(defaultBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     checkEqual(engine.dag.commitCount(), 0, "save: no commits before the first document");
     Document* doc = abcDocument(console, engine);
     checkEqual(engine.dag.commitCount(), 2, "save: root c1 and c2");
@@ -1434,7 +1434,7 @@ static void testCommonAncestor() {
 static void testHistory() {
     std::ostream nullOut(nullptr);
     Engine engine(defaultBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     Document* notes = abcDocument(console, engine);
 
     //The replay gives the text at any commit of the chain
@@ -1481,7 +1481,7 @@ static void testHistory() {
 
     //PRD 5.5 reference counts from a fresh engine
     Engine world(defaultBplusOrder, nullOut);
-    Console prompt(world, nullOut, false);
+    Console prompt(world, nullOut, nullOut, false);
     prompt.executeLine("new recipes.txt");
     prompt.executeLine("open recipes.txt");
     prompt.executeLine("as alice add \"Pancakes need eggs and flour.\"");
@@ -1517,7 +1517,7 @@ static void testHistory() {
 
     //Binning the middle of fork-of-fork keeps the others' history
     Engine chainWorld(defaultBplusOrder, nullOut);
-    Console chainPrompt(chainWorld, nullOut, false);
+    Console chainPrompt(chainWorld, nullOut, nullOut, false);
     abcDocument(chainPrompt, chainWorld);
     chainPrompt.executeLine("fork notes.txt mid.txt");
     chainPrompt.executeLine("fork mid.txt end.txt");
@@ -1566,7 +1566,7 @@ static void testMerge() {
     //The ops a merge records take the old text, author and line above from the working copy
     std::ostream nullOut(nullptr);
     Engine engine(defaultBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     Document* notes = abcDocument(console, engine);
     console.executeLine("fork notes.txt vegan.txt");
     console.executeLine("open vegan.txt");
@@ -1596,7 +1596,7 @@ static void testMerge() {
 
     //An append into a text the target emptied records anchor 0 (D32)
     Engine emptyWorld(defaultBplusOrder, nullOut);
-    Console emptyPrompt(emptyWorld, nullOut, false);
+    Console emptyPrompt(emptyWorld, nullOut, nullOut, false);
     Document* emptied = abcDocument(emptyPrompt, emptyWorld);
     emptyPrompt.executeLine("fork notes.txt other.txt");
     emptyPrompt.executeLine("open other.txt");
@@ -1614,7 +1614,7 @@ static void testMerge() {
 
     //A conflict stops for now and changes nothing
     Engine conflictWorld(defaultBplusOrder, nullOut);
-    Console conflictPrompt(conflictWorld, nullOut, false);
+    Console conflictPrompt(conflictWorld, nullOut, nullOut, false);
     Document* target = abcDocument(conflictPrompt, conflictWorld);
     conflictPrompt.executeLine("fork notes.txt other.txt");
     conflictPrompt.executeLine("open other.txt");
@@ -1633,7 +1633,7 @@ static void testMerge() {
 
     //Delete vs edit and edit vs delete stop the same way
     Engine sidesWorld(defaultBplusOrder, nullOut);
-    Console sidesPrompt(sidesWorld, nullOut, false);
+    Console sidesPrompt(sidesWorld, nullOut, nullOut, false);
     Document* sides = abcDocument(sidesPrompt, sidesWorld);
     sidesPrompt.executeLine("fork notes.txt other.txt");
     sidesPrompt.executeLine("open other.txt");
@@ -1696,7 +1696,7 @@ static void testMergeConflicts() {
 
     //Example B shape: take records the edit with the working copy's old text, keep counts the line
     Engine bWorld(defaultBplusOrder, nullOut);
-    Console bPrompt(bWorld, nullOut, false);
+    Console bPrompt(bWorld, nullOut, nullOut, false);
     Document* bTarget = forkedAbc(bPrompt, bWorld);
     Document* bIncoming = *bWorld.documents.find(2);
     bPrompt.executeLine("open other.txt");
@@ -1719,7 +1719,7 @@ static void testMergeConflicts() {
 
     //Other answers ask again; abort leaves everything as it was
     Engine aWorld(defaultBplusOrder, nullOut);
-    Console aPrompt(aWorld, nullOut, false);
+    Console aPrompt(aWorld, nullOut, nullOut, false);
     Document* aTarget = forkedAbc(aPrompt, aWorld);
     Document* aIncoming = *aWorld.documents.find(2);
     aPrompt.executeLine("open other.txt");
@@ -1747,7 +1747,7 @@ static void testMergeConflicts() {
     //Edit vs delete, take: back under the line the target deleted it under
     const char* takeOnly[] = {"take"};
     Engine cWorld(defaultBplusOrder, nullOut);
-    Console cPrompt(cWorld, nullOut, false);
+    Console cPrompt(cWorld, nullOut, nullOut, false);
     Document* cTarget = forkedAbc(cPrompt, cWorld);
     Document* cIncoming = *cWorld.documents.find(2);
     cPrompt.executeLine("open other.txt");
@@ -1765,7 +1765,7 @@ static void testMergeConflicts() {
 
     //The line above was deleted too, so the line goes to the end (D32)
     Engine endWorld(defaultBplusOrder, nullOut);
-    Console endPrompt(endWorld, nullOut, false);
+    Console endPrompt(endWorld, nullOut, nullOut, false);
     Document* endTarget = forkedAbc(endPrompt, endWorld);
     Document* endIncoming = *endWorld.documents.find(2);
     endPrompt.executeLine("open other.txt");
@@ -1784,7 +1784,7 @@ static void testMergeConflicts() {
 
     //The first line was deleted, so prevLineID is 0 and the line goes back to the top
     Engine topWorld(defaultBplusOrder, nullOut);
-    Console topPrompt(topWorld, nullOut, false);
+    Console topPrompt(topWorld, nullOut, nullOut, false);
     Document* topTarget = forkedAbc(topPrompt, topWorld);
     Document* topIncoming = *topWorld.documents.find(2);
     topPrompt.executeLine("open other.txt");
@@ -1802,7 +1802,7 @@ static void testMergeConflicts() {
 
     //Delete vs edit, take: the DeleteLine records the working copy's text and the line above (0 for the first line)
     Engine delWorld(defaultBplusOrder, nullOut);
-    Console delPrompt(delWorld, nullOut, false);
+    Console delPrompt(delWorld, nullOut, nullOut, false);
     Document* delTarget = forkedAbc(delPrompt, delWorld);
     Document* delIncoming = *delWorld.documents.find(2);
     delPrompt.executeLine("open other.txt");
@@ -1820,7 +1820,7 @@ static void testMergeConflicts() {
 
     //A line deleted twice on the target goes back under the newer delete's prevLineID
     Engine twiceWorld(defaultBplusOrder, nullOut);
-    Console twicePrompt(twiceWorld, nullOut, false);
+    Console twicePrompt(twiceWorld, nullOut, nullOut, false);
     Document* twiceTarget = forkedAbc(twicePrompt, twiceWorld);
     Document* twiceIncoming = *twiceWorld.documents.find(2);
     twicePrompt.executeLine("as alice delete 2");
@@ -2173,7 +2173,7 @@ static void testSearchIndex() {
     //PRD 5.7.1: vegan.txt's edit of L2 moves only honey, maple and syrup
     std::ostream nullOut(nullptr);
     Engine engine(fuzzBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     console.executeLine("new recipes.txt");
     console.executeLine("open recipes.txt");
     console.executeLine("as alice add \"Pancakes need eggs and flour.\"");
@@ -2382,7 +2382,7 @@ static void testDocGraph() {
 static void testEngineGraphs() {
     std::ostream nullOut(nullptr);
     Engine engine(defaultBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     console.executeLine("new a.txt");
     console.executeLine("new b.txt");
     console.executeLine("new c.txt");
@@ -2564,7 +2564,7 @@ static void testBlocklist() {
 static void testEngineBlocklist() {
     std::ostream nullOut(nullptr);
     Engine engine(defaultBplusOrder, nullOut);
-    Console console(engine, nullOut, false);
+    Console console(engine, nullOut, nullOut, false);
     console.executeLine("new a.txt");
     console.executeLine("open a.txt");
     console.executeLine("block spam");
@@ -2594,6 +2594,206 @@ static void testEngineBlocklist() {
     checkEqual(engine.blockedLineCount(*merged), 2, "engine: both lines of the merge are blocked");
     console.executeLine("unblock spam");
     checkEqual(engine.blockedLineCount(*merged), 0, "engine: unblock clears the status count");
+}
+
+//Collects what is written to a stream, so a test can read the output without <sstream>
+class TextCollector : public std::streambuf {
+public:
+    std::string text;
+
+protected:
+    int_type overflow(int_type c) override {
+        if (!traits_type::eq_int_type(c, traits_type::eof()))
+            text += traits_type::to_char_type(c);
+        return traits_type::not_eof(c);
+    }
+};
+
+static std::string invariantResult(const Engine& engine, std::string& detail) {
+    InvariantChecker checker;
+    std::string name;
+    detail.clear();
+    if (checker.checkAll(engine, name, detail))
+        return "all ok";
+    return name;
+}
+
+//Two saved documents: a.txt has three lines (root L2), a link and an embed of b.txt; spam is blocked
+struct CheckedWorld {
+    Engine engine;
+    Console console;
+
+    CheckedWorld(std::ostream& out, std::ostream& toolOut) : engine(defaultBplusOrder, out),
+                                                              console(engine, out, toolOut, false) {
+        console.executeLine("new a.txt");
+        console.executeLine("new b.txt");
+        console.executeLine("open a.txt");
+        console.executeLine("as alice add \"apple banana cherry date\"");
+        console.executeLine("as alice add \"see [[b.txt]]\"");
+        console.executeLine("as alice add \"{{embed:b.txt}}\"");
+        console.executeLine("save");
+        console.executeLine("block spam");
+    }
+
+    Document* a() {
+        return *engine.documents.find(1);
+    }
+};
+
+static void testCheckerCorruption() {
+    std::ostream nullOut(nullptr);
+    std::string detail;
+
+    CheckedWorld clean(nullOut, nullOut);
+    long long avoided = clean.engine.blocklist.avoidedLookups();
+    long long tick = clean.engine.now();
+    checkText(invariantResult(clean.engine, detail), "all ok", "checker: a clean world passes");
+    checkText(invariantResult(clean.engine, detail), "all ok", "checker: passes again from the cache");
+    checkEqual(clean.engine.blocklist.avoidedLookups(), avoided, "checker: counts no avoided lookups");
+    checkEqual(clean.engine.now(), tick, "checker: does not tick");
+    checkEqual(clean.a()->text.lineTree().rootNode()->lineId, 2, "checker: L2 is the root of a.txt");
+
+    CheckedWorld size(nullOut, nullOut);
+    size.a()->text.find(1)->size = 5;
+    checkText(invariantResult(size.engine, detail), "avl-size", "checker: AVL size");
+    checkText(detail, "a.txt, node L1, size 5, expected 1", "checker: AVL size detail");
+
+    CheckedWorld height(nullOut, nullOut);
+    height.a()->text.find(3)->height = 4;
+    checkText(invariantResult(height.engine, detail), "avl-height", "checker: AVL height");
+
+    //L3 hangs under L1, so the root has a left subtree of height 2 and no right one
+    CheckedWorld balance(nullOut, nullOut);
+    LineNode* first = balance.a()->text.find(1);
+    LineNode* third = balance.a()->text.find(3);
+    third->parent->right = nullptr;
+    first->left = third;
+    third->parent = first;
+    first->height = 2;
+    first->size = 2;
+    checkText(invariantResult(balance.engine, detail), "avl-balance", "checker: AVL balance");
+    checkText(detail, "a.txt, node L2, balance factor 2", "checker: AVL balance detail");
+
+    CheckedWorld parent(nullOut, nullOut);
+    parent.a()->text.find(3)->parent = nullptr;
+    checkText(invariantResult(parent.engine, detail), "avl-parent", "checker: AVL parent link");
+
+    CheckedWorld lineMap(nullOut, nullOut);
+    const_cast<HashMap<unsigned long long, LineNode*>&>(lineMap.a()->text.lineMap()).remove(3);
+    checkText(invariantResult(lineMap.engine, detail), "avl-linemap", "checker: LineID map size");
+
+    CheckedWorld depth(nullOut, nullOut);
+    depth.a()->head->depth = 9;
+    checkText(invariantResult(depth.engine, detail), "dag-depth", "checker: DAG depth");
+    checkText(detail, "c3, depth 9, expected 1", "checker: DAG depth detail");
+
+    CheckedWorld refs(nullOut, nullOut);
+    refs.a()->head->refCount++;
+    checkText(invariantResult(refs.engine, detail), "dag-refcount", "checker: DAG ref count");
+    checkText(detail, "c3, refCount 2, expected 1", "checker: DAG ref count detail");
+    refs.a()->head->refCount--;
+
+    CheckedWorld loop(nullOut, nullOut);
+    Commit* rootCommit = loop.engine.dag.find(1);
+    rootCommit->parent1 = loop.a()->head;
+    checkText(invariantResult(loop.engine, detail), "dag-acyclic", "checker: DAG parent made later");
+    checkText(detail, "c1 has parent c3", "checker: DAG acyclic detail");
+    rootCommit->parent1 = nullptr;
+
+    CheckedWorld lostHead(nullOut, nullOut);
+    Commit stranger(99, 0);
+    Commit* realHead = lostHead.a()->head;
+    lostHead.a()->head = &stranger;
+    checkText(invariantResult(lostHead.engine, detail), "dag-head", "checker: head outside the DAG");
+    lostHead.a()->head = realHead;
+
+    //The new separator still sorts between the two children, so only the separator rule breaks
+    CheckedWorld separator(nullOut, nullOut);
+    BPlusNode* indexRoot = separator.engine.index.rootNode();
+    check(!indexRoot->isLeaf, "checker: the index has an internal root");
+    BPlusNode* leftLeaf = indexRoot->children[0];
+    while (!leftLeaf->isLeaf)
+        leftLeaf = leftLeaf->children[leftLeaf->keyCount];
+    indexRoot->keys[0] = leftLeaf->keys[leftLeaf->keyCount - 1] + "0";
+    checkText(invariantResult(separator.engine, detail), "bplus-separator", "checker: B+ separator");
+
+    CheckedWorld posting(nullOut, nullOut);
+    posting.engine.index.addPosting("ghost", 1, 1);
+    checkText(invariantResult(posting.engine, detail), "bplus-posting", "checker: posting for a missing token");
+    checkText(detail, "token ghost, F1 L1, the line does not have the token", "checker: posting detail");
+
+    CheckedWorld missing(nullOut, nullOut);
+    missing.engine.index.removePosting("apple", 1, 1);
+    checkText(invariantResult(missing.engine, detail), "bplus-posting", "checker: missing posting");
+
+    CheckedWorld filter(nullOut, nullOut);
+    filter.a()->head->filter = BloomFilter(commitBloomBits, commitBloomHashes);
+    checkText(invariantResult(filter.engine, detail), "bloom-false-negative", "checker: empty head filter");
+
+    CheckedWorld links(nullOut, nullOut);
+    links.engine.links.addReference(1, 2, "/b.txt", 1);
+    checkText(invariantResult(links.engine, detail), "link-graph", "checker: link count");
+    checkText(detail, "a.txt -> /b.txt, edge 2 and pending 0, expected 1 in all", "checker: link count detail");
+
+    CheckedWorld embeds(nullOut, nullOut);
+    embeds.engine.embeds.removeReference(1, 2, "/b.txt", 1);
+    checkText(invariantResult(embeds.engine, detail), "embed-graph", "checker: embed count");
+
+    CheckedWorld blocked(nullOut, nullOut);
+    const_cast<CountingBloomFilter&>(blocked.engine.blocklist.counters()).remove("spam");
+    checkText(invariantResult(blocked.engine, detail), "blocklist", "checker: blocklist counter");
+}
+
+static void testCheckerEmbedsAndStop() {
+    std::ostream nullOut(nullptr);
+    std::string detail;
+
+    //When b.txt comes back from the bin embedding a.txt, the embed of b.txt in a.txt stays pending (D38)
+    Engine cycle(defaultBplusOrder, nullOut);
+    Console cycleConsole(cycle, nullOut, nullOut, false);
+    cycleConsole.executeLine("new a.txt");
+    cycleConsole.executeLine("new b.txt");
+    cycleConsole.executeLine("open b.txt");
+    cycleConsole.executeLine("as bob add \"{{embed:a.txt}}\"");
+    cycleConsole.executeLine("save");
+    cycleConsole.executeLine("rm b.txt");
+    cycleConsole.executeLine("open a.txt");
+    cycleConsole.executeLine("as alice add \"{{embed:b.txt}}\"");
+    cycleConsole.executeLine("save");
+    cycleConsole.executeLine("restore 1");
+    checkEqual(cycle.embeds.pendingCount(1, "/b.txt"), 1, "checker: D38 left the embed pending");
+    checkText(invariantResult(cycle, detail), "all ok", "checker: a D38 pending embed is allowed");
+    cycle.embeds.removeReference(1, 0, "/b.txt", 1);
+    cycle.embeds.addReference(1, 2, "/b.txt", 1);
+    checkText(invariantResult(cycle, detail), "embed-cycle", "checker: embed cycle");
+    checkText(detail, "a.txt -> b.txt -> a.txt", "checker: embed cycle detail");
+
+    //D47: the failure goes to the tool stream, the console stops, and no summary follows
+    TextCollector collected;
+    std::ostream toolOut(&collected);
+    CheckedWorld stop(nullOut, toolOut);
+    stop.console.executeLine("check on");
+    stop.console.executeLine("pwd");
+    checkEqual(stop.console.checker.commandsChecked, 1, "checker: check on itself is not counted");
+    stop.a()->text.find(1)->size = 5;
+    stop.console.executeLine("pwd");
+    checkText(collected.text, "INVARIANT FAILED: avl-size: a.txt, node L1, size 5, expected 1\n",
+              "checker: failure line");
+    check(stop.console.stopRequested && stop.console.exitRequested, "checker: a failure stops the program");
+    stop.console.executeLine("pwd");
+    checkEqual(stop.console.checker.commandsChecked, 2, "checker: nothing is checked after a failure");
+    stop.console.finish();
+    checkText(collected.text, "INVARIANT FAILED: avl-size: a.txt, node L1, size 5, expected 1\n",
+              "checker: no summary after a failure");
+    stop.a()->text.find(1)->size = 1;
+
+    TextCollector summary;
+    std::ostream summaryOut(&summary);
+    CheckedWorld finish(nullOut, summaryOut);
+    finish.console.executeLine("check on");
+    finish.console.executeLine("show");
+    finish.console.finish();
+    checkText(summary.text, "invariants: all ok (checked after 1 command)\n", "checker: summary at the end");
 }
 
 int main() {
@@ -2628,6 +2828,8 @@ int main() {
     testCountingBloom();
     testBlocklist();
     testEngineBlocklist();
+    testCheckerCorruption();
+    testCheckerEmbedsAndStop();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

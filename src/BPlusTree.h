@@ -43,6 +43,8 @@ public:
     bool check(std::string& name, std::string& detail) const;
     //One line per level, nodes as [key key], for tests
     std::string dump() const;
+    //The checker walks the leaves from here
+    BPlusNode* rootNode() const;
 
 private:
     int order;

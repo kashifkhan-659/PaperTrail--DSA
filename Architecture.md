@@ -419,7 +419,8 @@ struct BPlusNode {
 - `purgeFiles(const HashSet<unsigned long long>& ids)`: one scan along leaf links removing those postings, collect
   emptied keys, then remove those keys.
 - `bool check(name, detail)` (structure: order, fill, depth, links, separator, and each list sorted, non-empty and
-  duplicate-free as `bplus-posting`) and `collectAll(keys, lists)` for the checker (added in 6b). `dump()` for tests.
+  duplicate-free as `bplus-posting`) and `rootNode()` (6b: the checker walks the leaf chain from it, tests corrupt a
+  separator through it). `dump()` for tests.
 - Stale separators (5a): borrow and merge never read a separator's old value, so after a key is removed and the tree
   repaired, one pass down that key's search path replaces the (at most one) separator still equal to it by the
   smallest key on its right.
@@ -554,7 +555,7 @@ struct CommandLine {
 ### 4.25 Similarity, Checker, Fuzzer
 
 - `Similarity::run(engine, k, threshold)` — §5.6.
-- `InvariantChecker` — `bool enabled`, `long long commandsChecked`, `bool checkAll(engine, name, detail)`,
+- `InvariantChecker` — `bool enabled`, `long long commandsChecked`, `bool checkAll(const Engine&, name, detail)`,
   `clearCache()`; cache `HashMap<unsigned long long, Snapshot*>` with `struct Snapshot { unsigned long long headId;
   DocText text; }` keyed by FileID. §7.
 - `Fuzzer : public AnswerSource` — §7.2.
@@ -661,8 +662,8 @@ text is `const char*`. Rule of three on every owning class. Validate before allo
 | `dag-refcount` | refCount = children (scan of all commits) + heads (all documents); no commit at 0 |
 | `dag-head` | every document's head is in the commit map |
 | `bplus-order` / `bplus-fill` / `bplus-depth` / `bplus-links` / `bplus-separator` | keys strictly increasing, fill limits, all leaves at one depth, leaf chain = in-order leaves, separator = min of right subtree |
-| `bplus-posting` | lists sorted, non-empty, no duplicates; each posting's document exists and its saved text has that line containing the token, and the head filter contains the token; total postings = expected count from saved text |
-| `bloom-false-negative` | every token of every live document's saved text passes its head filter |
+| `bplus-posting` | lists sorted, non-empty, no duplicates; each posting's document exists and its saved text has that line containing the token; total postings = expected count from saved text (live and binned documents) |
+| `bloom-false-negative` | every token of every document's saved text passes its head filter (kept out of `bplus-posting`, so a filter fault gets its own name) |
 | `link-graph` / `embed-graph` | rebuild references from saved text of all live documents and compare as multisets (order ignored): resolved edges point at live documents with the right counts, in-lists mirror out-lists, pending entries match; an embed pending entry may point at a live document only if resolving it would create a cycle |
 | `embed-cycle` | the embed graph has no cycle |
 | `blocklist` | every blocked word has all k counters > 0; no counter > 15 |
