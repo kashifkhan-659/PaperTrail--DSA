@@ -26,16 +26,16 @@ doubles its bucket array whenever count > 0.75 × buckets (checked as `4 * count
 chain length stays below 0.75. A rehash moves every entry, but it happens after the size doubles, so its cost spread
 over all inserts is O(1) per insert. Keys are hashed with `intHash` (numbers) or `fnv1a` (strings, O(L)).
 
-### 1.1 Path lookup — O(1) expected (plus O(L) to read the path)
+### 1.1 Path lookup — O(1) expected in the number of files (string work depends only on the path)
 
-`Explorer::resolve(path)` (`Explorer.cpp`) does not walk the folder tree. The explorer keeps a hash map `pathTable`
+`Explorer::resolve(path)` (`Explorer.cpp`) does not search the folder tree. The explorer keeps a hash map `pathTable`
 from absolute path to `FsNode*` for every live file and folder. `resolve` builds the absolute path segment by segment
-and looks each prefix up in the table, so a path of d segments costs d hash lookups. Each lookup is O(1) expected plus
-O(L) to build and hash the prefix string, so the whole call is O(d · L), at most O(L²) characters of work. That
-depends only on how long the path is, never on how many files or folders exist. Paths are short (names are at most 32
-characters), so in terms of the number of documents this is O(1) expected. `childNamed` is one lookup. A relative path
-(and each `..`) first needs an absolute path from `absolutePath`, which walks up the parents and prepends each name,
-O(depth · L).
+and looks each prefix up in the table, so a path of d segments costs d hash lookups, each O(1) expected. The string
+work around them is not constant: each prefix takes O(L) to build and hash, so O(d · L) in all. `resolve` also starts
+from the cwd's absolute path, and each `..` asks for one again; `absolutePath` walks up the parents and prepends each
+name, O(depth · L). `childNamed` builds the child's path the same way and then does one lookup. None of this depends
+on how many files or folders exist, only on the length of the path, so with respect to the size of the tree a path
+lookup is O(1) expected.
 
 The table only holds live items: `Explorer::moveToBin` removes a subtree's paths and `restoreFromBin` adds them back,
 both O(size of the subtree).
@@ -53,7 +53,8 @@ nodes has height at most about 1.44 log2(N + 2). So select is O(log N). Every co
 `LineTree::rank` starts with `size(left) + 1` and walks parent pointers up to the root. Whenever it comes up from a
 right child it adds the parent and the parent's left subtree. One O(1) step per level, so O(height) = O(log N). We
 need the node first: `DocText::lineNumberOf(lineId)` finds it through the LineID hash map in O(1) expected, so going
-from a LineID to its line number is O(log N) in total. `search` and the blocked-word warnings (`Engine::warnBlocked`, after edits and merges) use this.
+from a LineID to its line number is O(log N) in total. `search` and the blocked-word warnings
+(`Engine::warnBlocked`, after edits and merges) use this.
 
 ### 1.4 Line insert — O(log N)
 
@@ -80,8 +81,9 @@ to the root, which is O(log N) as above. `DocText::eraseLine` removes the map en
 O(m) per level, which is a constant because m is fixed at compile time. `find` returns a pointer to the posting list,
 so reading the answer costs O(postings).
 
-The `search` command (`QueryCommands::search`) first asks every live document's head-commit Bloom filter
-(O(V · k)) and only reads the tree if at least one passes. It then prints each matching posting, using a hash lookup
+For a whole word, the `search` command (`QueryCommands::search`) first goes through every FileID below `nextFileId`
+and asks each live document's head-commit Bloom filter. That is O(F + V · k), where F is the number of FileIDs ever
+used (freed ones too). It only reads the tree if at least one passes. It then prints each matching posting, using a hash lookup
 for the document and `rank` for the line number, O(log N) per printed line. A prefix query (`prefixScan`) descends
 once, walks the leaf chain over the matching keys, and sorts the collected postings with our merge sort,
 O(log_m T + R log R) for R postings.
@@ -121,12 +123,13 @@ so one check is O(V + E). Building the printed path is O(path length).
 
 `as … embed` does one check. `save` and `merge` call `Engine::findEmbedCycle`, which first replays the ops' effect on
 each embed target's edge and pending counts (O(ops × embeds per line), plus a linear search over the targets seen in
-this save) and then checks only the targets that would get a **new** edge. For P such targets it is O(P · (V + E)).
+this save) and then checks only the targets that would get a **new** edge. For G such targets it is O(G · (V + E)).
 Each target is added tentatively so later checks see it, and all of them are removed again at the end. When a
-document appears (`new`, `fork`, `restore`), `DocGraph::resolvePending` scans every vertex's pending list once and runs
-one cycle check per matching embed source, so O(V · (V + E)) in the worst case. In practice only a few pending
-entries match. A forked or restored document also adds its own references from its text
-(`Engine::addTextReferences`): one cycle check per embed it holds, O(embeds × (V + E)).
+document appears (`new`, `fork`, `restore`), `DocGraph::resolvePending` goes through the FileIDs 1 .. `highestId`,
+searches each live vertex's pending list (a linear scan) and runs one cycle check per matching embed source, so
+O(V · (V + E)) in the worst case. In practice only a few pending entries match. A forked or restored document also
+adds its own references (`Engine::addTextReferences`): it walks its N lines, resolves each link and embed target
+path, and runs one cycle check per embed of a live document, O(N + embeds × (V + E)).
 
 ### 1.11 LCA — O(C)
 
@@ -157,7 +160,7 @@ the course's target. The number of Bloom hashes is written out as 7.
 
 1. For each live document, `buildShingles` tokenizes the working text, joins each run of 3 tokens into a shingle,
    keeps distinct ones in a `HashSet` and a list, and builds a `BloomFilter` of 10 bits per shingle with 7 hashes.
-   That is linear in the document's tokens, so O(P·S) over all documents.
+   That is linear in the document's tokens (at least S, more when text repeats), so linear in the total text.
 2. For each of the P(P − 1)/2 pairs, `contained` is called twice. It walks one side's S shingles and asks the other
    side's filter (7 bit checks, a constant) and exact set (O(1) expected), so each pair is O(S) and all pairs are
    O(P²S).
@@ -167,7 +170,7 @@ the course's target. The number of Bloom hashes is written out as 7.
    for printed pairs only, so the LCA work is O(k · C), not O(P² · C).
 
 Scores are compared as fractions by cross-multiplying (`largerFraction`), so no floating point is used. The total is
-O(P·S + P²S + P² log k) = O(P²S + P² log k).
+O(total text + P²S + P² log k), and the P²S term dominates once there are a few documents.
 
 ### 1.14 Other costs worth stating
 
@@ -175,11 +178,14 @@ O(P·S + P²S + P² log k) = O(P²S + P² log k).
   and adds the tokens of the new texts. `Engine::updateDerived` then updates the index and graphs once per op
   (`indexOp`, `graphOp`). Per op, the line's distinct tokens are found with a plain scan (`distinctTokens`,
   `hasToken`), O(t²) for t tokens; a line has at most 200 characters, so t ≤ 100. Each token then costs one B+ tree
-  path, O(log_m T), plus the shift inside its sorted posting list, O(list length). So a save costs
-  O(ops × (t² + t × (log_m T + list length))) on top of the 4 KB filter copy.
+  path, O(log_m T), plus the shift inside its sorted posting list, O(list length). So the index part of a save is
+  O(ops × (t² + t × (log_m T + list length))). On top of that come the 4 KB filter copy and 3 hashes per new token
+  for the commit filter, `findEmbedCycle` before anything changes (1.10), and `graphOp`, which per link or embed
+  target builds its absolute path, resolves it (1.1) and scans the source's edge or pending list.
 - **Merge** (`Merger::run`): stamping both sides is O(C). The working copy starts as a copy of the target's text
   (`DocText::copyFrom`, O(N)). Replaying the incoming commits on it is O(ops × log N), plus `findEmbedCycle` as in
-  1.10 and the same index and graph updates as a save.
+  1.10, the same index and graph updates as a save, the walk over the target-only commits' ops that marks touched
+  lines, and one `warnBlocked` per applied line.
 - **emptybin**: `BPlusTree::purgeFiles` removes all postings of the binned documents in one walk along the leaf chain,
   then removes the emptied keys. `CommitDag::release` frees commits whose reference count reaches 0. It uses an
   explicit `Stack`, so a long history cannot overflow the call stack.
@@ -288,8 +294,9 @@ next to the two effects above: the m = 640, 6400 and 64000 rows are within noise
 
 - **Unit tests** (`tests/UnitTests.cpp`, 710 checks): every example in the spec's foundations section, such as the
   ring queue layout, hash map buckets and rehash, heap sequence, stable sort and the hash values. Also AVL rotations
-  and 3,000 random insert/erase steps checked against a plain array, B+ tree shapes after each insert and
-  delete for m = 3 to 7, merges with fixed answers, and one deliberate corruption per checker invariant. The first test
+  and 3,000 random insert/erase steps checked against a plain array, the exact B+ tree shapes from the spec
+  for m = 3 and 4, 5,000 random B+ tree operations for each m = 3 to 7 checked against a table and the structure
+  check, merges with fixed answers, and one deliberate corruption per checker invariant. The first test
   leaks one and then two allocations on purpose to check the tracker's `LEAK` line.
 - **Script tests** (`tests/scripts/*.txt` → `tests/expected/*.out`, 63 scripts, plus 3 keyboard inputs, 2
   command-line cases and the fuzz replay, 69 in total). We wrote every expected file by hand from the spec before
