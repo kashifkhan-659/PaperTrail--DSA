@@ -2648,7 +2648,6 @@ static void testCheckerCorruption() {
     long long avoided = clean.engine.blocklist.avoidedLookups();
     long long tick = clean.engine.now();
     checkText(invariantResult(clean.engine, detail), "all ok", "checker: a clean world passes");
-    checkText(invariantResult(clean.engine, detail), "all ok", "checker: passes again from the cache");
     checkEqual(clean.engine.blocklist.avoidedLookups(), avoided, "checker: counts no avoided lookups");
     checkEqual(clean.engine.now(), tick, "checker: does not tick");
     checkEqual(clean.a()->text.lineTree().rootNode()->lineId, 2, "checker: L2 is the root of a.txt");
@@ -2790,6 +2789,32 @@ static void testCheckerEmbedsAndStop() {
     cycleConsole.executeLine("restore 1");
     checkEqual(cycle.embeds.pendingCount(1, "/b.txt"), 1, "checker: D38 left the embed pending");
     checkText(invariantResult(cycle, detail), "all ok", "checker: a D38 pending embed is allowed");
+
+    //One checker across a save: its cached snapshot of a.txt must be rebuilt when the head moves
+    InvariantChecker reused;
+    std::string reusedName;
+    check(reused.checkAll(cycle, reusedName, detail), "checker: first run fills the cache");
+    cycleConsole.executeLine("as alice add \"Second line.\"");
+    cycleConsole.executeLine("save");
+    check(reused.checkAll(cycle, reusedName, detail), "checker: cache rebuilt after a save");
+    cycle.index.removePosting("second", 1, cycle.nextLineId - 1);
+    check(!reused.checkAll(cycle, reusedName, detail) && reusedName == "bplus-posting",
+          "checker: cached snapshot still sees the new line");
+    cycle.index.addPosting("second", 1, cycle.nextLineId - 1);
+
+    //An embed edge with a pending entry for the same path beside it: joinPending should have merged them
+    Engine sideBySide(defaultBplusOrder, nullOut);
+    Console sideConsole(sideBySide, nullOut, nullOut, false);
+    sideConsole.executeLine("new a.txt");
+    sideConsole.executeLine("new b.txt");
+    sideConsole.executeLine("open a.txt");
+    sideConsole.executeLine("as alice add \"{{embed:b.txt}}\"");
+    sideConsole.executeLine("as alice add \"{{embed:b.txt}}\"");
+    sideConsole.executeLine("save");
+    sideBySide.embeds.removeReference(1, 2, "/b.txt", 1);
+    sideBySide.embeds.addReference(1, 0, "/b.txt", 1);
+    checkText(invariantResult(sideBySide, detail), "embed-graph", "checker: embed edge and pending side by side");
+    checkText(detail, "a.txt -> /b.txt, edge 1 and pending 1, expected 2 in all", "checker: side by side detail");
     cycle.embeds.removeReference(1, 0, "/b.txt", 1);
     cycle.embeds.addReference(1, 2, "/b.txt", 1);
     checkText(invariantResult(cycle, detail), "embed-cycle", "checker: embed cycle");

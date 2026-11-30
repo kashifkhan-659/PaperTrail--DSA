@@ -350,8 +350,9 @@ bool InvariantChecker::checkGraph(const Engine& engine, const DocGraph& graph, b
             unsigned long long target = engine.liveDocumentAt(paths.get(i));
             int edgePart = target == 0 ? 0 : graph.edgeCount(id, target);
             int pendingPart = graph.pendingCount(id, paths.get(i));
-            //A pending embed may name a live document when resolving it would have closed a cycle (D38)
-            bool pendingAllowed = target == 0 || embedGraph;
+            //A pending embed may name a live document when resolving it would have closed a cycle (D38),
+            //but never beside an edge for the same path: joinPending moves it into the edge
+            bool pendingAllowed = target == 0 || (embedGraph && edgePart == 0);
             if (edgePart < 0 || pendingPart < 0 || edgePart + pendingPart != counts.get(i) ||
                 (!pendingAllowed && pendingPart > 0))
                 return fail(name, detail, invariant, doc->name() + " -> " + paths.get(i) + ", edge " +

@@ -295,6 +295,11 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   until the head moves or `check off`/`on`. Commits are immutable by design; the report should say this.
 - `checkIndex` goes from the saved texts to the index (binary search per token), O(total tokens · log); after the
   review it takes 0.2 s per check for 5,000 lines of 30 tokens (it was 1.6 s when it tokenized a line per posting).
+- Checker cost (second review): every check tokenizes and scans all saved text of every document, live and binned;
+  only the replay is cached. About 20 ms per command for one 2,000-line document, `4b_limit` with `check on` 9.8 s
+  (0.3 s off), random small worlds about 1.8 ms per check. 6c must time `fuzz 42 5000`; if it is too slow, cache
+  per snapshot (by head id) the distinct tokens per line and the link/embed target paths, and use a hash map for the
+  path slots in `checkGraph` (now a linear search, O(P²) for P targets in one document).
 - `2_usage`'s `check on` now turns the checker on, so the script ends with `invariants: all ok (checked after 10
   commands)`. `check` is gone from `Console::checkLaterCommand`; only `fuzz` is left there.
 
@@ -313,7 +318,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 5b index + search | done | Step 5b: search index and commit filters | 537 unit tests (20 new: PRD 5.7.1 edit example on an m = 3 engine, fork, distinct tokens, merge, purge), 49 script/keyboard/command-line tests pass, 0 live; D74; one Fix commit (review: merge-conflict index test) |
 | 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
 | 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 64 script/keyboard/command-line tests pass, 0 live; D80–D83; two Fix commits (reviews: fptest limits, D80 and D81 tests; `6a_review` for digit words, aborted merges and 1-of-8 rounding) |
-| 6b checker | done | Step 6b: invariant checker; one Fix commit (review) | 661 unit tests (48 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
+| 6b checker | done | Step 6b: invariant checker; two Fix commits (reviews) | 665 unit tests (52 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
 | 6c fuzzer | pending | | |
 | 6d report + audit | pending | | |
 
