@@ -219,11 +219,13 @@ error: a does not exist
 root $ merge a into b
 error: a does not exist
 root $ similar 3
-error: not available yet
+no pairs at or above 80%
 root $ similar 3 80
-error: not available yet
+no pairs at or above 80%
 root $ fptest bloom 640 7 64
-error: not available yet
+fptest bloom m=640 k=7 n=64
+formula  : 0.82%   (1 - e^(-kn/m))^k
+measured : 0.83%   (83 of 10000 queries answered "probably present")
 root $ check on
 error: not available yet
 root $ fuzz 42 10

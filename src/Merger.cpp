@@ -83,10 +83,12 @@ void Merger::run(Document* incoming, Document* target) {
     engine.setHead(target, commit);
     engine.updateDerived(target, commit->ops);
     target->lastModified = engine.now();
+    //A line inserted and then edited by this merge is warned about once
+    HashSet<unsigned long long> warnedLines;
     for (int i = 0; i < applied.size(); i++)
     {
         LineNode* line = target->text.find(applied.get(i).lineId);
-        if (line != nullptr && applied.get(i).type != OpType::deleteLine)
+        if (line != nullptr && applied.get(i).type != OpType::deleteLine && warnedLines.add(line->lineId))
             engine.warnBlocked(target, line);
     }
     engine.out << "merged " << incoming->name() << " into " << target->name() << " as c" << commit->id << ": "

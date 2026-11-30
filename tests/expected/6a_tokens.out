@@ -1,0 +1,73 @@
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ blocked
+exact lookups avoided: 0
+root > a.txt $ block spam
+blocked spam
+root > a.txt $ block SCAM
+blocked scam
+root > a.txt $ block spam
+error: spam is already blocked
+root > a.txt $ block Spam
+error: spam is already blocked
+root > a.txt $ block Spam!
+error: a blocked word may contain only letters and digits
+root > a.txt $ block spam-free
+error: a blocked word may contain only letters and digits
+root > a.txt $ unblock hello
+error: hello is not blocked
+root > a.txt $ unblock Spam!
+error: a blocked word may contain only letters and digits
+root > a.txt $ as alice add "SPAM-free food"
+staged InsertLine(L1)
+warning: line 1 contains blocked word "spam"
+root > a.txt $ as alice add "spammer and spam2 are fine"
+staged InsertLine(L2)
+root > a.txt $ as alice add "scam, spam, SCAM again"
+staged InsertLine(L3)
+warning: line 3 contains blocked word "scam"
+warning: line 3 contains blocked word "spam"
+root > a.txt $ as alice insert 1 "spam first"
+staged InsertLine(L4)
+warning: line 1 contains blocked word "spam"
+root > a.txt $ as alice edit 3 "now spam2 only"
+staged EditLine(L2)
+root > a.txt $ as alice edit 3 "now Spam"
+staged EditLine(L2)
+warning: line 3 contains blocked word "spam"
+root > a.txt $ as alice delete 1
+staged DeleteLine(L4)
+root > a.txt $ as alice embed spam.txt
+staged InsertLine(L5)
+warning: line 4 contains blocked word "spam"
+root > a.txt $ show
+1 [alice] SPAM-free food
+2 [alice] now Spam
+3 [alice] scam, spam, SCAM again
+4 [alice] {{embed:spam.txt}}
+a.txt | head c1 | 4 lines | staged 8 | links out 0 | backlinks 0 | blocked 4
+root > a.txt $ blocked
+scam
+spam
+exact lookups avoided: 15
+root > a.txt $ unblock spam
+unblocked spam
+root > a.txt $ show
+1 [alice] SPAM-free food
+2 [alice] now Spam
+3 [alice] scam, spam, SCAM again
+4 [alice] {{embed:spam.txt}}
+a.txt | head c1 | 4 lines | staged 8 | links out 0 | backlinks 0 | blocked 1
+root > a.txt $ blocked
+scam
+exact lookups avoided: 15
+root > a.txt $ unblock SCAM
+unblocked scam
+root > a.txt $ unblock scam
+error: scam is not blocked
+root > a.txt $ blocked
+exact lookups avoided: 15
+root > a.txt $ save
+saved c2 (8 ops)
+allocations: N made, N freed, 0 live

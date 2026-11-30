@@ -1,0 +1,36 @@
+# Lines a merge applies warn once each after the merge, with their final line numbers; deleted ones do not
+new base.txt
+open base.txt
+as alice add "first line"
+save
+fork base.txt other.txt
+block spam
+open other.txt
+as bob add "spam one"
+as bob edit 2 "spam two"
+as bob add "spam to delete"
+as bob delete 3
+as bob add "clean line"
+save
+open base.txt
+as alice insert 1 "top line"
+as alice insert 1 "very top"
+save
+merge other.txt into base.txt
+show
+blocked
+# D81: warnings follow the order of the applied ops (line 3's edit, line 1's edit, then the new top line)
+new x.txt
+open x.txt
+as alice add "alpha"
+as alice add "beta"
+as alice add "gamma"
+save
+fork x.txt y.txt
+open y.txt
+as bob edit 3 "gamma spam"
+as bob edit 1 "alpha spam"
+as bob insert 1 "spam top"
+save
+merge y.txt into x.txt
+blocked

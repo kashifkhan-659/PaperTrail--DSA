@@ -1,0 +1,31 @@
+# From the second 6a review: words with digits, failed or aborted commands add no avoided lookups, halves-up rounding
+new a.txt
+open a.txt
+block 5pm
+block ABC123
+as al add "Pay $5 by 5PM, abc123 abc123 5pm"
+blocked
+# A rejected embed, a failed edit and an aborted merge check nothing
+as al embed a.txt
+as al edit 9 "5pm"
+save
+fork a.txt b.txt
+as al edit 1 "Meet at 5pm here"
+save
+open b.txt
+as bo edit 1 "Meet at abc123 there"
+save
+open a.txt
+merge b.txt into a.txt
+abort
+blocked
+# 1 of 8 shingles is 12.5%: printed as 13%, below a 13% threshold; k may have leading zeros
+new c.txt
+open c.txt
+as cy add "one two three four five six seven eight nine ten"
+new d.txt
+open d.txt
+as cy add "one two three ab cd ef gh ij kl mn"
+similar 005 13
+similar 5 12
+similar 001 12

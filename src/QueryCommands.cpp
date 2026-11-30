@@ -1,6 +1,11 @@
 #include "QueryCommands.h"
 #include "CommandError.h"
 #include "TextUtils.h"
+#include "Similarity.h"
+
+const long long fptestMaxSize = 1000000;
+const long long fptestMaxHashes = 64;
+const long long fptestMaxItems = 1000000;
 
 QueryCommands::QueryCommands(Engine& world) : engine(world) {}
 
@@ -122,4 +127,89 @@ void QueryCommands::orphans(const CommandLine& cmd) {
         if (doc != nullptr && !(*doc)->inBin && engine.links.vertex(id)->in.size() == 0)
             engine.out << engine.displayName(*doc) << "\n";
     }
+}
+
+void QueryCommands::similar(const CommandLine& cmd) {
+    const char* usage = "similar <k> [percent]";
+    requireWords(cmd, 2, 3, usage);
+    long long k = numberArgument(cmd, 1, usage);
+    long long threshold = 80;
+    if (cmd.words.size() == 3)
+        threshold = numberArgument(cmd, 2, usage);
+    if (k < 1 || threshold > 100)
+        throwUsage(usage);
+    Similarity::run(engine, (int)k, (int)threshold);
+}
+
+void QueryCommands::block(const CommandLine& cmd) {
+    requireWords(cmd, 2, 2, "block <word>");
+    std::string word = engine.blocklist.block(cmd.words.get(1));
+    engine.out << "blocked " << word << "\n";
+}
+
+void QueryCommands::unblock(const CommandLine& cmd) {
+    requireWords(cmd, 2, 2, "unblock <word>");
+    std::string word = engine.blocklist.unblock(cmd.words.get(1));
+    engine.out << "unblocked " << word << "\n";
+}
+
+void QueryCommands::blocked(const CommandLine& cmd) {
+    requireWords(cmd, 1, 1, "blocked");
+    DynamicArray<std::string> words;
+    engine.blocklist.sortedWords(words);
+    for (int i = 0; i < words.size(); i++)
+        engine.out << words.get(i) << "\n";
+    engine.out << "exact lookups avoided: " << engine.blocklist.avoidedLookups() << "\n";
+}
+
+void QueryCommands::fptest(const CommandLine& cmd) {
+    const char* usage = "fptest <bloom|counting> <m> <k> <n>";
+    requireWords(cmd, 5, 5, usage);
+    std::string kind = cmd.words.get(1);
+    if (kind != "bloom" && kind != "counting")
+        throwUsage(usage);
+    long long m = numberArgument(cmd, 2, usage);
+    long long k = numberArgument(cmd, 3, usage);
+    long long n = numberArgument(cmd, 4, usage);
+    //Upper bounds keep one experiment to about a second and a megabyte (D83)
+    if (m < 1 || k < 1 || m > fptestMaxSize || k > fptestMaxHashes || n > fptestMaxItems)
+        throwUsage(usage);
+
+    const int queries = 10000;
+    int hits = 0;
+    int saturated = 0;
+    if (kind == "bloom")
+    {
+        BloomFilter filter((int)m, (int)k);
+        for (long long i = 0; i < n; i++)
+            filter.add("w" + std::to_string(i));
+        for (int i = 0; i < queries; i++)
+        {
+            if (filter.mightContain("x" + std::to_string(i)))
+                hits++;
+        }
+    }
+    else
+    {
+        CountingBloomFilter filter((int)m, (int)k);
+        for (long long i = 0; i < n; i++)
+            filter.add("w" + std::to_string(i));
+        for (int i = 0; i < queries; i++)
+        {
+            if (filter.mightContain("x" + std::to_string(i)))
+                hits++;
+        }
+        saturated = filter.saturatedCount();
+    }
+
+    //The formula is the one place floats are used: (1 - e^(-kn/m))^k, in hundredths of a percent
+    double rate = powInt(1 - expApprox(-(double)k * n / m), (int)k);
+    long long formula = (long long)(rate * 10000 + 0.5);
+    engine.out << "fptest " << kind << " m=" << m << " k=" << k << " n=" << n << "\n";
+    engine.out << "formula  : " << padRight(formatHundredths(formula) + "%", 8) << "(1 - e^(-kn/m))^k\n";
+    //Out of 10,000 queries each one is a hundredth of a percent
+    engine.out << "measured : " << padRight(formatHundredths(hits) + "%", 8) << "(" << hits << " of " << queries
+               << " queries answered \"probably present\")\n";
+    if (kind == "counting")
+        engine.out << "saturated counters: " << saturated << "\n";
 }

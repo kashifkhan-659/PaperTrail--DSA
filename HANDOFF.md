@@ -7,42 +7,36 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 5c (link graph, embed graph, cycle checks) done; gate G5c passed and `step-5c` is merged
+- **Phase / step:** Step 6a (blocklist, similarity checker, fptest) done; gate G6a passed and `step-6a` is merged
   into `main`.
-- **Next step:** **Step 6a — Blocklist, similarity, fptest** (Plan.md §4), then 6b.
-- **Last step commits:** `Step 5c: link and embed graphs`, plus any `Fix:` commits from the gate/review.
+- **Next step:** **Step 6b — Invariant checker** (Plan.md §4), then 6c.
+- **Last step commits:** `Step 6a: blocklist, similarity and fptest`, plus any `Fix:` commits from the gate/review.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 575 passed, 0 failed`, `0 live`; `scripts: 57 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 613 passed, 0 failed`, `0 live`; `scripts: 64 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2` to `step-5c` are merged and can be deleted.
+- **Branches:** `main` (gated work). `step-2` to `step-6a` are merged and can be deleted.
 
 ## 2. Last session summary
-- New `src/DocGraph.h/.cpp`: counted edges with mirrored out/in lists in creation order, pending entries by absolute
-  path (one per path), `removeVertex` (in-edges become pending at their sources), `resolvePending` (FileID order,
-  optional cycle check), iterative DFS `wouldCreateCycle` with a Stack and parent map (path v … u), `bfs` with the ring
-  queue; `isLinkTarget`, `scanLinks`, `scanEmbeds` (D36).
-- Engine owns `links` and `embeds`. `graphOp` runs per saved op from `updateDerived` (save and merge) with the net
-  count per target path. new/fork/restore add vertices and resolve pending entries; fork and restore rescan the text
-  (D38: an embed that would cycle stays pending); rm removes the vertices under the document's old path.
-- `findEmbedCycle` (save, merge) replays the ops on the edge and pending counts, checks each target that would get
-  a new edge, adds it tentatively, and takes every tentative edge back. `as … embed` checks length, line limit, name
-  (D57), then the cycle. `show` expands embeds from working text, 4 spaces per level, `[embed cycle skipped]`,
-  8 levels; the status line reads the link graph.
-- QueryCommands: `backlinks related broken orphans` (removed from `Console::checkLaterCommand`).
-- Decisions D75–D79 (missing embed targets, one pending entry per path, self-links, net-change check, show nesting).
-- Tests: scripts `5c_links`, `5c_counts`, `5c_heal`, `5c_paths`, `5c_embed`, `5c_embed_more`; from the two reviews
-  `5c_review` (a D38 pending embed joins the edge, self-links, two embeds on one line, restore into another folder)
-  and `5c_cycles` (delete and re-add of a pending embed through save and merge, merges changing links and embeds,
-  `related` through cycles and folders, `broken` after `emptybin`); unit tests `testDocGraph`, `testEngineGraphs`;
-  `3b_line_limit` now also checks an embed at the limit.
+- `CountingBloomFilter` in Bloom.h/.cpp (byte counters, saturate at 15, remove skips 15 and 0, `saturatedCount`).
+- New `src/Blocklist.h/.cpp`: counting filter (1024, 3) + exact `HashSet`, `block`/`unblock` lowercase and throw the
+  PRD errors, `isBlocked(token, countAvoided)`, `sortedWords` with `stableSort`.
+- Engine owns `blocklist`; `warnBlocked` is real (every token occurrence checked, one warning per distinct word,
+  current line number); `blockedLineCount` feeds the status line without counting avoided lookups. Merger warns
+  once per line still present after the merge (D81).
+- New `src/Similarity.h/.cpp`: shingles (w = 3) over the working text, `HashSet` + `BloomFilter(10n, 7)` per
+  document, containment both ways as fractions, threshold by cross multiplication, `MinHeap` top k with visit order
+  for ties, `fork-related (LCA cN)` from `lowestCommonAncestor`.
+- QueryCommands: `similar block unblock blocked fptest`; `Console::checkLaterCommand` now holds only `check fuzz`.
+- Decisions D80–D83 (exact column, merge warning order, fptest rounding, fptest upper limits from the review).
+- Tests: scripts `6a_block` (PRD 5.11 transcript), `6a_tokens`, `6a_merge`, `6a_similar`, `6a_fptest`, and from the review `6a_similar_exact` (D80) and the D81 order part of `6a_merge`, `6a_review` (digit words, a rejected embed and an aborted merge count nothing, 1 of 8 rounds to 13%); unit tests
+  `testCountingBloom`, `testBlocklist`, `testEngineBlocklist`; `2_usage` now prints real `similar`/`fptest` output.
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read Memory.md §10 (the new graph lines) before starting 6a.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 6a prompt from Plan.md §4.
-3. 6a: blocklist with warnings (`Engine::warnBlocked`, `blockedLineCount`), once per line still present after a merge
-   (D23), embed lines are checked too; similarity and fptest; remove their words from `Console::checkLaterCommand`.
-4. Still open from earlier steps: the fuzzer's own `AnswerSource` and `fuzzBplusOrder` engine (6c),
-   `BPlusTree::collectAll` (6b), and the 6b graph check must accept D38 pending embeds (Memory.md §10).
+1. `git pull` on `main`. Read Memory.md §10 (the new 6a lines) before starting 6b.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 6b prompt from Plan.md §4.
+3. 6b: `InvariantChecker` with `check on|off`, `BPlusTree::collectAll`, the graph rebuild check that accepts D38
+   pending embeds and compares edges as multisets; the checker's blocked counts must pass `countAvoided = false`.
+4. Still open: the fuzzer's own `AnswerSource` and `fuzzBplusOrder` engine (6c).
 5. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -73,7 +67,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 575 passed, 0 failed`, `allocations: … 0 live` and `scripts: 57 passed, 0 failed` (as of step 5c).
+`unit tests: 613 passed, 0 failed`, `allocations: … 0 live` and `scripts: 64 passed, 0 failed` (as of step 6a).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

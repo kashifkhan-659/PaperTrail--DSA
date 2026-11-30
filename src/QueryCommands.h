@@ -4,7 +4,7 @@
 #include "Engine.h"
 #include "CommandLine.h"
 
-//The query commands: search (the graph, similarity and blocklist ones come in steps 5c and 6a)
+//The query commands: search, the link and embed graphs, similarity and the blocklist
 class QueryCommands {
 public:
     QueryCommands(Engine& world);
@@ -14,6 +14,11 @@ public:
     void related(const CommandLine& cmd);
     void broken(const CommandLine& cmd);
     void orphans(const CommandLine& cmd);
+    void similar(const CommandLine& cmd);
+    void block(const CommandLine& cmd);
+    void unblock(const CommandLine& cmd);
+    void blocked(const CommandLine& cmd);
+    void fptest(const CommandLine& cmd);
 
 private:
     Engine& engine;

@@ -172,6 +172,16 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         queries.broken(cmd);
     else if (word == "orphans")
         queries.orphans(cmd);
+    else if (word == "similar")
+        queries.similar(cmd);
+    else if (word == "block")
+        queries.block(cmd);
+    else if (word == "unblock")
+        queries.unblock(cmd);
+    else if (word == "blocked")
+        queries.blocked(cmd);
+    else if (word == "fptest")
+        queries.fptest(cmd);
     else if (word == "run")
     {
         requireWords(cmd, 2, 2, "run <file>");
@@ -189,33 +199,7 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
 //Commands built in later steps: the word is known, the arguments are checked, then "not available yet"
 bool Console::checkLaterCommand(const CommandLine& cmd) {
     std::string word = cmd.words.get(0);
-    if (word == "blocked")
-        requireWords(cmd, 1, 1, word.c_str());
-    else if (word == "similar")
-    {
-        const char* usage = "similar <k> [percent]";
-        requireWords(cmd, 2, 3, usage);
-        if (numberArgument(cmd, 1, usage) < 1)
-            throwUsage(usage);
-        if (cmd.words.size() == 3 && numberArgument(cmd, 2, usage) > 100)
-            throwUsage(usage);
-    }
-    else if (word == "block")
-        requireWords(cmd, 2, 2, "block <word>");
-    else if (word == "unblock")
-        requireWords(cmd, 2, 2, "unblock <word>");
-    else if (word == "fptest")
-    {
-        const char* usage = "fptest <bloom|counting> <m> <k> <n>";
-        requireWords(cmd, 5, 5, usage);
-        std::string kind = cmd.words.get(1);
-        if (kind != "bloom" && kind != "counting")
-            throwUsage(usage);
-        if (numberArgument(cmd, 2, usage) < 1 || numberArgument(cmd, 3, usage) < 1)
-            throwUsage(usage);
-        numberArgument(cmd, 4, usage);
-    }
-    else if (word == "check")
+    if (word == "check")
     {
         requireWords(cmd, 2, 2, "check on|off");
         if (cmd.words.get(1) != "on" && cmd.words.get(1) != "off")

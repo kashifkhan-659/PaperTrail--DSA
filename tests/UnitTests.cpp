@@ -13,6 +13,8 @@
 #include "../src/Operation.h"
 #include "../src/LineTree.h"
 #include "../src/Bloom.h"
+#include "../src/Blocklist.h"
+#include "../src/CommandError.h"
 #include "../src/BPlusTree.h"
 #include "../src/DocGraph.h"
 #include "../src/CommitDag.h"
@@ -2435,6 +2437,165 @@ static void testEngineGraphs() {
     checkText(graphEdges(engine.links, 3, false), "F7x1 F1x1", "engine: merged link adds the target's backlink");
 }
 
+//Words whose k positions in an m-counter filter include the given counter (PRD 3.3 formula, not the class)
+static void wordsOnCounter(int counter, int m, int k, int wanted, DynamicArray<std::string>& out) {
+    for (int i = 0; out.size() < wanted; i++)
+    {
+        std::string word = "w" + std::to_string(i);
+        unsigned long long h1 = fnv1a(word);
+        unsigned long long h2 = djb2(word) | 1;
+        for (int j = 0; j < k; j++)
+        {
+            if ((int)((h1 + j * h2) % m) == counter)
+            {
+                out.push(word);
+                break;
+            }
+        }
+    }
+}
+
+static void testCountingBloom() {
+    CountingBloomFilter empty(16, 2);
+    check(!empty.mightContain("spam") && empty.saturatedCount() == 0, "counting: an empty filter rejects everything");
+    empty.remove("spam");
+    checkEqual(empty.counterAt((int)(fnv1a("spam") % 16)), 0, "counting: removing from 0 stays at 0");
+
+    //PRD 5.11 walk-through with m = 16, k = 2 and our real positions
+    CountingBloomFilter filter(16, 2);
+    int spamA = (int)(fnv1a("spam") % 16);
+    int spamB = (int)((fnv1a("spam") + (djb2("spam") | 1)) % 16);
+    filter.add("spam");
+    check(filter.counterAt(spamA) >= 1 && filter.counterAt(spamB) >= 1, "counting: add raises both counters");
+    check(filter.mightContain("spam"), "counting: an added word is found");
+    filter.add("scam");
+    filter.remove("spam");
+    check(filter.mightContain("scam"), "counting: removing spam keeps scam");
+    int total = 0;
+    for (int i = 0; i < 16; i++)
+        total += filter.counterAt(i);
+    checkEqual(total, 2, "counting: only scam's two increments are left");
+
+    //Saturation: 16 words on counter 5 stop at 15, and taking one out leaves 15
+    DynamicArray<std::string> sharing;
+    wordsOnCounter(5, 16, 2, 16, sharing);
+    CountingBloomFilter crowded(16, 2);
+    for (int i = 0; i < sharing.size(); i++)
+        crowded.add(sharing.get(i));
+    checkEqual(crowded.counterAt(5), 15, "counting: 16 words on one counter stop at 15");
+    check(crowded.saturatedCount() >= 1, "counting: the full counter is saturated");
+    crowded.remove(sharing.get(0));
+    checkEqual(crowded.counterAt(5), 15, "counting: unblocking one of them leaves 15");
+    bool allFound = true;
+    for (int i = 1; i < sharing.size(); i++)
+        allFound = allFound && crowded.mightContain(sharing.get(i));
+    check(allFound, "counting: the other 15 words are still found");
+
+    //No false negatives: 300 words in, every one found; half taken out, the rest still found
+    CountingBloomFilter big(blocklistCounters, blocklistHashes);
+    for (int i = 0; i < 300; i++)
+        big.add("word" + std::to_string(i));
+    bool noMiss = true;
+    for (int i = 0; i < 300; i++)
+        noMiss = noMiss && big.mightContain("word" + std::to_string(i));
+    check(noMiss, "counting: no false negatives after adds");
+    for (int i = 0; i < 300; i += 2)
+        big.remove("word" + std::to_string(i));
+    noMiss = true;
+    for (int i = 1; i < 300; i += 2)
+        noMiss = noMiss && big.mightContain("word" + std::to_string(i));
+    check(noMiss, "counting: no false negatives after removes");
+    checkEqual(big.size(), 1024, "counting: default size");
+    checkEqual(big.hashCount(), 3, "counting: default hashes");
+}
+
+static bool throwsCommandError(Blocklist& list, bool blocking, const std::string& word, const std::string& message) {
+    try {
+        if (blocking)
+            list.block(word);
+        else
+            list.unblock(word);
+    } catch (const CommandError& error) {
+        return error.message == message;
+    }
+    return false;
+}
+
+static void testBlocklist() {
+    Blocklist list;
+    checkText(list.block("SPAM"), "spam", "blocklist: words are lowercased");
+    check(throwsCommandError(list, true, "Spam", "spam is already blocked"), "blocklist: already blocked");
+    check(throwsCommandError(list, true, "Spam!", "a blocked word may contain only letters and digits"),
+          "blocklist: block needs letters and digits");
+    check(throwsCommandError(list, false, "a-b", "a blocked word may contain only letters and digits"),
+          "blocklist: unblock needs letters and digits");
+    check(throwsCommandError(list, false, "hello", "hello is not blocked"), "blocklist: not blocked");
+    check(list.isBlocked("spam", true), "blocklist: spam is blocked");
+    check(!list.isBlocked("spammer", false), "blocklist: whole words only");
+    checkEqual(list.avoidedLookups(), 0, "blocklist: a blocked word is no avoided lookup");
+    list.block("scam");
+    list.block("42");
+    DynamicArray<std::string> words;
+    list.sortedWords(words);
+    checkText(joinWords(words), "42 scam spam", "blocklist: words in order");
+
+    //A word with a zero counter is an avoided lookup only when asked to count it
+    Blocklist counting;
+    counting.block("spam");
+    bool zeroSeen = !counting.isBlocked("eggs", false);
+    checkEqual(counting.avoidedLookups(), 0, "blocklist: show-style checks count nothing");
+    counting.isBlocked("eggs", true);
+    check(zeroSeen && counting.avoidedLookups() == 1, "blocklist: edit checks count avoided lookups");
+
+    //16 words on one counter saturate it; after unblocking one the exact set still says no
+    DynamicArray<std::string> sharing;
+    int counter = (int)(fnv1a("spam") % blocklistCounters);
+    wordsOnCounter(counter, blocklistCounters, blocklistHashes, 16, sharing);
+    Blocklist full;
+    for (int i = 0; i < sharing.size(); i++)
+        full.block(sharing.get(i));
+    checkEqual(full.counters().counterAt(counter), 15, "blocklist: shared counter saturates");
+    full.unblock(sharing.get(0));
+    checkEqual(full.counters().counterAt(counter), 15, "blocklist: unblock leaves the saturated counter");
+    check(!full.isBlocked(sharing.get(0), false), "blocklist: the exact set decides after unblock");
+    check(full.isBlocked(sharing.get(1), false), "blocklist: the others stay blocked");
+}
+
+static void testEngineBlocklist() {
+    std::ostream nullOut(nullptr);
+    Engine engine(defaultBplusOrder, nullOut);
+    Console console(engine, nullOut, false);
+    console.executeLine("new a.txt");
+    console.executeLine("open a.txt");
+    console.executeLine("block spam");
+    console.executeLine("as alice add \"Buy SPAM, eggs and milk.\"");
+    checkEqual(engine.blocklist.avoidedLookups(), 4, "engine: PRD 5.11 avoided lookups");
+    checkEqual(engine.blockedLineCount(engine.current), 1, "engine: one blocked line");
+    console.executeLine("show");
+    checkEqual(engine.blocklist.avoidedLookups(), 4, "engine: show counts no avoided lookups");
+    console.executeLine("as alice delete 1");
+    checkEqual(engine.blocklist.avoidedLookups(), 4, "engine: deletes are not checked");
+    checkEqual(engine.blockedLineCount(engine.current), 0, "engine: deleted line is not counted");
+    console.executeLine("as alice add \"one two\"");
+    console.executeLine("as alice edit 1 \"spam two\"");
+    checkEqual(engine.blocklist.avoidedLookups(), 7, "engine: add and edit both check");
+    console.executeLine("save");
+
+    //A merge that inserts a line and then edits it checks that line once, at the end
+    console.executeLine("fork a.txt b.txt");
+    console.executeLine("open b.txt");
+    console.executeLine("as bob add \"three four\"");
+    console.executeLine("as bob edit 2 \"spam five\"");
+    console.executeLine("save");
+    long long before = engine.blocklist.avoidedLookups();
+    console.executeLine("merge b.txt into a.txt");
+    checkEqual(engine.blocklist.avoidedLookups() - before, 1, "engine: merged line checked once");
+    Document** merged = engine.documents.find(1);
+    checkEqual(engine.blockedLineCount(*merged), 2, "engine: both lines of the merge are blocked");
+    console.executeLine("unblock spam");
+    checkEqual(engine.blockedLineCount(*merged), 0, "engine: unblock clears the status count");
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -2464,6 +2625,9 @@ int main() {
     testSearchIndex();
     testDocGraph();
     testEngineGraphs();
+    testCountingBloom();
+    testBlocklist();
+    testEngineBlocklist();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;
