@@ -313,7 +313,11 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
   (a changed head gets a new Snapshot, no `clear()`). `fuzz 42 5000` went from about 18 s to 5 to 6 s; without the
   checker the same commands take about 1 s. Remaining cost per check: B+ finds (index), the graph rebuild, the AVL walk.
 - The fuzzer writes `fuzz_<seed>.txt` in the current folder; `run_tests.sh` and the unit tests leave `fuzz_40.txt`,
-  `fuzz_3.txt`, `fuzz_11.txt`, `fuzz_5.txt` and `fuzz_42.txt` (from `2_usage`) in the repo root (gitignored).
+  `fuzz_3.txt`, `fuzz_4.txt`, `fuzz_11.txt`, `fuzz_5.txt`, `fuzz_106.txt` and `fuzz_42.txt` (from `2_usage`) in the repo
+  root (gitignored). A script named `fuzz_<seed>.txt` that runs `fuzz <seed> ...` truncates itself while it is read
+  (third 6c review); not guarded, nobody does that on purpose.
+- No automated replay covers an `abort` answer (`fuzz_40.txt` has take, take, keep); seeds 1 and 7 have one each and
+  replay correctly by hand. `fuzz 5 100000` takes 5 to 7 minutes.
 - Fuzz replay works from a script because answers are plain lines; a replay that went another way would read an
   answer as a command (`unknown command "keep"`), which `run_tests.sh` and `testFuzzer` look for.
 - Fuzzer tuning facts: random documents rarely merge (unrelated, or "already up to date"), so it keeps fork families
