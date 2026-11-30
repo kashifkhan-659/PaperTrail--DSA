@@ -7,10 +7,12 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 6d (report and final audit) done on `step-6d`; this is the last step in Plan.md.
+- **Phase / step:** Step 6d (report and final audit) done; gate G6d passed and `step-6d` is merged into `main`. This
+  is the last step in Plan.md.
 - **Next step:** none in Plan.md. What is left is for the team: read `report/Report.md`, run `make submission`, zip
   `submission/` and upload it once to Google Classroom (Plan.md §6).
-- **Last step commit:** `Step 6d: report and final audit`.
+- **Last step commits:** `Step 6d: report and final audit` and three `Fix:` commits from three independent reviews
+  (report wording and bounds only: path lookup string cost, save/merge/search costs, LCA passes, checker cost).
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
 - **Tests:** `unit tests: 710 passed, 0 failed`, `0 live`; `scripts: 69 passed, 0 failed`. Zero warnings with
   `-Wall -Wextra -pedantic` at -O0, -O2 and -O3 (g++ 16.2; clang++ is not installed here); the banned-code check
