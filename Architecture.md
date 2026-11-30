@@ -557,7 +557,8 @@ struct CommandLine {
 - `Similarity::run(engine, k, threshold)` — §5.6.
 - `InvariantChecker` — `bool enabled`, `long long commandsChecked`, `bool checkAll(const Engine&, name, detail)`,
   `clearCache()`; cache `HashMap<unsigned long long, Snapshot*>` with `struct Snapshot { unsigned long long headId;
-  DocText text; }` keyed by FileID. §7.
+  DocText text; tokenLines, tokens, links, embeds; }` keyed by FileID: each line's distinct tokens and the link and
+  embed targets as written are worked out once per head, so a check does not tokenize unchanged text again. §7.
 - `Fuzzer : public AnswerSource` — §7.2.
 
 ---
@@ -685,6 +686,13 @@ Detail format example: `recipes.txt, node L3, balance factor 2`.
 - Stop at the first invariant failure (the file ends with the failing command). Otherwise print
   `fuzz <seed>: <count> commands run, written to fuzz_<seed>.txt` and `invariants: all ok (checked after <count> commands)`.
 - `run fuzz_<seed>.txt` on a fresh program replays the same run (time is a counter, ties are deterministic).
+- How it stays valid and varied: new and fork names count up (`d1.txt`, `f2`), so they are always free; paths are
+  absolute; at 50 documents it empties the bin (or removes something) instead of creating; `rm` skips the root, a
+  folder holding the current folder and anything with staged changes; edits pick one of the first five lines half
+  the time. It remembers each FileID's fork family (new = own family, fork = the source's): `merge` and `common` pair
+  documents of one family, and a merge target must not already hold the incoming head (`CommitDag::isAncestor`),
+  otherwise the fuzzer opens a family member instead. `open` stays in the current family half the time, so forks
+  drift apart and merges meet conflicts. Answers: keep or take, abort one time in ten.
 
 ---
 
@@ -757,6 +765,6 @@ CommandLine.h    -> DynamicArray.h <string>; CommandLine.cpp -> CommandError.h T
 *Commands.h, Merger.h, Similarity.h -> Engine.h CommandError.h (command classes also CommandLine.h)
 Checker.h        -> Engine.h HashMap.h LineTree.h <string>
 Console.h        -> Engine.h Merger.h Checker.h *Commands.h <iostream> <fstream>
-Fuzzer.h         -> Merger.h (AnswerSource), forward-declares Console and Engine; Fuzzer.cpp -> Console.h <fstream>
+Fuzzer.h         -> Merger.h (AnswerSource, Engine) Hashing.h (Lcg) DynamicArray.h; Fuzzer.cpp -> Console.h <fstream>
 main.cpp         -> Console.h Engine.h Tracker.h
 ```

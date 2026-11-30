@@ -35,6 +35,7 @@ public:
     bool exitRequested;
     bool stopRequested;   //An invariant failed (D47)
     InvariantChecker checker;
+    AnswerSource* answerOverride;   //Merge answers come from here instead of the input when set (the fuzzer)
 
 private:
     Engine& engine;
@@ -52,7 +53,7 @@ private:
     void dispatch(const CommandLine& cmd, const std::string& line);
     void check(const CommandLine& cmd);
     void printCheckSummary();
-    bool checkLaterCommand(const CommandLine& cmd);
+    void fuzz(const CommandLine& cmd);
 };
 
 #endif

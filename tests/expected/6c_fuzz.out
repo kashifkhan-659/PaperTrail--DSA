@@ -1,0 +1,28 @@
+root $ fuzz 6 400
+fuzz 6: 400 commands run, written to fuzz_6.txt
+invariants: all ok (checked after 400 commands)
+root $ ls
+root $ pwd
+/
+root $ fuzz 3 0
+fuzz 3: 0 commands run, written to fuzz_3.txt
+invariants: all ok (checked after 0 commands)
+root $ fuzz 3 1
+fuzz 3: 1 command run, written to fuzz_3.txt
+invariants: all ok (checked after 1 command)
+root $ fuzz 0011 2
+fuzz 11: 2 commands run, written to fuzz_11.txt
+invariants: all ok (checked after 2 commands)
+root $ fuzz 7
+error: usage: fuzz <seed> <count>
+root $ fuzz -1 5
+error: usage: fuzz <seed> <count>
+root $ fuzz 7 5 x
+error: usage: fuzz <seed> <count>
+root $ check on
+root $ fuzz 5 20
+fuzz 5: 20 commands run, written to fuzz_5.txt
+invariants: all ok (checked after 20 commands)
+root $ check off
+invariants: all ok (checked after 1 command)
+allocations: N made, N freed, 0 live

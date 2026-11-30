@@ -1,0 +1,17 @@
+# The fuzzer runs on its own engine, so this one stays empty
+fuzz 6 400
+ls
+pwd
+# Count 0 writes an empty file; one command is singular
+fuzz 3 0
+fuzz 3 1
+# The seed is a number, so leading zeros are dropped (D85)
+fuzz 0011 2
+# Usage
+fuzz 7
+fuzz -1 5
+fuzz 7 5 x
+# With this console's checker on, the fuzz line counts as one command
+check on
+fuzz 5 20
+check off

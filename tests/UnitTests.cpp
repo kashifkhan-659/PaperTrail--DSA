@@ -20,6 +20,7 @@
 #include "../src/CommitDag.h"
 #include "../src/Engine.h"
 #include "../src/Console.h"
+#include "../src/Fuzzer.h"
 
 struct Tagged {
     int key = 0;
@@ -2943,6 +2944,84 @@ static void testCheckerEmbedsAndStop() {
     checkText(summary.text, "invariants: all ok (checked after 1 command)\n", "checker: summary at the end");
 }
 
+//Replays a fuzz file on a fresh program with the checker on and returns everything it printed
+static std::string replayFuzzFile(const char* path) {
+    TextCollector collected;
+    std::ostream out(&collected);
+    {
+        Engine engine(defaultBplusOrder, out);
+        Console console(engine, out, out, true);
+        console.executeLine("check on");
+        console.executeLine(std::string("run ") + path);
+        console.finish();
+    }
+    return collected.text;
+}
+
+static int countOf(const std::string& text, const std::string& part) {
+    int count = 0;
+    for (std::string::size_type at = text.find(part); at != std::string::npos; at = text.find(part, at + 1))
+        count++;
+    return count;
+}
+
+static void testFuzzer() {
+    std::ostream nullOut(nullptr);
+
+    //Seed 6 meets three merge conflicts in its first 400 commands
+    TextCollector summary;
+    std::ostream summaryOut(&summary);
+    Fuzzer fuzzer(6);
+    check(fuzzer.run(400, summaryOut, summaryOut), "fuzzer: 400 commands pass the checker");
+    checkText(summary.text, "fuzz 6: 400 commands run, written to fuzz_6.txt\n"
+              "invariants: all ok (checked after 400 commands)\n", "fuzzer: summary lines");
+
+    //The file replays the same run: same output twice, the answers are read as answers, all ok with order 4
+    std::string first = replayFuzzFile("fuzz_6.txt");
+    std::string second = replayFuzzFile("fuzz_6.txt");
+    check(first == second, "fuzzer: two replays print the same");
+    checkEqual(countOf(first, "choose keep or take (or abort): "), 3, "fuzzer: the replay meets the three conflicts");
+    checkEqual(countOf(first, "unknown command"), 0, "fuzzer: no answer is read as a command");
+    checkEqual(countOf(first, "invariants: all ok (checked after 401 commands)"), 1,
+               "fuzzer: the replay passes the checker (400 commands and the run line)");
+
+    //Same seed, same file
+    TextCollector again;
+    std::ostream againOut(&again);
+    Fuzzer repeat(6);
+    repeat.run(400, againOut, againOut);
+    check(replayFuzzFile("fuzz_6.txt") == first, "fuzzer: the same seed writes the same file");
+
+    //The console asks the override for merge answers instead of its input
+    Engine world(defaultBplusOrder, nullOut);
+    Console console(world, nullOut, nullOut, false);
+    Document* notes = forkedAbc(console, world);
+    console.executeLine("open other.txt");
+    console.executeLine("as carol edit 1 \"A2.\"");
+    console.executeLine("save");
+    console.executeLine("open notes.txt");
+    console.executeLine("as alice edit 1 \"A3.\"");
+    console.executeLine("save");
+    const char* take[] = {"take"};
+    ScriptedAnswers answers(take, 1);
+    console.answerOverride = &answers;
+    console.executeLine("merge other.txt into notes.txt");
+    checkEqual(answers.readCount(), 1, "fuzzer: the override answered the conflict");
+    checkText(notes->text.find(1)->text, "A2.", "fuzzer: the override's take was applied");
+
+    //The cached snapshot keeps the links of its head; a save must give the graph check the new link
+    InvariantChecker reused;
+    std::string name;
+    std::string detail;
+    check(reused.checkAll(world, name, detail), "fuzzer: checker passes after the merge");
+    console.executeLine("as alice add \"See [[other.txt]].\"");
+    console.executeLine("save");
+    check(reused.checkAll(world, name, detail), "fuzzer: cached checker sees the new link after save");
+    world.links.removeReference(1, 2, "/other.txt", 1);
+    check(!reused.checkAll(world, name, detail) && name == "link-graph", "fuzzer: cached links still checked");
+    world.links.addReference(1, 2, "/other.txt", 1);
+}
+
 int main() {
     testDynamicArray();
     testRingQueue();
@@ -2978,6 +3057,7 @@ int main() {
     testCheckerCorruption();
     testCheckerMoreFailures();
     testCheckerEmbedsAndStop();
+    testFuzzer();
     std::cout << "unit tests: " << passed << " passed, " << failed << " failed\n";
     bool clean = printAllocationReport(std::cout);
     return failed == 0 && clean ? 0 : 1;

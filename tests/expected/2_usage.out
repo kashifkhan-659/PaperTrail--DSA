@@ -228,7 +228,8 @@ formula  : 0.82%   (1 - e^(-kn/m))^k
 measured : 0.83%   (83 of 10000 queries answered "probably present")
 root $ check on
 root $ fuzz 42 10
-error: not available yet
+fuzz 42: 10 commands run, written to fuzz_42.txt
+invariants: all ok (checked after 10 commands)
 root $ broken
 root $ authors
 error: no document is open
