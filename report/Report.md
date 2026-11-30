@@ -9,7 +9,9 @@ written in C++17 with our own data structures (no STL containers or algorithms, 
 4. a walkthrough of the marking rubric, pointing at code and tests (appendix).
 
 Build: `make` (or `mingw32-make` on Windows), or by hand
-`g++ -std=c++17 -Wall -Wextra -pedantic -O2 -o papertrail src/*.cpp`. Tests: `sh tests/run_tests.sh`.
+`g++ -std=c++17 -Wall -Wextra -pedantic -O2 -o papertrail src/*.cpp`. On Windows (MSYS2) add `-static`, which the
+Makefile does by itself. Linked dynamically, the C++ runtime DLL allocates through its own `operator new`, so our
+allocation tracker gives wrong counts, and the exe does not start outside MSYS2. Tests: `sh tests/run_tests.sh`.
 
 ---
 
@@ -29,9 +31,11 @@ over all inserts is O(1) per insert. Keys are hashed with `intHash` (numbers) or
 `Explorer::resolve(path)` (`Explorer.cpp`) does not walk the folder tree. The explorer keeps a hash map `pathTable`
 from absolute path to `FsNode*` for every live file and folder. `resolve` builds the absolute path segment by segment
 and looks each prefix up in the table, so a path of d segments costs d hash lookups. Each lookup is O(1) expected plus
-O(L) to hash the string. Since d ≤ L, the whole call is O(L): it depends on how long the path is, not on how many
-files exist. Paths are at most a few hundred characters, so in terms of the number of documents this is O(1) expected.
-`childNamed` is one lookup. A relative path first needs the cwd's absolute path (`absolutePath`, O(depth)).
+O(L) to build and hash the prefix string, so the whole call is O(d · L), at most O(L²) characters of work. That
+depends only on how long the path is, never on how many files or folders exist. Paths are short (names are at most 32
+characters), so in terms of the number of documents this is O(1) expected. `childNamed` is one lookup. A relative path
+(and each `..`) first needs an absolute path from `absolutePath`, which walks up the parents and prepends each name,
+O(depth · L).
 
 The table only holds live items: `Explorer::moveToBin` removes a subtree's paths and `restoreFromBin` adds them back,
 both O(size of the subtree).
@@ -49,7 +53,7 @@ nodes has height at most about 1.44 log2(N + 2). So select is O(log N). Every co
 `LineTree::rank` starts with `size(left) + 1` and walks parent pointers up to the root. Whenever it comes up from a
 right child it adds the parent and the parent's left subtree. One O(1) step per level, so O(height) = O(log N). We
 need the node first: `DocText::lineNumberOf(lineId)` finds it through the LineID hash map in O(1) expected, so going
-from a LineID to its line number is O(log N) in total. `search`, `authors` and the merge warnings use this.
+from a LineID to its line number is O(log N) in total. `search` and the blocked-word warnings (`Engine::warnBlocked`, after edits and merges) use this.
 
 ### 1.4 Line insert — O(log N)
 
@@ -121,7 +125,8 @@ this save) and then checks only the targets that would get a **new** edge. For P
 Each target is added tentatively so later checks see it, and all of them are removed again at the end. When a
 document appears (`new`, `fork`, `restore`), `DocGraph::resolvePending` scans every vertex's pending list once and runs
 one cycle check per matching embed source, so O(V · (V + E)) in the worst case. In practice only a few pending
-entries match.
+entries match. A forked or restored document also adds its own references from its text
+(`Engine::addTextReferences`): one cycle check per embed it holds, O(embeds × (V + E)).
 
 ### 1.11 LCA — O(C)
 
@@ -147,13 +152,14 @@ through their first parent only, because a merge commit's own ops already hold e
 
 ### 1.13 Similarity report — O(P²S + P² log k)
 
-`Similarity::run` (`Similarity.cpp`):
+`Similarity::run` (`Similarity.cpp`). In this section only, k is the number of pairs asked for (`similar <k>`), as in
+the course's target. The number of Bloom hashes is written out as 7.
 
 1. For each live document, `buildShingles` tokenizes the working text, joins each run of 3 tokens into a shingle,
    keeps distinct ones in a `HashSet` and a list, and builds a `BloomFilter` of 10 bits per shingle with 7 hashes.
    That is linear in the document's tokens, so O(P·S) over all documents.
 2. For each of the P(P − 1)/2 pairs, `contained` is called twice. It walks one side's S shingles and asks the other
-   side's filter (O(k), k = 7 is a constant) and exact set (O(1) expected), so each pair is O(S) and all pairs are
+   side's filter (7 bit checks, a constant) and exact set (O(1) expected), so each pair is O(S) and all pairs are
    O(P²S).
 3. Each qualifying pair is offered to our `MinHeap` limited to k entries. `offer` sifts up or down in a heap of size
    at most k, O(log k), so all pairs cost O(P² log k).
@@ -167,9 +173,13 @@ O(P·S + P²S + P² log k) = O(P²S + P² log k).
 
 - **Save**: `EditCommands::save` → `CommitDag::createCommit` copies the staged ops and the parent's 4 KB Bloom filter
   and adds the tokens of the new texts. `Engine::updateDerived` then updates the index and graphs once per op
-  (`indexOp`, `graphOp`). So a save costs O(ops × tokens per line × log_m T) on top of the 4 KB filter copy.
-- **Merge** (`Merger::run`): stamping both sides is O(C). Replaying the incoming commits on a working copy is
-  O(ops × log N), plus `findEmbedCycle` as in 1.10.
+  (`indexOp`, `graphOp`). Per op, the line's distinct tokens are found with a plain scan (`distinctTokens`,
+  `hasToken`), O(t²) for t tokens; a line has at most 200 characters, so t ≤ 100. Each token then costs one B+ tree
+  path, O(log_m T), plus the shift inside its sorted posting list, O(list length). So a save costs
+  O(ops × (t² + t × (log_m T + list length))) on top of the 4 KB filter copy.
+- **Merge** (`Merger::run`): stamping both sides is O(C). The working copy starts as a copy of the target's text
+  (`DocText::copyFrom`, O(N)). Replaying the incoming commits on it is O(ops × log N), plus `findEmbedCycle` as in
+  1.10 and the same index and graph updates as a save.
 - **emptybin**: `BPlusTree::purgeFiles` removes all postings of the binned documents in one walk along the leaf chain,
   then removes the emptied keys. `CommitDag::release` frees commits whose reference count reaches 0. It uses an
   explicit `Stack`, so a long history cannot overflow the call stack.
