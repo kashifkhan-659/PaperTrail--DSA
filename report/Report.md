@@ -136,10 +136,11 @@ path, and runs one cycle check per embed of a live document, O(N + embeds × (V 
 `CommitDag::lowestCommonAncestor(a, b, …)` (`CommitDag.cpp`) calls `stampAncestors` once for each head.
 `stampAncestors` is an iterative DFS over both parent pointers with a `Stack`. It writes the current traversal number
 into `stampA` (or `stampB`) and skips commits already stamped in this traversal, so each commit reachable from that
-head is expanded once. Each commit has at most two parents, so the edges are at most 2C. The traversal number goes up
-by one per call, so we never have to clear old stamps. A final pass over the commits visited from `a` keeps those
-also stamped from `b` and picks the deepest (ties: lowest id). That is O(C) as well, where C is the number of commits
-reachable from the two heads. The same pass fills the "ahead" lists that `merge` and `common` use.
+head is expanded once. Each commit has at most two parents, so the edges are at most 2C. `lowestCommonAncestor` raises
+the traversal number by one before its two stamping passes, so we never have to clear old stamps. A pass over the
+commits visited from `a` keeps those also stamped from `b` and picks the deepest (ties: lowest id), and puts the rest
+in `a`'s "ahead" list; a second pass over the commits visited from `b` fills `b`'s ahead list. Both are O(C), where C
+is the number of commits reachable from the two heads. `merge` and `common` use the ahead lists.
 
 `common` then sorts both ahead lists newest first with our merge sort (`stableSort`), so the command is
 O(C + C log C). `CommitDag::isAncestor` is one stamping pass, O(C).
@@ -190,8 +191,10 @@ O(total text + P²S + P² log k), and the P²S term dominates once there are a f
   then removes the emptied keys. `CommitDag::release` frees commits whose reference count reaches 0. It uses an
   explicit `Stack`, so a long history cannot overflow the call stack.
 - **Invariant checker** (`InvariantChecker::checkAll`, only with `check on`): every check walks all saved text of every
-  document (live and binned), every AVL tree, the B+ tree and both graphs. It is linear in the size of the whole world
-  and runs after every command. To keep it fast, the snapshot of each document's saved text (and its tokens and
+  document (live and binned), every AVL tree, the B+ tree and both graphs. It is close to linear in the size of the
+  whole world: each saved token costs one B+ tree lookup and a binary search in its posting list, and the graph check
+  finds a document's target paths with a linear search (quadratic in the targets of one document). It runs after
+  every command. To keep it fast, the snapshot of each document's saved text (and its tokens and
   link/embed targets) is cached by head commit id and rebuilt only when the head changes. That cache is safe because
   commits never change after they are created. The checker trusts it, so a bug that changed an old commit's ops would
   only show when the head moved. With the checker on, `fuzz 42 5000` takes about 7 s on our machine. Replaying the same
