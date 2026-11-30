@@ -307,6 +307,37 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `2_usage`'s `check on` now turns the checker on, so the script ends with `invariants: all ok (checked after 10
   commands)`. `check` is gone from `Console::checkLaterCommand`; only `fuzz` is left there.
 
+- 6c: `Console::checkLaterCommand` is gone (no `not available yet` stub is left); `fuzz` is `Console::fuzz`.
+  `Console::answerOverride` (nullptr unless the fuzzer set it) answers merges instead of the input.
+- 6c checker speed-up: each `Snapshot` keeps its lines' distinct tokens and raw link/embed targets, built once per head
+  (a changed head gets a new Snapshot, no `clear()`). `fuzz 42 5000` went from about 18 s to 5 to 6 s; without the
+  checker the same commands take about 1 s. Remaining cost per check: B+ finds (index), the graph rebuild, the AVL walk.
+- The fuzzer writes `fuzz_<seed>.txt` in the current folder; `run_tests.sh` and the unit tests leave `fuzz_40.txt`,
+  `fuzz_3.txt`, `fuzz_4.txt`, `fuzz_11.txt`, `fuzz_5.txt`, `fuzz_106.txt` and `fuzz_42.txt` (from `2_usage`) in the repo
+  root (gitignored). A script named `fuzz_<seed>.txt` that runs `fuzz <seed> ...` truncates itself while it is read
+  (third 6c review); not guarded, nobody does that on purpose.
+- No automated replay covers an `abort` answer (`fuzz_40.txt` has take, take, keep); seeds 1 and 7 have one each and
+  replay correctly by hand. `fuzz 5 100000` takes 5 to 7 minutes.
+- Fuzz replay works from a script because answers are plain lines; a replay that went another way would read an
+  answer as a command (`unknown command "keep"`), which `run_tests.sh` and `testFuzzer` look for.
+- Fuzzer tuning facts: random documents rarely merge (unrelated, or "already up to date"), so it keeps fork families
+  and asks `isAncestor` first. `isAncestor` takes a traversal number; the fuzzer calls it between commands only, never
+  inside one, so it does not interleave with an LCA. Seed 40 meets three conflicts in its first 400 commands (seed 6
+  did before the `Lcg::below` fix).
+- `Lcg::below` uses the top 15 bits (`next() >> 16`): with `next() % limit` the lowest bit alternated, so keep/take
+  answers strictly alternated and every "half the time" choice followed a pattern (review of 6c). Limits must stay
+  below 32768 (the fuzzer's largest is lines + 1 = 5,001).
+- An embed by bare name can be the open document's own name; the fuzzer swaps it for `d0.txt` (never created, so a
+  pending embed). Seed 106's 39th command was a self-embed before (second 6c review, `testFuzzer`).
+- Paths the fuzzer never reaches (for the 6d report): `_restored` names and "already exists" (names are never
+  reused), `ls` sort keys, relative `cd`/`open` with `..`, `fptest`, `run`, `similar` with k other than 3, the
+  5,000-line limit. `fuzz 5 100000` passes in about 5 minutes and writes a 2.2 MB file.
+- For the 6d report: the replay runs with B+ order 4 and the fuzz run with order 3 (PRD C2), so an order-3-only fault
+  shows in the fuzz run but not in a checked replay. `fuzz` count is capped at 100,000 (D85); 20,000 commands take
+  about 36 s with the checker, since every check walks all saved text.
+- The D47 path through `fuzz` (an invariant failure inside a fuzz run) cannot be reached without corrupting the fuzz
+  engine, which only lives inside `Fuzzer::run`; it is the same `stopRequested` path the 6b tests cover.
+
 ## 11. Progress log
 | Step | Status | Commit | Notes |
 |------|--------|--------|-------|
@@ -323,11 +354,11 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
 | 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 64 script/keyboard/command-line tests pass, 0 live; D80–D83; two Fix commits (reviews: fptest limits, D80 and D81 tests; `6a_review` for digit words, aborted merges and 1-of-8 rounding) |
 | 6b checker | done | Step 6b: invariant checker; four Fix commits (three reviews) | 689 unit tests (76 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
-| 6c fuzzer | pending | | |
+| 6c fuzzer | done | Step 6c: seeded fuzzer and replay; two Fix commits (reviews: generator low bits, replay answer check, count cap; self-embed by name) | 705 unit tests (16 new: summary lines, replay twice with answers and the checker, same seed same file, answerOverride, cached links after save), 69 script/keyboard/command-line tests pass (new `6c_fuzz`, `6c_replay`), 0 live; seeds 1, 42, 7, 2026 × 5,000 all ok in 5–6 s each; the fuzzer found no engine bug; D85 |
 | 6d report + audit | pending | | |
 
 ## 12. Decision log
-The full list is PRD §6 (D1–D84) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
+The full list is PRD §6 (D1–D85) and PRD §10 (conflicts C1–C5). Add new decisions there and one line here:
 | Date | ID | Decision | Why |
 |------|----|----------|-----|
 | 2026-11-22 | – | Hybrid phases: steps 1+2 share gate G1-2; phases 3–6 split into sub-steps | user's third option |
@@ -376,6 +407,10 @@ The full list is PRD §6 (D1–D84) and PRD §10 (conflicts C1–C5). Add new de
 | 2026-11-30 | D83 | fptest m, n ≤ 1,000,000 and k ≤ 64 | review: a huge k or n hung the program, a huge m took 1 GB |
 | 2026-11-30 | – | `Blocklist::block/unblock` return the lowercased word; `blockedLineCount` is not const | the command prints the word it stored; `isBlocked` may count avoided lookups |
 | 2026-11-30 | D84 | every command line run with the checker on counts (failed ones, `run` after its script if the checker was on when it started, `exit`); `check` lines never | every line ticks; review: a run that turns the checker on was counted |
+| 2026-11-30 | D85 | fuzz seed printed without leading zeros, count 0 to 100,000, failure stops the program | same number rules as D63/D71; D47 already says what a failure does; review: a huge count ran for days |
+| 2026-11-30 | – | `Lcg::below` takes the high bits | review: the low bit alternated, so answers alternated |
+| 2026-11-30 | – | checker snapshots cache tokens and link/embed targets per head | `fuzz 42 5000` took 18 s, mostly re-tokenizing unchanged saved text |
+| 2026-11-30 | – | fuzzer tracks fork families and uses `isAncestor` to choose merges | random pairs gave almost only "share no common ancestor" and "already up to date" |
 | 2026-11-30 | – | `BPlusTree::rootNode()` instead of `collectAll`; the filter test lives only in `bloom-false-negative` | the checker walks the leaf chain itself; a filter fault would otherwise always show as `bplus-posting` |
 
 ## 13. Questions we might ask on Google Classroom

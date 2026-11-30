@@ -49,5 +49,26 @@ done
 compare 2_missing_script
 ./papertrail a b | tr -d '\r' | sed -E "$normalise" > tests/out/2_two_arguments.out
 compare 2_two_arguments
+
+#Replay: 6c_fuzz wrote fuzz_40.txt; two fresh runs of it must print the same and end with 0 live. If the replay went
+#another way than the fuzz run, an answer would be read as a command, or a command as an answer: so every answer in
+#the file must meet exactly one question, and no question may be asked again
+./papertrail fuzz_40.txt | tr -d '\r' > tests/out/6c_replay_a.out
+./papertrail fuzz_40.txt | tr -d '\r' > tests/out/6c_replay_b.out
+answers=$(tr -d '\r' < fuzz_40.txt | grep -cE '^(keep|take|abort)$')
+questions=$(grep -o 'choose keep or take (or abort): ' tests/out/6c_replay_a.out | wc -l)
+if diff tests/out/6c_replay_a.out tests/out/6c_replay_b.out > tests/out/6c_replay.diff 2>&1 &&
+    tail -n 1 tests/out/6c_replay_a.out | grep -q ' 0 live$' &&
+    [ "$answers" -gt 0 ] && [ "$answers" -eq "$questions" ] &&
+    ! grep -q 'choose keep, take or abort' tests/out/6c_replay_a.out &&
+    ! grep -q '^error: unknown command' tests/out/6c_replay_a.out
+then
+    passed=$((passed + 1))
+    echo "PASS 6c_replay"
+else
+    failed=$((failed + 1))
+    status=1
+    echo "FAIL 6c_replay (tests/out/6c_replay.diff)"
+fi
 echo "scripts: $passed passed, $failed failed"
 exit $status

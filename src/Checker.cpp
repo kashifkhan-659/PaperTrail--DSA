@@ -52,23 +52,31 @@ void InvariantChecker::clearCache() {
     cache.clear();
 }
 
-const DocText& InvariantChecker::savedText(const Engine& engine, const Document* doc) {
+const Snapshot& InvariantChecker::snapshotOf(const Engine& engine, const Document* doc) {
     Snapshot** found = cache.find(doc->fileId);
-    Snapshot* snapshot;
-    if (found != nullptr)
-        snapshot = *found;
-    else
-    {
-        snapshot = new Snapshot;
-        cache.put(doc->fileId, snapshot);
-    }
     //Commits never change and their IDs are never reused, so the same head means the same text
-    if (snapshot->headId != doc->head->id)
+    if (found != nullptr && (*found)->headId == doc->head->id)
+        return **found;
+    if (found != nullptr)
+        delete *found;
+    Snapshot* snapshot = new Snapshot;
+    cache.put(doc->fileId, snapshot);
+    snapshot->headId = doc->head->id;
+    engine.replaySavedText(doc->head, snapshot->text);
+    for (LineNode* line = snapshot->text.first(); line != nullptr; line = LineTree::next(line))
     {
-        engine.replaySavedText(doc->head, snapshot->text);
-        snapshot->headId = doc->head->id;
+        int before = snapshot->tokens.size();
+        distinctTokens(line->text, snapshot->tokens);
+        for (int i = before; i < snapshot->tokens.size(); i++)
+            snapshot->tokenLines.push(line->lineId);
+        scanLinks(line->text, snapshot->links);
+        scanEmbeds(line->text, snapshot->embeds);
     }
-    return snapshot->text;
+    return *snapshot;
+}
+
+const DocText& InvariantChecker::savedText(const Engine& engine, const Document* doc) {
+    return snapshotOf(engine, doc).text;
 }
 
 bool InvariantChecker::checkAll(const Engine& engine, std::string& name, std::string& detail) {
@@ -223,19 +231,15 @@ bool InvariantChecker::checkIndex(const Engine& engine, std::string& name, std::
         const Document* doc = documentWithId(engine, id);
         if (doc == nullptr)
             continue;
-        const DocText& text = savedText(engine, doc);
-        for (LineNode* line = text.first(); line != nullptr; line = LineTree::next(line))
+        const Snapshot& snapshot = snapshotOf(engine, doc);
+        for (int i = 0; i < snapshot.tokens.size(); i++)
         {
-            DynamicArray<std::string> tokens;
-            distinctTokens(line->text, tokens);
-            for (int i = 0; i < tokens.size(); i++)
-            {
-                if (!hasPosting(engine.index.find(tokens.get(i)), id, line->lineId))
-                    return fail(name, detail, "bplus-posting", "token " + tokens.get(i) + ", F" +
-                                std::to_string(id) + " " + lineName(line) + ", missing from the index");
-            }
-            expected += tokens.size();
+            if (!hasPosting(engine.index.find(snapshot.tokens.get(i)), id, snapshot.tokenLines.get(i)))
+                return fail(name, detail, "bplus-posting", "token " + snapshot.tokens.get(i) + ", F" +
+                            std::to_string(id) + " L" + std::to_string(snapshot.tokenLines.get(i)) +
+                            ", missing from the index");
         }
+        expected += snapshot.tokens.size();
     }
 
     const BPlusNode* first = engine.index.rootNode();
@@ -285,17 +289,12 @@ bool InvariantChecker::checkFilters(const Engine& engine, std::string& name, std
         const Document* doc = documentWithId(engine, id);
         if (doc == nullptr)
             continue;
-        const DocText& text = savedText(engine, doc);
-        for (LineNode* line = text.first(); line != nullptr; line = LineTree::next(line))
+        const DynamicArray<std::string>& tokens = snapshotOf(engine, doc).tokens;
+        for (int i = 0; i < tokens.size(); i++)
         {
-            DynamicArray<std::string> tokens;
-            distinctTokens(line->text, tokens);
-            for (int i = 0; i < tokens.size(); i++)
-            {
-                if (!doc->head->filter.mightContain(tokens.get(i)))
-                    return fail(name, detail, "bloom-false-negative", doc->name() + ", token " + tokens.get(i) +
-                                " is not in the filter of head " + commitName(doc->head));
-            }
+            if (!doc->head->filter.mightContain(tokens.get(i)))
+                return fail(name, detail, "bloom-false-negative", doc->name() + ", token " + tokens.get(i) +
+                            " is not in the filter of head " + commitName(doc->head));
         }
     }
     return true;
@@ -320,27 +319,20 @@ bool InvariantChecker::checkGraph(const Engine& engine, const DocGraph& graph, b
 
         DynamicArray<std::string> paths;
         DynamicArray<int> counts;
-        const DocText& text = savedText(engine, doc);
-        for (LineNode* line = text.first(); line != nullptr; line = LineTree::next(line))
+        const Snapshot& snapshot = snapshotOf(engine, doc);
+        const DynamicArray<std::string>& targets = embedGraph ? snapshot.embeds : snapshot.links;
+        for (int i = 0; i < targets.size(); i++)
         {
-            DynamicArray<std::string> targets;
-            if (embedGraph)
-                scanEmbeds(line->text, targets);
-            else
-                scanLinks(line->text, targets);
-            for (int i = 0; i < targets.size(); i++)
+            std::string path = engine.linkPath(doc, targets.get(i));
+            int slot = 0;
+            while (slot < paths.size() && paths.get(slot) != path)
+                slot++;
+            if (slot == paths.size())
             {
-                std::string path = engine.linkPath(doc, targets.get(i));
-                int slot = 0;
-                while (slot < paths.size() && paths.get(slot) != path)
-                    slot++;
-                if (slot == paths.size())
-                {
-                    paths.push(path);
-                    counts.push(0);
-                }
-                counts.get(slot)++;
+                paths.push(path);
+                counts.push(0);
             }
+            counts.get(slot)++;
         }
 
         int edges = 0;

@@ -1,11 +1,13 @@
 #include "Console.h"
 #include "CommandError.h"
 #include "TextUtils.h"
+#include "Fuzzer.h"
 #include <fstream>
 
 Console::Console(Engine& world, std::ostream& output, std::ostream& toolOutput, bool echoScripts)
-    : exitRequested(false), stopRequested(false), engine(world), out(output), toolOut(toolOutput), echo(echoScripts),
-      scriptDepth(0), input(nullptr), files(world), edits(world), history(world), queries(world) {}
+    : exitRequested(false), stopRequested(false), answerOverride(nullptr), engine(world), out(output),
+      toolOut(toolOutput), echo(echoScripts), scriptDepth(0), input(nullptr), files(world), edits(world),
+      history(world), queries(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
@@ -205,7 +207,7 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
     else if (word == "common")
         history.common(cmd);
     else if (word == "merge")
-        history.merge(cmd, *this);
+        history.merge(cmd, answerOverride != nullptr ? *answerOverride : *this);
     else if (word == "search")
         queries.search(cmd);
     else if (word == "backlinks")
@@ -233,26 +235,30 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
     }
     else if (word == "check")
         check(cmd);
+    else if (word == "fuzz")
+        fuzz(cmd);
     else if (word == "exit")
     {
         requireWords(cmd, 1, 1, "exit");
         exitRequested = true;
     }
-    else if (!checkLaterCommand(cmd))
+    else
         throw CommandError("unknown command \"" + word + "\"");
 }
 
-//Commands built in later steps: the word is known, the arguments are checked, then "not available yet"
-bool Console::checkLaterCommand(const CommandLine& cmd) {
-    std::string word = cmd.words.get(0);
-    if (word == "fuzz")
+//A failed fuzz run stops this program too (D47)
+void Console::fuzz(const CommandLine& cmd) {
+    const char* usage = "fuzz <seed> <count>";
+    requireWords(cmd, 3, 3, usage);
+    long long seed = numberArgument(cmd, 1, usage);
+    long long count = numberArgument(cmd, 2, usage);
+    if (count > maxFuzzCommands)
+        throwUsage(usage);
+    out.flush();
+    Fuzzer fuzzer(seed);
+    if (!fuzzer.run(count, out, toolOut))
     {
-        const char* usage = "fuzz <seed> <count>";
-        requireWords(cmd, 3, 3, usage);
-        numberArgument(cmd, 1, usage);
-        numberArgument(cmd, 2, usage);
+        stopRequested = true;
+        exitRequested = true;
     }
-    else
-        return false;
-    throw CommandError("not available yet");
 }
