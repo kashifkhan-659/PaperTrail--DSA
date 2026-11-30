@@ -9,7 +9,7 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ## 1. Current state
 - **Phase / step:** Step 6b (invariant checker) done; gate G6b passed and `step-6b` is merged into `main`.
 - **Next step:** **Step 6c — Fuzzer and replay** (Plan.md §4), then 6d.
-- **Last step commits:** `Step 6b: invariant checker` and two `Fix:` commits from the two reviews.
+- **Last step commits:** `Step 6b: invariant checker` and four `Fix:` commits from the three reviews.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
 - **Tests:** `unit tests: 665 passed, 0 failed`, `0 live`; `scripts: 67 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
