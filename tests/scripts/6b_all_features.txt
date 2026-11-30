@@ -1,0 +1,53 @@
+# Step 6b: every kind of change with the checker on; it stays quiet until the summary
+check on
+mkdir notes
+cd notes
+new a.txt
+new b.txt
+open a.txt
+as alice add "Apples and pears."
+as alice add "See [[b.txt]] for more."
+as bob insert 1 "Fresh fruit list."
+as bob edit 2 "Apples, pears and plums."
+save
+as carol add "Draft line."
+discard
+star a.txt
+# A fork that edits, deletes and embeds, merged back with one conflict
+fork a.txt c.txt
+open c.txt
+as dave edit 1 "Fresh fruit list, checked."
+as dave delete 3
+as dave add "{{embed:b.txt}}"
+save
+open a.txt
+as alice edit 1 "Fruit list."
+save
+merge c.txt into a.txt
+keep
+search fruit
+# Blocklist
+block plums
+as erin add "More plums here."
+save
+unblock plums
+block spam
+# A document with a link and an embed goes to the bin and comes back; a fork is freed for good
+cd /
+new d.txt
+open d.txt
+as frank add "Link to [[/notes/b.txt]] and {{embed:/notes/a.txt}}."
+save
+rm d.txt
+restore 1
+cd notes
+rm c.txt
+emptybin
+# Links back, and an embed that would close a cycle
+open b.txt
+as gina add "Back to [[a.txt]]."
+save
+backlinks
+as gina embed a.txt
+show
+check off

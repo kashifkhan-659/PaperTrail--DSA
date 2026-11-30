@@ -11,12 +11,13 @@ static int runPaperTrail(int argc, char* argv[]) {
         return 1;
     }
     Engine engine(defaultBplusOrder, std::cout);
-    Console console(engine, std::cout, true);
+    Console console(engine, std::cout, std::cout, true);
     if (argc == 2)
         console.runTopScript(argv[1]);
     else
         console.runInteractive(std::cin);
-    return 0;
+    console.finish();
+    return console.stopRequested ? 1 : 0;
 }
 
 int main(int argc, char* argv[]) {

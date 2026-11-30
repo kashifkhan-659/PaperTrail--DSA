@@ -1,0 +1,3 @@
+# Helper for 6b_check: turns the checker on inside a run, so the run line itself is not counted
+check on
+pwd

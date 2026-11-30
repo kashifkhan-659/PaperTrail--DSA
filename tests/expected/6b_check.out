@@ -1,0 +1,72 @@
+root $ check on
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice add "Hi."
+staged InsertLine(L1)
+root > a.txt $ check off
+invariants: all ok (checked after 3 commands)
+root > a.txt $ check off
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 2 commands)
+root > a.txt $ check
+error: usage: check on|off
+root > a.txt $ check maybe
+error: usage: check on|off
+root > a.txt $ check on off
+error: usage: check on|off
+root > a.txt $ check on
+root > a.txt $ check maybe
+error: usage: check on|off
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 1 command)
+root > a.txt $ check on
+root > a.txt $ cd missing
+error: missing does not exist
+root > a.txt $ run tests/scripts/run/6b_inner.txt
+root > a.txt $ pwd
+/
+root > a.txt $ mkdir sub
+root > a.txt $ check off
+invariants: all ok (checked after 4 commands)
+root > a.txt $ run tests/scripts/run/6b_turn_on.txt
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 2 commands)
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ run tests/scripts/run/6b_off_on.txt
+root > a.txt $ check off
+invariants: all ok (checked after 1 command)
+root > a.txt $ check on
+root > a.txt $ pwd
+/
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 3 commands)
+root > a.txt $ check on
+root > a.txt $ run tests/scripts/run/6b_turn_off.txt
+root > a.txt $ pwd
+/
+root > a.txt $ check off
+invariants: all ok (checked after 1 command)
+root > a.txt $ check on
+root > a.txt $ save
+saved c2 (1 op)
+root > a.txt $ exit
+invariants: all ok (checked after 2 commands)
+allocations: N made, N freed, 0 live

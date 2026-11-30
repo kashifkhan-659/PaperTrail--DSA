@@ -585,6 +585,10 @@ bool BPlusTree::checkNode(const BPlusNode* node, int depth, const std::string* l
     return true;
 }
 
+BPlusNode* BPlusTree::rootNode() const {
+    return root;
+}
+
 std::string BPlusTree::dump() const {
     std::string text;
     DynamicArray<const BPlusNode*> level;

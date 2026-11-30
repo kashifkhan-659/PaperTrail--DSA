@@ -10,13 +10,15 @@
 #include "HistoryCommands.h"
 #include "QueryCommands.h"
 #include "Merger.h"
+#include "Checker.h"
 
 const int maxScriptDepth = 16;
 
 //Reads command lines from the keyboard or scripts, ticks, dispatches and prints every error
 class Console : public AnswerSource {
 public:
-    Console(Engine& world, std::ostream& output, bool echoScripts);
+    //Invariant failures and the checker summary go to toolOutput
+    Console(Engine& world, std::ostream& output, std::ostream& toolOutput, bool echoScripts);
     Console(const Console&) = delete;
     Console& operator=(const Console&) = delete;
 
@@ -27,12 +29,17 @@ public:
     std::string prompt() const;
     //Next line of the current input that is not blank or a comment; false at its end
     bool readAnswer(std::string& answer) override;
+    //The checker summary at the end of the program, if the checker is on
+    void finish();
 
     bool exitRequested;
+    bool stopRequested;   //An invariant failed (D47)
+    InvariantChecker checker;
 
 private:
     Engine& engine;
     std::ostream& out;
+    std::ostream& toolOut;
     bool echo;
     int scriptDepth;
     std::istream* input;   //Keyboard or the innermost script; merge answers come from here
@@ -43,6 +50,8 @@ private:
 
     void runScript(const std::string& path);
     void dispatch(const CommandLine& cmd, const std::string& line);
+    void check(const CommandLine& cmd);
+    void printCheckSummary();
     bool checkLaterCommand(const CommandLine& cmd);
 };
 

@@ -7,36 +7,37 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ---
 
 ## 1. Current state
-- **Phase / step:** Step 6a (blocklist, similarity checker, fptest) done; gate G6a passed and `step-6a` is merged
-  into `main`.
-- **Next step:** **Step 6b — Invariant checker** (Plan.md §4), then 6c.
-- **Last step commits:** `Step 6a: blocklist, similarity and fptest`, plus any `Fix:` commits from the gate/review.
+- **Phase / step:** Step 6b (invariant checker) done; gate G6b passed and `step-6b` is merged into `main`.
+- **Next step:** **Step 6c — Fuzzer and replay** (Plan.md §4), then 6d.
+- **Last step commits:** `Step 6b: invariant checker` and two `Fix:` commits from the two reviews.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 613 passed, 0 failed`, `0 live`; `scripts: 64 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 665 passed, 0 failed`, `0 live`; `scripts: 67 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing.
-- **Branches:** `main` (gated work). `step-2` to `step-6a` are merged and can be deleted.
+- **Branches:** `main` (gated work). `step-2` to `step-6b` are merged and can be deleted.
 
 ## 2. Last session summary
-- `CountingBloomFilter` in Bloom.h/.cpp (byte counters, saturate at 15, remove skips 15 and 0, `saturatedCount`).
-- New `src/Blocklist.h/.cpp`: counting filter (1024, 3) + exact `HashSet`, `block`/`unblock` lowercase and throw the
-  PRD errors, `isBlocked(token, countAvoided)`, `sortedWords` with `stableSort`.
-- Engine owns `blocklist`; `warnBlocked` is real (every token occurrence checked, one warning per distinct word,
-  current line number); `blockedLineCount` feeds the status line without counting avoided lookups. Merger warns
-  once per line still present after the merge (D81).
-- New `src/Similarity.h/.cpp`: shingles (w = 3) over the working text, `HashSet` + `BloomFilter(10n, 7)` per
-  document, containment both ways as fractions, threshold by cross multiplication, `MinHeap` top k with visit order
-  for ties, `fork-related (LCA cN)` from `lowestCommonAncestor`.
-- QueryCommands: `similar block unblock blocked fptest`; `Console::checkLaterCommand` now holds only `check fuzz`.
-- Decisions D80–D83 (exact column, merge warning order, fptest rounding, fptest upper limits from the review).
-- Tests: scripts `6a_block` (PRD 5.11 transcript), `6a_tokens`, `6a_merge`, `6a_similar`, `6a_fptest`, and from the review `6a_similar_exact` (D80) and the D81 order part of `6a_merge`, `6a_review` (digit words, a rejected embed and an aborted merge count nothing, 1 of 8 rounds to 13%); unit tests
-  `testCountingBloom`, `testBlocklist`, `testEngineBlocklist`; `2_usage` now prints real `similar`/`fptest` output.
+- New `src/Checker.h/.cpp`: `InvariantChecker` with `checkAll(const Engine&, name, detail)`, first failure wins, in
+  Architecture §7.1 order (AVL, line map, DAG, B+ structure, postings, filters, link graph, embed graph, embed cycle,
+  blocklist). Saved texts come from `replaySavedText`, cached per FileID and rebuilt only when the head id changes.
+- Graph check rebuilds each live document's references from its saved text and compares counts per path (edge +
+  pending, D38 pending embeds to live documents allowed), list sizes, in/out mirroring and totals; order is ignored.
+- Console: `check on|off` (D46), the checker runs after every other command line, `INVARIANT FAILED: <name>: <detail>`
+  goes to the new tool stream and stops the program (`stopRequested`, exit status 1, D47); `finish()` prints the
+  summary at the end of the program if the checker is still on. D84 says what counts.
+- `BPlusTree::rootNode()` (checker and tests); `Console(engine, out, toolOut, echo)`.
+- Tests: scripts `6b_check` (PRD 5.12 transcript, D46, usage, run, exit), `6b_all_features` (45 commands over every
+  structure with the checker on), keyboard `6b_keyboard` (summary at end of input); unit tests
+  `testCheckerCorruption` (one corruption per invariant) and `testCheckerEmbedsAndStop` (D38, embed cycle, D47).
+- Review fixes: a commit parent outside the DAG is `dag-acyclic`; the index check goes from the saved texts to the
+  index (7x faster on big documents); a `run` line counts only if the checker was on when it started (D84).
 
 ## 3. Next actions (handover to the next team member)
-1. `git pull` on `main`. Read Memory.md §10 (the new 6a lines) before starting 6b.
-2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 6b prompt from Plan.md §4.
-3. 6b: `InvariantChecker` with `check on|off`, `BPlusTree::collectAll`, the graph rebuild check that accepts D38
-   pending embeds and compares edges as multisets; the checker's blocked counts must pass `countAvoided = false`.
-4. Still open: the fuzzer's own `AnswerSource` and `fuzzBplusOrder` engine (6c).
+1. `git pull` on `main`. Read Memory.md §10 (the new 6b lines) before starting 6c.
+2. Start a fresh Claude Code session, paste the resume prompt from §5.2, then the Step 6c prompt from Plan.md §4.
+3. 6c: `Fuzzer` (its own `Engine(fuzzBplusOrder, nullOut)` and `Console(engine, nullOut, std::cout, false)` with the
+   checker on and `answerOverride`), the `fuzz` command (last `not available yet` stub), `fuzz_<seed>.txt`.
+4. Watch the checker's cost in fuzz runs: every check rescans all saved text (numbers and a cache plan in Memory.md
+   §10); the snapshot cache keeps freed documents until `check off`.
 5. Known, harmless: on Windows the Makefile target `papertrail` never exists (the linker writes `papertrail.exe`), so
    every test run relinks the exe.
 
@@ -67,7 +68,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 613 passed, 0 failed`, `allocations: … 0 live` and `scripts: 64 passed, 0 failed` (as of step 6a).
+`unit tests: 665 passed, 0 failed`, `allocations: … 0 live` and `scripts: 67 passed, 0 failed` (as of step 6b).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

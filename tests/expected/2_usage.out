@@ -227,7 +227,6 @@ fptest bloom m=640 k=7 n=64
 formula  : 0.82%   (1 - e^(-kn/m))^k
 measured : 0.83%   (83 of 10000 queries answered "probably present")
 root $ check on
-error: not available yet
 root $ fuzz 42 10
 error: not available yet
 root $ broken
@@ -247,4 +246,5 @@ root $ as alice edit 2 3 "Hi."
 error: usage: as <author> edit <n> "text"
 root $    pwd
 /
+invariants: all ok (checked after 10 commands)
 allocations: N made, N freed, 0 live

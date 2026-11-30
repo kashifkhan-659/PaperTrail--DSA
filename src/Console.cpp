@@ -3,9 +3,9 @@
 #include "TextUtils.h"
 #include <fstream>
 
-Console::Console(Engine& world, std::ostream& output, bool echoScripts)
-    : exitRequested(false), engine(world), out(output), echo(echoScripts), scriptDepth(0), input(nullptr),
-      files(world), edits(world), history(world), queries(world) {}
+Console::Console(Engine& world, std::ostream& output, std::ostream& toolOutput, bool echoScripts)
+    : exitRequested(false), stopRequested(false), engine(world), out(output), toolOut(toolOutput), echo(echoScripts),
+      scriptDepth(0), input(nullptr), files(world), edits(world), history(world), queries(world) {}
 
 std::string Console::prompt() const {
     std::string docName = engine.current == nullptr ? "" : engine.current->name();
@@ -96,11 +96,55 @@ void Console::executeLine(const std::string& raw) {
     engine.advanceTick();
     CommandLine cmd;
     parseCommandLine(line, cmd);
+    bool wasChecking = checker.enabled;
     try {
         dispatch(cmd, line);
     } catch (const CommandError& error) {
         out << "error: " << error.message << "\n";
     }
+    //The check command itself is not counted (PRD 5.12); a run line counts once its script is done.
+    //It counts only if the checker was on both when the line started and when it ended (D84).
+    bool checkCommand = cmd.words.size() > 0 && cmd.words.get(0) == "check";
+    if (!wasChecking || !checker.enabled || checkCommand || stopRequested)
+        return;
+    checker.commandsChecked++;
+    std::string name;
+    std::string detail;
+    if (!checker.checkAll(engine, name, detail))
+    {
+        out.flush();
+        toolOut << "INVARIANT FAILED: " << name << ": " << detail << "\n";
+        stopRequested = true;
+        exitRequested = true;
+    }
+}
+
+void Console::check(const CommandLine& cmd) {
+    requireWords(cmd, 2, 2, "check on|off");
+    std::string mode = cmd.words.get(1);
+    if (mode != "on" && mode != "off")
+        throwUsage("check on|off");
+    if (mode == "on" && !checker.enabled)
+    {
+        checker.enabled = true;
+        checker.commandsChecked = 0;
+    }
+    else if (mode == "off" && checker.enabled)
+    {
+        printCheckSummary();
+        checker.enabled = false;
+        checker.clearCache();
+    }
+}
+
+void Console::printCheckSummary() {
+    out.flush();
+    toolOut << "invariants: all ok (checked after " << plural(checker.commandsChecked, "command") << ")\n";
+}
+
+void Console::finish() {
+    if (checker.enabled && !stopRequested)
+        printCheckSummary();
 }
 
 void Console::dispatch(const CommandLine& cmd, const std::string& line) {
@@ -187,6 +231,8 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
         requireWords(cmd, 2, 2, "run <file>");
         runScript(cmd.words.get(1));
     }
+    else if (word == "check")
+        check(cmd);
     else if (word == "exit")
     {
         requireWords(cmd, 1, 1, "exit");
@@ -199,13 +245,7 @@ void Console::dispatch(const CommandLine& cmd, const std::string& line) {
 //Commands built in later steps: the word is known, the arguments are checked, then "not available yet"
 bool Console::checkLaterCommand(const CommandLine& cmd) {
     std::string word = cmd.words.get(0);
-    if (word == "check")
-    {
-        requireWords(cmd, 2, 2, "check on|off");
-        if (cmd.words.get(1) != "on" && cmd.words.get(1) != "off")
-            throwUsage("check on|off");
-    }
-    else if (word == "fuzz")
+    if (word == "fuzz")
     {
         const char* usage = "fuzz <seed> <count>";
         requireWords(cmd, 3, 3, usage);

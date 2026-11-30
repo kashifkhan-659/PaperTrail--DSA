@@ -1,0 +1,93 @@
+root $ check on
+root $ mkdir notes
+root $ cd notes
+root > notes $ new a.txt
+created a.txt (F1)
+root > notes $ new b.txt
+created b.txt (F2)
+root > notes $ open a.txt
+root > notes > a.txt $ as alice add "Apples and pears."
+staged InsertLine(L1)
+root > notes > a.txt $ as alice add "See [[b.txt]] for more."
+staged InsertLine(L2)
+root > notes > a.txt $ as bob insert 1 "Fresh fruit list."
+staged InsertLine(L3)
+root > notes > a.txt $ as bob edit 2 "Apples, pears and plums."
+staged EditLine(L1)
+root > notes > a.txt $ save
+saved c3 (4 ops)
+root > notes > a.txt $ as carol add "Draft line."
+staged InsertLine(L4)
+root > notes > a.txt $ discard
+discarded 1 staged op
+root > notes > a.txt $ star a.txt
+root > notes > a.txt $ fork a.txt c.txt
+created c.txt (F3) as a fork of a.txt at c3
+root > notes > a.txt $ open c.txt
+root > notes > c.txt $ as dave edit 1 "Fresh fruit list, checked."
+staged EditLine(L3)
+root > notes > c.txt $ as dave delete 3
+staged DeleteLine(L2)
+root > notes > c.txt $ as dave add "{{embed:b.txt}}"
+staged InsertLine(L5)
+root > notes > c.txt $ save
+saved c4 (3 ops)
+root > notes > c.txt $ open a.txt
+root > notes > a.txt $ as alice edit 1 "Fruit list."
+staged EditLine(L3)
+root > notes > a.txt $ save
+saved c5 (1 op)
+root > notes > a.txt $ merge c.txt into a.txt
+conflict on L3 (edit vs edit)
+  current : "Fruit list."
+  incoming: "Fresh fruit list, checked."
+choose keep or take (or abort): keep
+merged c.txt into a.txt as c6: 2 applied, 0 skipped, 1 kept, 0 noted
+root > notes > a.txt $ search fruit
+a.txt:1 [alice] Fruit list.
+c.txt:1 [dave] Fresh fruit list, checked.
+2 matches in 2 documents (bloom: 2 of 3 documents passed)
+root > notes > a.txt $ block plums
+blocked plums
+root > notes > a.txt $ as erin add "More plums here."
+staged InsertLine(L6)
+warning: line 4 contains blocked word "plums"
+root > notes > a.txt $ save
+saved c7 (1 op)
+root > notes > a.txt $ unblock plums
+unblocked plums
+root > notes > a.txt $ block spam
+blocked spam
+root > notes > a.txt $ cd /
+root $ new d.txt
+created d.txt (F4)
+root $ open d.txt
+root > d.txt $ as frank add "Link to [[/notes/b.txt]] and {{embed:/notes/a.txt}}."
+staged InsertLine(L7)
+root > d.txt $ save
+saved c9 (1 op)
+root > d.txt $ rm d.txt
+moved d.txt to the recycle bin as item 1
+root $ restore 1
+restored /d.txt
+root $ cd notes
+root > notes $ rm c.txt
+moved c.txt to the recycle bin as item 2
+root > notes $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root > notes $ open b.txt
+root > notes > b.txt $ as gina add "Back to [[a.txt]]."
+staged InsertLine(L8)
+root > notes > b.txt $ save
+saved c10 (1 op)
+root > notes > b.txt $ backlinks
+/d.txt
+root > notes > b.txt $ as gina embed a.txt
+error: embed rejected, it would create a cycle
+  a.txt -> b.txt -> a.txt
+root > notes > b.txt $ show
+1 [gina] Back to [[a.txt]].
+b.txt | head c10 | 1 line | staged 0 | links out 1 | backlinks 1 | blocked 0
+root > notes > b.txt $ check off
+invariants: all ok (checked after 45 commands)
+allocations: N made, N freed, 0 live

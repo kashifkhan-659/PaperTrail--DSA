@@ -1,0 +1,4 @@
+# Helper for 6b_check: turns the checker off and on again inside a run
+check off
+check on
+pwd
