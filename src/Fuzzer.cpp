@@ -114,7 +114,13 @@ std::string Fuzzer::editCommand(Document* doc) {
         Document* target = randomDocument();
         long long kind = random.below(10);
         if (kind == 0 || target == doc)
-            return "as " + author + " embed " + anyName();
+        {
+            //Names start at d1.txt, so d0.txt never exists and stands in for the document's own name
+            std::string name = anyName();
+            if (name == doc->name())
+                name = "d0.txt";
+            return "as " + author + " embed " + name;
+        }
         if (kind < 5 && target->node->parent == doc->node->parent)
             return "as " + author + " embed " + target->name();
         return "as " + author + " embed " + pathOf(target);

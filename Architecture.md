@@ -688,12 +688,14 @@ Detail format example: `recipes.txt, node L3, balance factor 2`.
 - `run fuzz_<seed>.txt` on a fresh program replays the same run (time is a counter, ties are deterministic).
 - How it stays valid and varied: new, fork and mkdir names count up (`d1.txt`, `f2`), so they are always free;
   documents and folders are named by absolute path (link and embed targets are sometimes bare names, so pending and
-  folder-relative references happen too); an embed never names its own document (D42); at 50 documents it empties the bin (or removes something) instead of creating; `rm` skips the root, a
+  folder-relative references happen too); an embed never names its own document (D42; `d0.txt`, which never exists,
+  stands in); at 50 documents it empties the bin (or removes something) instead of creating; `rm` skips the root, a
   folder holding the current folder and anything with staged changes; edits pick one of the first five lines half
   the time. It remembers each FileID's fork family (new = own family, fork = the source's): `merge` and `common` pair
   documents of one family, and a merge target must not already hold the incoming head (`CommitDag::isAncestor`),
   otherwise the fuzzer opens a family member instead. `open` stays in the current family half the time, so forks
-  drift apart and merges meet conflicts. Answers: keep or take, abort one time in ten.
+  drift apart and merges meet conflicts. Answers: keep or take, abort one time in ten. Embed cycles through other
+  documents, and saves or merges that would close one, are not avoided: their refusals are part of the test (D85).
 - `Lcg::below(limit)` is `(next() >> 16) % limit`: the low bits of the mod-2^31 generator repeat with short periods
   (the lowest one alternates), which made every keep/take choice alternate.
 - The replay (`papertrail fuzz_<seed>.txt`) runs with B+ order 4, the fuzz run with order 3: a fault that only

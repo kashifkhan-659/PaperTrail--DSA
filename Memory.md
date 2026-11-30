@@ -323,6 +323,11 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 - `Lcg::below` uses the top 15 bits (`next() >> 16`): with `next() % limit` the lowest bit alternated, so keep/take
   answers strictly alternated and every "half the time" choice followed a pattern (review of 6c). Limits must stay
   below 32768 (the fuzzer's largest is lines + 1 = 5,001).
+- An embed by bare name can be the open document's own name; the fuzzer swaps it for `d0.txt` (never created, so a
+  pending embed). Seed 106's 39th command was a self-embed before (second 6c review, `testFuzzer`).
+- Paths the fuzzer never reaches (for the 6d report): `_restored` names and "already exists" (names are never
+  reused), `ls` sort keys, relative `cd`/`open` with `..`, `fptest`, `run`, `similar` with k other than 3, the
+  5,000-line limit. `fuzz 5 100000` passes in about 5 minutes and writes a 2.2 MB file.
 - For the 6d report: the replay runs with B+ order 4 and the fuzz run with order 3 (PRD C2), so an order-3-only fault
   shows in the fuzz run but not in a checked replay. `fuzz` count is capped at 100,000 (D85); 20,000 commands take
   about 36 s with the checker, since every check walks all saved text.
@@ -345,7 +350,7 @@ Then skim for ALL CAPS identifiers by eye (string literals like `"LEAK"` are fin
 | 5c graphs | done | Step 5c: link and embed graphs | 575 unit tests (38 new: DocGraph lists, counts, pending, joinPending, removeVertex, cycle paths, bfs; engine rollback, fork D38, folder restore, merge), 57 script/keyboard/command-line tests pass, 0 live; D75–D79; two Fix commits (reviews: D38 pending joins the edge, C5; net-0 re-add of a pending embed checked) |
 | 6a blocklist + similarity | done | Step 6a: blocklist, similarity and fptest | 613 unit tests (38 new: counting filter walk-through, saturation on one counter, no false negatives, Blocklist errors and avoided counts, engine-level warnings and once-per-line merge checks), 64 script/keyboard/command-line tests pass, 0 live; D80–D83; two Fix commits (reviews: fptest limits, D80 and D81 tests; `6a_review` for digit words, aborted merges and 1-of-8 rounding) |
 | 6b checker | done | Step 6b: invariant checker; four Fix commits (three reviews) | 689 unit tests (76 new: one corruption per invariant with its name, details, D38 pending allowed, D47 stop, summary), 67 script/keyboard/command-line tests pass, 0 live; D84; every earlier script with `check on` added reports all ok |
-| 6c fuzzer | done | Step 6c: seeded fuzzer and replay; Fix commit (review: generator low bits, replay answer check, count cap) | 703 unit tests (14 new: summary lines, replay twice with answers and the checker, same seed same file, answerOverride, cached links after save), 69 script/keyboard/command-line tests pass (new `6c_fuzz`, `6c_replay`), 0 live; seeds 1, 42, 7, 2026 × 5,000 all ok in 5–6 s each; the fuzzer found no engine bug; D85 |
+| 6c fuzzer | done | Step 6c: seeded fuzzer and replay; two Fix commits (reviews: generator low bits, replay answer check, count cap; self-embed by name) | 705 unit tests (16 new: summary lines, replay twice with answers and the checker, same seed same file, answerOverride, cached links after save), 69 script/keyboard/command-line tests pass (new `6c_fuzz`, `6c_replay`), 0 live; seeds 1, 42, 7, 2026 × 5,000 all ok in 5–6 s each; the fuzzer found no engine bug; D85 |
 | 6d report + audit | pending | | |
 
 ## 12. Decision log

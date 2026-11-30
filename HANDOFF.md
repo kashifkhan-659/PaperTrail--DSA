@@ -9,9 +9,9 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
 ## 1. Current state
 - **Phase / step:** Step 6c (fuzzer and replay) done on branch `step-6c`; gate G6c next.
 - **Next step:** **Step 6d — Report and final audit** (Plan.md §4).
-- **Last step commits:** `Step 6c: seeded fuzzer and replay` and one `Fix:` commit from the review.
+- **Last step commits:** `Step 6c: seeded fuzzer and replay` and two `Fix:` commits from the two reviews.
 - **Remote:** `origin` = https://github.com/kashifkhan-659/PaperTrail--DSA (private).
-- **Tests:** `unit tests: 703 passed, 0 failed`, `0 live`; `scripts: 69 passed, 0 failed`. The strict build has zero
+- **Tests:** `unit tests: 705 passed, 0 failed`, `0 live`; `scripts: 69 passed, 0 failed`. The strict build has zero
   warnings; the banned-code check prints nothing. `fuzz 1|42|7|2026 5000` all report all ok and 0 live, 5–6 s each.
 - **Branches:** `main` (gated work). `step-2` to `step-6b` are merged and can be deleted.
 
@@ -30,7 +30,8 @@ Claude Code rewrites §1–§3 at the end of every step (Plan.md §3, item 8). H
   checker), `run_tests.sh` replays `fuzz_6.txt` twice (`6c_replay`), unit test `testFuzzer`.
 - The fuzzer found no engine bug in four seeds of 5,000 commands.
 - Review fixes: `Lcg::below` uses the high bits (the low bit alternated, so keep/take answers alternated); the replay
-  check also matches answers to questions; no self-embeds; `fuzz` count at most 100,000 (D85).
+  check also matches answers to questions; `fuzz` count at most 100,000 (D85). Second review: an embed by bare name
+  could still be the document's own name (now `d0.txt`); D85 says which refusals the fuzzer still produces.
 
 ## 3. Next actions (handover to the next team member)
 1. `git pull` on `main`. Read Memory.md §10 (the 6c lines) before starting 6d.
@@ -67,7 +68,7 @@ make strict
 sh tests/run_tests.sh
 ```
 `git clone` does not copy hooks, so every clone installs it once (Memory.md §7). The last command must end with
-`unit tests: 703 passed, 0 failed`, `allocations: … 0 live` and `scripts: 69 passed, 0 failed` (as of step 6c).
+`unit tests: 705 passed, 0 failed`, `allocations: … 0 live` and `scripts: 69 passed, 0 failed` (as of step 6c).
 
 ### 5.2 In Claude Code (new session or a different member)
 ```text

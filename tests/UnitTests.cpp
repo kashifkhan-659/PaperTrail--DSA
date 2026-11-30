@@ -3007,6 +3007,15 @@ static void testFuzzer() {
     repeat.run(400, againOut, againOut);
     check(replayFuzzFile("fuzz_40.txt") == first, "fuzzer: the same seed writes the same file");
 
+    //Seed 106's 39th command embedded the open d1.txt in itself by name; it must never pick its own name
+    TextCollector selfSummary;
+    std::ostream selfOut(&selfSummary);
+    Fuzzer selfEmbed(106);
+    selfEmbed.run(39, selfOut, selfOut);
+    std::string selfReplay = replayFuzzFile("fuzz_106.txt");
+    checkEqual(countOf(selfReplay, "embed d0.txt"), 1, "fuzzer: the own name is replaced by d0.txt");
+    checkEqual(countOf(selfReplay, "embed rejected"), 0, "fuzzer: no self-embed");
+
     //The console asks the override for merge answers instead of its input
     Engine world(defaultBplusOrder, nullOut);
     Console console(world, nullOut, nullOut, false);

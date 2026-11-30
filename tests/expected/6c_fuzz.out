@@ -7,8 +7,9 @@ root $ pwd
 root $ fuzz 3 0
 fuzz 3: 0 commands run, written to fuzz_3.txt
 invariants: all ok (checked after 0 commands)
-root $ fuzz 3 1
-fuzz 3: 1 command run, written to fuzz_3.txt
+root $ run fuzz_3.txt
+root $ fuzz 4 1
+fuzz 4: 1 command run, written to fuzz_4.txt
 invariants: all ok (checked after 1 command)
 root $ fuzz 0011 2
 fuzz 11: 2 commands run, written to fuzz_11.txt

@@ -4,7 +4,8 @@ ls
 pwd
 # Count 0 writes an empty file; one command is singular
 fuzz 3 0
-fuzz 3 1
+run fuzz_3.txt
+fuzz 4 1
 # The seed is a number, so leading zeros are dropped (D85)
 fuzz 0011 2
 # Usage
